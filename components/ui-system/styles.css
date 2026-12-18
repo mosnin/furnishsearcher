@@ -552,13 +552,17 @@
 }
 .ds-check-label {
   display: inline-flex;
-  align-items: center;
+  /* Top-aligned so a wrapped label keeps the box beside its first line. */
+  align-items: flex-start;
   gap: 7px;
   font-size: 12px;
   font-weight: 400;
   cursor: pointer;
 }
 .ds-checkbox {
+  /* A long label must not squeeze the box (it rendered as a sliver on mobile). */
+  flex: none;
+  margin-top: 1px;
   height: 16px;
   width: 16px;
   border: 1px solid #8a8a8a;
