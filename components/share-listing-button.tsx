@@ -1,16 +1,8 @@
 "use client";
-import { useState } from "react";
-import { Share2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { ShareNetwork } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { Modal } from "@/components/ui-system/primitives";
 export function ShareListingButton({
   title,
   onShared,
@@ -21,6 +13,7 @@ export function ShareListingButton({
   const [open, setOpen] = useState(false),
     [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
+  const trigger = useRef<HTMLButtonElement | null>(null);
   async function copy() {
     setBusy(true);
     try {
@@ -28,7 +21,7 @@ export function ShareListingButton({
         throw new Error("Clipboard unavailable");
       await navigator.clipboard.writeText(url);
       onShared();
-      toast.success("Link copied to clipboard");
+      toast.success("Link copied");
     } catch {
       toast.error("Select the link below and copy it using your browser.");
     } finally {
@@ -52,49 +45,57 @@ export function ShareListingButton({
   return (
     <>
       <button
+        ref={trigger}
+        type="button"
+        aria-label="Share listing"
+        className="w-property-round-action"
         onClick={() => {
           setUrl(window.location.href);
           setOpen(true);
         }}
-        className="flex-1 flex items-center justify-center gap-2 h-10 rounded-xl border border-slate-200 text-slate-700 text-[14px] font-medium hover:bg-slate-50 transition-colors"
       >
-        <Share2 className="h-4 w-4" />
-        Share
+        <ShareNetwork size={18} aria-hidden />
       </button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Share listing</DialogTitle>
-            <DialogDescription>
-              Anyone with this link can view the listing while it is public.
-            </DialogDescription>
-          </DialogHeader>
-          <label htmlFor="listing-share-link" className="text-sm font-medium">
-            Listing link
-          </label>
-          <Input
+      <Modal
+        open={open}
+        onOpenChange={setOpen}
+        title="Share listing"
+        className="w-property-text-dialog w-share-dialog"
+        finalFocus={trigger}
+      >
+        <p className="w-property-muted">
+          Anyone with this link can view the listing while it is public.
+        </p>
+        <label className="w-share-field" htmlFor="listing-share-link">
+          <span>Listing link</span>
+          <input
             id="listing-share-link"
             readOnly
             value={url}
             onFocus={(event) => event.currentTarget.select()}
           />
-          <p className="text-xs text-slate-500">
-            You can also select the link and copy it using your browser.
-          </p>
-          <Button disabled={busy} onClick={() => void copy()}>
-            Copy link
-          </Button>
+        </label>
+        <div className="w-share-actions">
           {typeof navigator !== "undefined" && !!navigator.share && (
-            <Button
-              variant="outline"
+            <button
+              type="button"
+              className="w-property-pill"
               disabled={busy}
               onClick={() => void share()}
             >
               Share with an app
-            </Button>
+            </button>
           )}
-        </DialogContent>
-      </Dialog>
+          <button
+            type="button"
+            className="w-black-button"
+            disabled={busy}
+            onClick={() => void copy()}
+          >
+            Copy link
+          </button>
+        </div>
+      </Modal>
     </>
   );
 }

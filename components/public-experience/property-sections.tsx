@@ -2,6 +2,83 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui-system/primitives";
 import { formatPrice } from "@/lib/utils";
+import {
+  Barbell,
+  Car,
+  CheckCircle,
+  CookingPot,
+  Desk,
+  Door,
+  Elevator,
+  Fan,
+  Fire,
+  ForkKnife,
+  Lightning,
+  PawPrint,
+  ShieldCheck,
+  Snowflake,
+  Sun,
+  SwimmingPool,
+  Television,
+  Toilet,
+  WashingMachine,
+  Wheelchair,
+  WifiHigh,
+  type Icon,
+} from "@phosphor-icons/react";
+
+/**
+ * Phosphor icon for an amenity label. Owners can type their own labels
+ * ("Washer", "Workspace"), so this matches whole keywords rather than exact
+ * names. Order matters: the more specific word wins ("Dishwasher" before
+ * "washer"), and every keyword is bounded so "Dedicated" never reads as "cat"
+ * or "Carpet" as "pet".
+ */
+const AMENITY_ICONS: [RegExp, Icon][] = [
+  [/\bwi-?fi\b|\binternet\b/i, WifiHigh],
+  [/\bparking\b|\bgarage\b/i, Car],
+  [/\bdishwashers?\b/i, ForkKnife],
+  [/\bwashers?\b|\bdryers?\b|\blaundry\b/i, WashingMachine],
+  [/\bair ?condition(ing|ed|er)?\b|\ba\/c\b/i, Snowflake],
+  [/\bheat(ing|er)?\b|\bfireplace\b/i, Fire],
+  [/\bkitchen(ette)?\b|\bcook(ing|ware)?\b/i, CookingPot],
+  [/\bgym\b|\bfitness\b/i, Barbell],
+  [/\bpools?\b/i, SwimmingPool],
+  [/\bworkspace\b|\bdesk\b|\boffice\b/i, Desk],
+  [/\bpets?\b|\bdogs?\b|\bcats?\b/i, PawPrint],
+  [/\btv\b|\btelevision\b|\bstreaming\b/i, Television],
+  [/\bbalcony\b|\bpatio\b|\bterrace\b|\byard\b/i, Sun],
+  [/\butilities\b/i, Lightning],
+  [/\belevator\b|\blift\b/i, Elevator],
+  [/\bdoorman\b|\bconcierge\b|\bsecurity\b/i, ShieldCheck],
+  [/\baccessible bathroom\b|\bgrab bars?\b/i, Toilet],
+  [/\bwheelchair\b|\baccessible\b/i, Wheelchair],
+  [/\bstep-?free\b|\bentry\b|\bentrance\b/i, Door],
+  [/\b(ceiling )?fans?\b/i, Fan],
+];
+export function amenityIcon(name: string): Icon {
+  return (
+    AMENITY_ICONS.find(([pattern]) => pattern.test(name))?.[1] ?? CheckCircle
+  );
+}
+
+/** Acronyms and brand spellings kept as written when a label is sentence-cased. */
+const KEEP_CASE = /^(?:[A-Z0-9]+|WiFi)$/;
+
+/**
+ * Display label for an amenity in Globe's sentence case. The search catalogue
+ * stores Title Case values ("Pet Friendly", "Utilities Included"); they are shown
+ * as "Pet friendly" and "Utilities included". Acronyms ("TV", "WiFi") keep their
+ * case, and a label an owner typed in lower case is left as written.
+ */
+export function amenityLabel(name: string): string {
+  let first = true;
+  return name.replace(/[A-Za-z0-9][A-Za-z0-9]*/g, (word) => {
+    const keep = first || KEEP_CASE.test(word);
+    first = false;
+    return keep ? word : word.charAt(0).toLowerCase() + word.slice(1);
+  });
+}
 
 export function PropertySectionNav({
   price,
@@ -110,7 +187,7 @@ export function PropertyAmenities({
       {items.map((name) => (
         <div key={name}>
           {renderIcon(name)}
-          <span>{name}</span>
+          <span>{amenityLabel(name)}</span>
         </div>
       ))}
     </div>
