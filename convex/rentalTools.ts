@@ -47,7 +47,7 @@ export const request = mutation({
       throw userError(
         "Only this property’s owner can request a rental setup step.",
       );
-    if (["withdrawn", "declined", "cancelled"].includes(inquiry.status))
+    if (["withdrawn", "declined", "cancelled", "expired"].includes(inquiry.status))
       throw userError("Use a current rental discussion or confirmed stay.");
     await requireMessagingAllowed(ctx, inquiry.landlordId, inquiry.tenantId);
     const note = args.note.trim();

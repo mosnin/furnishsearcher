@@ -310,6 +310,7 @@
   background: #fcfcfd;
 }
 .ds-context-bar > span {
+  flex: 1 1 auto;
   min-width: 0;
 }
 .ds-context-bar {

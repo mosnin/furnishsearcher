@@ -40,6 +40,8 @@ export const get = query({
       minStayMonths: v.union(v.number(), v.null()),
       utilitiesIncluded: v.union(v.boolean(), v.null()),
     }),
+    /** The caller owns this conversation's rental (may send an offer). */
+    viewerIsOwner: v.boolean(),
   }),
   handler: async (ctx, args) => {
     const { conv, user } = await requireConversation(ctx, args.conversationId);
@@ -84,6 +86,8 @@ export const get = query({
         minStayMonths: canOpen ? listing!.minStay : null,
         utilitiesIncluded: canOpen ? listing!.utilitiesIncluded : null,
       },
+      viewerIsOwner:
+        user._id === conv.landlordId && listing?.landlordId === user._id,
     };
   },
 });

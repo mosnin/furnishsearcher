@@ -280,7 +280,8 @@
         "monthlyRateCents": 265000,
         "state": "TX",
         "title": "Sunlit South Congress loft"
-      }
+      },
+      "viewerIsOwner": false
     },
     "messageTemplates:getSettings": {
       "signature": "",

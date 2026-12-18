@@ -6,7 +6,9 @@ import { CaretDown, CaretUp } from "@phosphor-icons/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { formatDate, formatStayDate } from "@/lib/utils";
+import { formatCents, statusLabel } from "@/lib/stays";
 import { Button, Status, ViewTabs } from "./ui-system/primitives";
+import { SendOfferButton } from "./send-offer-button";
 
 const money = (cents: number) =>
   new Intl.NumberFormat("en-US", {
@@ -25,8 +27,6 @@ const STATUS_TONE: Record<string, "neutral" | "positive" | "caution" | "critical
   expired: "neutral",
   withdrawn: "neutral",
 };
-const statusLabel = (status: string) =>
-  status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, " ");
 
 export function ConversationDetails({
   conversationId,
@@ -59,6 +59,15 @@ export function ConversationDetails({
                 : "Starting monthly rate unavailable"
               : "Starting monthly rate was not recorded for this conversation"}
         </span>
+        {data?.viewerIsOwner && data.property.canOpen && (
+          <SendOfferButton
+            conversationId={conversationId}
+            travelerName={data.recipient?.name}
+            defaults={{
+              monthlyRateCents: data.property.currentMonthlyRateCents,
+            }}
+          />
+        )}
         <Button
           variant="ghost"
           onClick={() => setOpen((value) => !value)}
@@ -208,11 +217,30 @@ export function ConversationDetails({
                       {inquiries.map((inquiry) => (
                         <article key={inquiry.id} className="ds-context-inquiry">
                           <header>
-                            <strong>Stay request</strong>
+                            <strong>
+                              {inquiry.origin === "offer"
+                                ? "Special offer"
+                                : "Stay request"}
+                            </strong>
                             <Status tone={STATUS_TONE[inquiry.status] ?? "neutral"}>
-                              {statusLabel(inquiry.status)}
+                              {statusLabel(
+                                inquiry.status,
+                                inquiry.origin,
+                                data?.viewerIsOwner ? "owner" : "traveler",
+                              )}
                             </Status>
                           </header>
+                          {inquiry.offerMonthlyRateCents !== undefined && (
+                            <p>
+                              Offered at{" "}
+                              {formatCents(inquiry.offerMonthlyRateCents)} a
+                              month
+                              {inquiry.status === "offered" &&
+                              inquiry.expiresAt !== undefined
+                                ? `, open until ${formatDate(inquiry.expiresAt)}`
+                                : ""}
+                            </p>
+                          )}
                           <p>
                             {formatStayDate(inquiry.moveIn)} –{" "}
                             {formatStayDate(inquiry.moveOut)} (checkout)
