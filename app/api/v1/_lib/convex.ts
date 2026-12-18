@@ -1,18 +1,10 @@
 import { ConvexHttpClient } from "convex/browser";
-import { makeFunctionReference } from "convex/server";
+import { api } from "@/convex/_generated/api";
 import { platformClientIp } from "@/lib/auth-proxy";
 import { apiError } from "./http";
 
-/**
- * `agentApi:consume` (convex/agentApi.ts). Referenced by name because the module
- * is new and `convex/_generated/api.d.ts` is frozen until the next codegen;
- * after it, this can become `api.agentApi.consume`.
- */
-export const consumeRef = makeFunctionReference<
-  "mutation",
-  { clientKey?: string; proxySecret?: string },
-  { allowed: boolean; retryAfterSeconds: number }
->("agentApi:consume");
+/** `agentApi:consume` (convex/agentApi.ts): the per-visitor API rate limit. */
+export const consumeRef = api.agentApi.consume;
 
 type Client = Pick<ConvexHttpClient, "query" | "mutation">;
 
