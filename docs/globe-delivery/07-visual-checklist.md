@@ -205,18 +205,13 @@ An independent pass over every image above, plus click-throughs in Playwright.
 ### Still open
 
 - ~~**M:** shared amenity labels are Title Case.~~ Fixed: `amenityLabel` and `propertyTypeLabel` (`lib/search-options.ts`) give sentence-case display labels everywhere amenities render; stored values are unchanged.
-- **M:** engineering copy on data screens:
-  - "Environment: development. Uncollected history stays unknown." and "2 loaded" on the landlord home;
-  - "That is everything." / "4 accounts shown. That is everything." list footers;
-  - the market-insights test-environment notice (shown in test mode only).
-- **M:** terminology mixes "Host" and "Property owner":
-  - admin waitlist "Host", "Awaiting host" and "Host calendar";
-  - the listing shows "Hosted by Maya Chen" above "Property owner".
-- **L:** the special offer dialog defaults to the next free dates (12/25 to 03/25), not to the dates the traveler requested in that thread.
+- ~~**M:** engineering copy on data screens ("Environment: development…", "2 loaded", "That is everything.").~~ Fixed in the polish round. Still open: the owner-analytics methodology notes, and the test-mode notices on market insights and message emails (test mode only).
+- ~~**M:** terminology mixes "Host" and "Property owner".~~ Fixed in the polish round (product screens). The legal documents still say "host".
+- ~~**L:** the special offer dialog ignores the traveler's requested dates.~~ Fixed: it opens on the thread's open request (02/01/2027 to 05/03/2027 in `c-thread-landlord-request`).
 - **L:** native selects remain on landlord requests and settings, on `/housing-request` (with native date inputs and checkboxes), and as the composer's "Insert template". They are styled to the dashboard field, so they are consistent but plain.
-- **L:** admin navigation has both "Reports" and "Support & reports".
+- ~~**L:** admin navigation has both "Reports" and "Support & reports".~~ Fixed: the metrics page is "Analytics".
 - **L:** the Terms H2s are numbered and the other legal pages are not. The legal H1s are Title Case (document titles).
-- **L:** public pages have no skip link.
+- ~~**L:** public pages have no skip link.~~ Fixed: `components/skip-link.tsx` in the navbar and onboarding frame.
 
 ## Reduced-motion pass
 
@@ -248,7 +243,7 @@ Each page was tabbed through from load. At each stop the check was whether the f
 - **`/qa/g-listing-new` (dev harness):** PASS.
   - Order: Skip to content → logo → page finder → bar actions → 18 rail links → Collapse sidebar → Close → Listing title → Property type → Description → Continue.
   - Every stop shows a ring. The only ringless stops are `nextjs-portal`, the Next dev overlay, which does not exist in production.
-- **Note:** public pages have no skip link (the dashboard has one). L.
+- **Note:** public pages now have a skip link (polish round); see below.
 
 ## Blocked by the sandbox
 
@@ -261,3 +256,35 @@ Each page was tabbed through from load. At each stop the check was whether the f
 - **Market-insights rent-by-city:** shows "Loading cities…" without a backend.
 - **Every data screen** was checked against recorded fixtures, not a seeded backend. Re-run against a seeded backend (operator item).
 - **Harness fixture gap:** most screens log `[qa] no fixture for query notifications:unreadCount`, so the bell stays in its loading state. `a-guided-signed-in` also lacks `geo:capabilities`.
+
+## Polish round
+
+Adversarial review of the polish-backend, polish-copy and polish-cleanup merges (`bcc3d95..f14e563`). Screens were taken at 1440x900 and 390x844 from a scratch worktree: the QA harness on `next dev` and the public pages on a production `next start`. Every image was read and compared with the final critic shots where one exists.
+
+### Screens checked
+
+- **Public (production):** `/`, `/search`, `/search/guided`, `/waitlist`, `/sign-in`, `/cities`, `/market-insights`, `/housing-request`, `/terms`, `/onboarding`, listing detail, owner profile, `/account/saved`, `/account/stays`.
+- **QA harness:** landlord home, landlord listings, listing editor, new listing, analytics (with and without the response-rate panel), host calendar, availability, tenant requests, inquiries and stays, inbox, three threads (owner, owner with a pending request, traveler), settings, traveler home, saved rentals, saved searches, housing requests, reviews, admin overview, users, bookings, analytics, review moderation, waitlist, housing request form, market insights with data, listing detail, owner profile, account saved and stays, Austin search, guided search, home, onboarding.
+- **Interactions:** the special offer dialog opens on the traveler's requested dates; the response-rate panel after choosing a rental; the delete-lead dialog; the message-email settings; the skip link takes first focus on `/` and Enter moves focus to `main`; NumberPop reads "3 matches · Austin, TX" once in `innerText`.
+
+No layout regression against the final critic shots. The waitlist and search segmented controls lose the ink ring on the selected option, as the copy track intended.
+
+### Fixes in this round
+
+- **Tagged cursors broke on a page split.** The `txt:` (listing search) and `ppl:` (admin account search) prefixes were applied to `continueCursor` only. After a split, `usePaginatedQuery` sends the raw `splitCursor` as `cursor` and the tagged `continueCursor` as `endCursor`: the second half restarted from page one and `paginate` failed with InvalidCursor. `convex/lib/taggedCursor.ts` now tags both cursors and strips or drops tagged and foreign `cursor` and `endCursor` values (`tests/tagged-cursor.test.ts`).
+- **"Hosting owners"** on admin analytics now reads "Listing owners".
+- **"Wi-fi".** Owner-typed "Wi-Fi" was sentence-cased to "Wi-fi" on market insights; `amenityLabel` now reads it as "WiFi" (`tests/display-labels.test.ts`).
+
+### Checked and sound
+
+- `users.searchText` is optional and indexed only by `search_people`; `users:backfillSearchText` is bounded (100 rows per run), idempotent and does nothing once complete. Every users insert sets it and every name or email write (`ensureCurrent`, `updateProfile`, `adminAccounts.update`, the Better Auth user trigger, demo seeding) calls `syncUserSearchText`. `withoutLegacyFields` keeps it out of client views.
+- `by_suspended` and `by_target_type` are new indexes on existing fields. Unsuspend clears `suspendedAt`, so the index holds only suspended accounts.
+- `adminAccounts.list` and `update` require a platform admin; `backfillSearchText` and `media.applyDeleted` are internal.
+- `rateLimitAll` checks every window before counting any, with the same window maths as before.
+- The removed Radix, lucide and form packages have no imports left; the production build passes.
+
+### Still open
+
+- The pre-existing owner-profile loading skeleton draws its third line past the right edge at 390px (same in the final critic shots).
+- The overview's suspended count filters removed accounts after the index read, so a large number of suspended-then-deleted accounts would lengthen that scan (bounded by the count cap only on kept rows).
+

@@ -147,7 +147,8 @@ This merges the `docs/auth.md` table with every `process.env` read in `app/`, `l
 3. Settings → Deploy keys: create a production deploy key for Vercel.
 4. After the first deploy:
    - Run `npx convex run auth:rotateKeys` if you want a static `JWKS`.
-   - Run the search backfills once: `npx convex run listings:backfillSearchText` and `npx convex run users:backfillSearchText`. Each reschedules itself page by page. Until each finishes, listing word search and the admin account name search use their slower fallback.
+   - Run the search backfills once: `npx convex run listings:backfillSearchText` and `npx convex run users:backfillSearchText`. Each reschedules itself page by page and is safe to run again; once finished it does nothing. Until each finishes, listing word search and the admin account name search use their slower fallback.
+   - Run the deletion-marker backfill: `npx convex run authMigration:backfillOffboarded '{"cursor":null}'` (docs/auth.md, runbook).
    - Run the operator runbook below.
 5. Point the Mux webhook at `https://<deployment>.convex.site/mux/webhook`. Point the Creem webhook at `https://<deployment>.convex.site/webhooks/creem`.
 
@@ -204,10 +205,12 @@ See `docs/auth.md`, sections "Operator runbook (02 section 6)" (M0 count, M1 Cle
 - **Hosted QA scripts.** `scripts/hosted-*.mjs` and the public smoke scripts still create Clerk users. They need porting once a test mailbox or code capture is chosen.
 - **QA harness fixtures.** Most screens have no fixture for `notifications:unreadCount`, so the bell stays in its loading state there.
 - **Copy and polish (L) still open:**
-  - Engineering-style footers on dashboard widgets ("2 loaded", "Environment: development…") and the analytics methodology text.
+  - The methodology notes on owner analytics are still technical (UTC days, collection windows).
   - "UTC" wording in the privacy policy.
-  - Title Case amenity labels from the shared amenity list.
+  - The legal documents still say "host".
   - A blue "List your property" link on the home dark section.
   - Native selects on the lead-email settings.
-  - No skip link on public pages.
+  - The search Dates/Months and list/map toggles lost their ink ring when `.w-segmented` was aligned with the waitlist.
+- **Hosted QA smokes.** 31 `scripts/local-*` smokes still call the removed `users:getByClerkId`, and `scripts/qa/shot.cjs` still sets leftover Clerk cookies.
+- **Paginated search across a backfill flip.** When `searchTextV1` or `userSearchTextV1` completes while someone is paging, the next page starts the new index from its first page, so rows already shown can repeat once.
 - **Dashboard typeface.** The dashboard keeps the system font at 13px while public pages use Instrument Sans. This is deliberate (01 rule 1, 00-plan C8).
