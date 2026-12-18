@@ -7,6 +7,7 @@ import { isOffboarded } from "./auth";
 import { authUsersByEmail } from "./authUsers";
 import { userError } from "./errors";
 import { USER_SEARCH_MIGRATION } from "./userSearch";
+import { pathOptions, tagCursors } from "./taggedCursor";
 
 export const accountRole = v.union(
   v.literal("tenant"),
@@ -114,8 +115,6 @@ export async function accountPage(ctx: QueryCtx, filter: AccountFilter) {
   }
   const role = filter.role && filter.role !== "all" ? filter.role : undefined;
   const numItems = Math.max(1, Math.min(PAGE_MAX, filter.paginationOpts.numItems));
-  const cursor = filter.paginationOpts.cursor;
-  const peopleCursor = cursor?.startsWith(PEOPLE_CURSOR) ? cursor : null;
   if (term) {
     const ready = await ctx.db
       .query("dataMigrations")
@@ -128,24 +127,19 @@ export async function accountPage(ctx: QueryCtx, filter: AccountFilter) {
           role ? q.search("searchText", term).eq("role", role) : q.search("searchText", term),
         )
         .paginate({
-          ...filter.paginationOpts,
           // A cursor of the newest-first path (issued before the backfill
           // finished) is not valid here: start over.
-          cursor: peopleCursor?.slice(PEOPLE_CURSOR.length) ?? null,
+          ...pathOptions(filter.paginationOpts, PEOPLE_CURSOR, true),
           numItems,
         });
       return {
-        ...result,
-        continueCursor: result.continueCursor
-          ? `${PEOPLE_CURSOR}${result.continueCursor}`
-          : "",
+        ...tagCursors(result, PEOPLE_CURSOR),
         page: result.page.filter((row) => keep(row, filter)).map(toAccountRow),
       };
     }
   }
   const opts = {
-    ...filter.paginationOpts,
-    cursor: peopleCursor ? null : cursor,
+    ...pathOptions(filter.paginationOpts, PEOPLE_CURSOR, false),
     numItems,
   };
   const result = await (
