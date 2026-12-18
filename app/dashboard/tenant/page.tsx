@@ -20,7 +20,7 @@ import TravelerNextSteps, {
 } from "@/components/traveler-next-steps";
 import { RecentMessages } from "@/components/dashboard/home-widgets";
 import { MagnifyingGlass, House } from "@phosphor-icons/react";
-import { formatPrice, formatDate } from "@/lib/utils";
+import { formatPrice, formatStayDate } from "@/lib/utils";
 import { buildSearchUrl, criteriaOnly } from "@/lib/search";
 import { toast } from "sonner";
 import { useCurrentAccount } from "@/components/auth/use-account";
@@ -345,7 +345,7 @@ export default function TravelerHome() {
                           {request.city}, {request.state}
                         </h3>
                         <p>
-                          {formatDate(request.moveInDate)} · Up to{" "}
+                          {formatStayDate(request.moveInDate)} · Up to{" "}
                           {formatPrice(request.maxBudget)}/mo
                         </p>
                       </div>

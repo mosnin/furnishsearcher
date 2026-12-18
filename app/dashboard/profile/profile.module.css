@@ -21,3 +21,9 @@
   align-items: center;
   gap: 12px;
 }
+/* A Panel body with no Widget header above it. .ds-widget-body sets padding-top: 0
+   for the header case and loads after Tailwind's utilities, so a pt-* class
+   loses; this doubles the selector to win without !important. */
+.panelBody:global(.ds-widget-body) {
+  padding-top: 18px;
+}

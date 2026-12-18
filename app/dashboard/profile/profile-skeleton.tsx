@@ -1,4 +1,5 @@
 import { Panel } from "@/components/ui-system/primitives";
+import styles from "./profile.module.css";
 
 /** The profile page's shape while the account loads. Neutral, static blocks. */
 export function ProfileSkeleton() {
@@ -17,7 +18,7 @@ export function ProfileSkeleton() {
         </div>
       </header>
       <Panel>
-        <div className="ds-widget-body flex items-center gap-5 pt-[18px]">
+        <div className={`ds-widget-body flex items-center gap-5 ${styles.panelBody}`}>
           <span
             className="ds-skeleton t-skeleton shrink-0"
             style={{ width: 96, height: 96, borderRadius: "50%" }}
@@ -35,7 +36,7 @@ export function ProfileSkeleton() {
         </div>
       </Panel>
       <Panel>
-        <div className="ds-widget-body grid gap-3 pt-[18px] sm:grid-cols-3">
+        <div className={`ds-widget-body grid gap-3 sm:grid-cols-3 ${styles.panelBody}`}>
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="flex flex-col gap-1.5">
               <span

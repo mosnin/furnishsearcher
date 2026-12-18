@@ -5,7 +5,7 @@ import { useQuery, useMutation, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
 import { ArrowSquareOut, Plus } from "@phosphor-icons/react";
-import { formatPrice, formatDate } from "@/lib/utils";
+import { formatPrice, formatStayDate } from "@/lib/utils";
 import { buildSearchUrl, criteriaOnly } from "@/lib/search";
 import { errorMessage } from "@/lib/errors";
 import { PublicReviews } from "@/components/public-reviews";
@@ -137,7 +137,7 @@ export default function ProfilePage() {
         }
       />
       <Panel>
-        <div className="ds-widget-body flex flex-col gap-5 pt-[18px] sm:flex-row sm:items-center">
+        <div className={`ds-widget-body flex flex-col gap-5 sm:flex-row sm:items-center ${styles.panelBody}`}>
           <ProfileImageEditor kind="profile" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -172,7 +172,7 @@ export default function ProfilePage() {
             {/* Saves on its own, so it sits outside the profile form. It
                 renders its own "Message emails" heading. */}
             <Panel>
-              <div className="ds-widget-body pt-[18px]">
+              <div className={`ds-widget-body ${styles.panelBody}`}>
                 <MessageEmailSettings />
               </div>
             </Panel>
@@ -655,7 +655,7 @@ function HousingRequests({ account }: { account: Account }) {
                   </h3>
                   <p>
                     {[
-                      `Move-in ${formatDate(request.moveInDate)}`,
+                      `Move-in ${formatStayDate(request.moveInDate)}`,
                       `${request.duration} ${request.duration === 1 ? "month" : "months"}`,
                       `${request.bedrooms}+ ${request.bedrooms === 1 ? "bedroom" : "bedrooms"}`,
                       `Up to ${formatPrice(request.maxBudget)}/mo`,

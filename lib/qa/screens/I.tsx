@@ -230,7 +230,7 @@ export const screens: QaScreen[] = [
         <div className="ds-page">
           <PageHeader title="Tenant requests" />
           <Panel>
-            <div className="ds-widget-body pt-[18px]">
+            <div className="ds-widget-body" style={{ paddingTop: 18 }}>
               <LeadEmailPreferences />
             </div>
           </Panel>
