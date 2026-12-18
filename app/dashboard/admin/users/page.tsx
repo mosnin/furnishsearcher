@@ -235,7 +235,7 @@ export default function AdminUsers() {
                             </Button>
                           ) : (
                             <Button
-                              variant="ghost"
+                              variant="secondary"
                               disabled={
                                 account.offboarded ||
                                 self ||
