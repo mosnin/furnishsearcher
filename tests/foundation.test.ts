@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import schema from "../convex/schema";
 import crons from "../convex/crons";
 import { api, internal } from "../convex/_generated/api";
-import { isUserError } from "../convex/lib/errors";
 import { NOT_AVAILABLE } from "../convex/lib/stubs";
 import { publicListingDetail } from "../convex/lib/publicListingDetail";
 import {
@@ -160,10 +159,11 @@ describe("1B stubs keep their final signatures", () => {
     expect(await t.query(api.media.forListing, { listingId: ids.listing })).toEqual([]);
     expect(await tenant.query(api.realtime.capability, {})).toBeNull();
     expect(await t.mutation(internal.inquiries.expireStale, {})).toBe(0);
-    const error = await tenant
-      .mutation(api.notifications.markAllRead, {})
-      .catch((e: unknown) => e);
-    expect(isUserError(error)).toBe(true);
+    // Area D replaced the notifications stub: with nothing unread it marks none.
+    expect(await tenant.mutation(api.notifications.markAllRead, {})).toEqual({
+      marked: 0,
+      more: false,
+    });
   });
 
   it("user-scoped stubs already refuse signed-out callers", async () => {
