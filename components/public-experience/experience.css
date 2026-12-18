@@ -7,6 +7,9 @@
 .public-site,.public-content,.public-results,.public-detail,.public-auth,.w-header,.w-footer,.w-search-popover,.w-account-menu{font-family:'Instrument Sans',-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.25px;color:var(--w-ink);font-size:16px;line-height:1.5}
 .w-header{height:72px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 48px;gap:22px;position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid #eeeeef;color:var(--w-ink);transition:background var(--motion-normal),color var(--motion-normal),border-color var(--motion-normal)}
 .w-header[data-home=true]{position:fixed;inset:0 0 auto}
+/* Skip link: the dashboard pattern (.dashboard-skip), off screen until focused. */
+.w-skip-link{position:fixed;top:-80px;left:16px;z-index:200;background:#fff;color:var(--w-ink,#111);padding:8px 12px;border-radius:8px;font:500 14px/1.4 'Instrument Sans',-apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 2px 10px #0000001f}
+.w-skip-link:focus{top:8px;outline:2px solid var(--w-ink,#111);outline-offset:2px}
 .w-header[data-hero=true]{background:transparent;color:#fff;border-color:transparent}
 .w-brand{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:25px;font-weight:500;letter-spacing:-1px;justify-self:start;line-height:1}
 .w-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;grid-column:3}
