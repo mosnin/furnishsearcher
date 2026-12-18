@@ -1,25 +1,27 @@
-import { BadgeCheck, MessageSquareReply } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+"use client";
+
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import { StarRating } from "@/components/star-rating";
-import { formatDate } from "@/lib/utils";
+import type { Id } from "@/convex/_generated/dataModel";
+import { ReviewActions } from "./review-actions";
 import { cn } from "@/lib/utils";
 
-export interface ReviewCardProps {
+interface ReviewCardProps {
+  reviewId?: Id<"reviews">;
+  title?: string;
+  response?: { body: string; createdAt: number };
   rating: number;
   comment: string;
   reviewerName: string;
   reviewerAvatar?: string | null;
   createdAt: number;
   listingTitle?: string;
-  /** Review is tied to a completed booking. */
-  verifiedStay?: boolean;
-  hostResponse?: string | null;
-  hostResponseAt?: number | null;
-  hostName?: string;
   className?: string;
 }
 
-function initials(name: string) {
+function getInitials(name: string): string {
   return name
     .split(" ")
     .map((n) => n[0])
@@ -28,59 +30,80 @@ function initials(name: string) {
     .slice(0, 2);
 }
 
+function formatReviewDate(timestamp: number): string {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(timestamp));
+}
+
 export function ReviewCard({
+  reviewId,
+  title,
+  response,
   rating,
   comment,
   reviewerName,
   reviewerAvatar,
   createdAt,
   listingTitle,
-  verifiedStay,
-  hostResponse,
-  hostResponseAt,
-  hostName,
   className,
 }: ReviewCardProps) {
+  const initials = getInitials(reviewerName);
+
   return (
-    <article className={cn("flex flex-col gap-3 rounded-xl border border-border bg-card p-5 shadow-sm", className)}>
-      <header className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <Avatar className="h-10 w-10 shrink-0">
-            {reviewerAvatar && <AvatarImage src={reviewerAvatar} alt="" />}
-            <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">{initials(reviewerName)}</AvatarFallback>
-          </Avatar>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-foreground">{reviewerName}</p>
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-              <time dateTime={new Date(createdAt).toISOString()}>{formatDate(createdAt)}</time>
-              {verifiedStay && (
-                <span className="inline-flex items-center gap-1 text-success">
-                  <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  Verified stay
-                </span>
+    <Card className={cn("border-border", className)}>
+      <CardContent className="p-5 flex flex-col gap-3">
+        {/* Header: avatar + name + date */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <Avatar className="h-9 w-9 shrink-0">
+              {reviewerAvatar && (
+                <AvatarImage src={reviewerAvatar} alt={reviewerName} />
               )}
-            </p>
+              <AvatarFallback className="text-xs font-semibold bg-muted text-muted-foreground">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
+            <span className="font-semibold text-sm text-foreground truncate">
+              {reviewerName}
+            </span>
           </div>
+          <span className="text-xs text-muted-foreground shrink-0">
+            {formatReviewDate(createdAt)}
+          </span>
         </div>
-        <StarRating rating={rating} size="sm" showNumeric={false} className="shrink-0" />
-      </header>
 
-      <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/90">{comment}</p>
+        {/* Star rating */}
+        <StarRating rating={rating} size="sm" showNumeric={false} />
 
-      {listingTitle && <p className="truncate text-xs text-muted-foreground">Stayed at {listingTitle}</p>}
+        {title && <h3 className="font-semibold text-slate-900">{title}</h3>}
+        {/* Comment */}
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          {comment}
+        </p>
 
-      {hostResponse && (
-        <div className="rounded-lg bg-secondary p-3">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-            <MessageSquareReply className="h-3.5 w-3.5" aria-hidden="true" />
-            Response from {hostName ?? "the host"}
-            {hostResponseAt ? <span className="font-normal text-muted-foreground"> · {formatDate(hostResponseAt)}</span> : null}
-          </p>
-          <p className="mt-1 whitespace-pre-line text-sm text-foreground/90">{hostResponse}</p>
-        </div>
-      )}
-    </article>
+        {response && (
+          <div className="rounded-lg border-l-2 border-slate-300 bg-slate-50 p-3">
+            <p className="text-xs font-medium text-slate-600">
+              Response from the reviewed party ·{" "}
+              {formatReviewDate(response.createdAt)}
+            </p>
+            <p className="whitespace-pre-wrap text-sm mt-1">{response.body}</p>
+          </div>
+        )}
+        {reviewId && <ReviewActions id={reviewId} />}
+        {/* Optional listing badge */}
+        {listingTitle && (
+          <Badge
+            variant="secondary"
+            className="self-start text-xs font-normal truncate max-w-full"
+          >
+            {listingTitle}
+          </Badge>
+        )}
+      </CardContent>
+    </Card>
   );
 }
-
-export default ReviewCard;

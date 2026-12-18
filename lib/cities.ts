@@ -1,3 +1,5 @@
+import { US_STATES } from "./locations";
+
 export type City = {
   name: string;
   state: string;
@@ -87,6 +89,7 @@ export const TOP_CITIES: City[] = [
   { name: "Fort Worth", state: "Texas", stateCode: "TX", lat: 32.7555, lng: -97.3308 },
   { name: "Wilmington", state: "North Carolina", stateCode: "NC", lat: 34.2257, lng: -77.9447 },
   { name: "Philadelphia", state: "Pennsylvania", stateCode: "PA", lat: 39.9526, lng: -75.1652 },
+  { name: "Saint Petersburg", state: "Florida", stateCode: "FL", lat: 27.7731, lng: -82.6400 },
   { name: "Encinitas", state: "California", stateCode: "CA", lat: 33.0369, lng: -117.2920 },
   { name: "Cincinnati", state: "Ohio", stateCode: "OH", lat: 39.1031, lng: -84.5120 },
   { name: "Mesa", state: "Arizona", stateCode: "AZ", lat: 33.4152, lng: -111.8315 },
@@ -109,7 +112,7 @@ export const TOP_CITIES: City[] = [
   { name: "Naples", state: "Florida", stateCode: "FL", lat: 26.1420, lng: -81.7948 },
 ];
 
-export const STATES = [...new Set(TOP_CITIES.map((c) => c.stateCode))].sort();
+export const STATES = Object.keys(US_STATES).sort();
 
 export function getCitiesByState(stateCode: string): City[] {
   return TOP_CITIES.filter((c) => c.stateCode === stateCode);
@@ -123,19 +126,4 @@ export function searchCities(query: string): City[] {
       c.state.toLowerCase().includes(q) ||
       c.stateCode.toLowerCase().includes(q)
   );
-}
-
-const CITY_BY_LOWER = new Map(TOP_CITIES.map((c) => [c.name.toLowerCase(), c.name]));
-
-/**
- * Canonical spelling for a stored city, so exact-match index lookups agree with
- * the intent parser: a known city gets its directory spelling, anything else is
- * title-cased ("san antonio" -> "San Antonio", "st. louis" -> "St. Louis").
- */
-export function canonicalCity(input: string): string {
-  const trimmed = input.trim().replace(/\s+/g, " ");
-  const known = CITY_BY_LOWER.get(trimmed.toLowerCase());
-  if (known) return known;
-  if (trimmed !== trimmed.toLowerCase() && trimmed !== trimmed.toUpperCase()) return trimmed; // host chose mixed case
-  return trimmed.toLowerCase().replace(/(^|[\s\-'.])([a-z])/g, (_, sep: string, ch: string) => sep + ch.toUpperCase());
 }

@@ -1,37 +1,19 @@
 "use client";
-
 import Link from "next/link";
-import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SiteShell } from "@/components/site-shell";
-
-export default function SearchError({
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+export default function SearchError({ reset }: { reset: () => void }) {
   return (
-    <SiteShell>
-      <div className="mx-auto flex max-w-md flex-col items-center px-4 py-24 text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-muted-foreground">
-          <AlertTriangle className="h-6 w-6" aria-hidden="true" />
-        </span>
-        <h1 className="mt-4 text-lg font-semibold text-foreground">
-          Search is unavailable right now
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Please try again in a moment.
-        </p>
-        <div className="mt-6 flex gap-2">
-          <Button onClick={reset} className="press">
-            Try again
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href="/">Go home</Link>
-          </Button>
-        </div>
+    <div className="max-w-xl mx-auto p-8 space-y-4">
+      <h1 className="text-xl font-semibold">
+        Search is temporarily unavailable
+      </h1>
+      <p>Please retry or clear your search criteria.</p>
+      <div className="flex gap-4">
+        <Button onClick={reset}>Retry</Button>
+        <Link href="/search" className="underline">
+          Clear search
+        </Link>
       </div>
-    </SiteShell>
+    </div>
   );
 }

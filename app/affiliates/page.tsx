@@ -1,62 +1,40 @@
-import { Briefcase, HeartPulse, Megaphone, Users } from "lucide-react";
-import { SiteShell } from "@/components/site-shell";
-import { Reveal } from "@/components/motion";
-import { PageHero, Section } from "@/components/marketing/page-hero";
-import { FeatureGrid } from "@/components/marketing/feature-grid";
-import { InboundForm } from "@/components/marketing/inbound-form";
-import { AFFILIATE_FIELDS } from "@/components/marketing/form-configs";
-import { pageMetadata } from "@/components/marketing/seo";
-import { SITE } from "@/lib/site";
-
-export const metadata = pageMetadata({
-  path: "/affiliates",
-  title: "Partners",
-  description: `Work with ${SITE.name}: staffing agencies, relocation teams, employers and creators who help people find furnished monthly housing.`,
-});
-
-const WHO = [
-  { icon: HeartPulse, title: "Healthcare staffing agencies", body: "Help travelers find furnished housing near their assignments." },
-  { icon: Briefcase, title: "Relocation and HR teams", body: "Give employees on assignment or relocating a place to land." },
-  { icon: Users, title: "Property managers", body: "List furnished units that suit stays of a month or more." },
-  { icon: Megaphone, title: "Creators and communities", body: "Share resources with audiences who move for work." },
-];
-
-
+import { PublicFrame } from "@/components/public-page";
+import type { Metadata } from "next";
+import Link from "next/link";
+import AffiliateForm from "./affiliate-form";
+export const metadata: Metadata = {
+  title: "Partnership Inquiries | globe",
+  description: "Contact globe about a potential partnership.",
+};
 export default function AffiliatesPage() {
   return (
-    <SiteShell>
-      <PageHero
-        eyebrow="Partners"
-        title="Partner with us"
-        description={`We are looking for organizations that help people move for work. Our partner program is not open yet; tell us about yourself and we will reach out as it takes shape.`}
-      />
-      <Section labelledBy="who-title">
-        <Reveal>
-          <h2 id="who-title" className="text-2xl font-semibold tracking-tight text-foreground">
-            Who we want to work with
-          </h2>
-        </Reveal>
-        <FeatureGrid features={WHO} columns={4} className="mt-6" />
-      </Section>
-      <Section muted width="narrow" labelledBy="apply-title">
-        <Reveal>
-          <h2 id="apply-title" className="text-2xl font-semibold tracking-tight text-foreground">
-            Register your interest
-          </h2>
-          <p className="mt-2 text-muted-foreground">
-            We read every submission. There is no commitment on either side, and we will tell you clearly what any partnership involves before
-            you agree to anything.
-          </p>
-        </Reveal>
-        <InboundForm
-          kind="affiliate"
-          fields={AFFILIATE_FIELDS}
-          submitLabel="Submit"
-          successTitle="Thanks for your interest"
-          successBody="We've received your details and will be in touch by email."
-          className="mt-6"
-        />
-      </Section>
-    </SiteShell>
+    <PublicFrame>
+      <main className="min-h-screen bg-white">
+        <section className="bg-white text-primary py-20 px-4">
+          <div className="max-w-4xl mx-auto">
+            <Link href="/" className="text-primary underline">
+              Back to Home
+            </Link>
+            <h1 className="text-4xl font-semibold mt-6">
+              Partnership inquiries
+            </h1>
+            <p className="mt-4 text-muted-foreground text-lg">
+              Tell us about your audience, service or collaboration idea.
+            </p>
+          </div>
+        </section>
+        <section className="py-16 px-4 bg-gray-50">
+          <div className="max-w-2xl mx-auto">
+            <h2 className="text-2xl font-bold mb-4">Get in touch</h2>
+            <p className="text-sm text-slate-600 mb-8">
+              Submitting an inquiry does not enroll you in an affiliate program
+              or establish a commission or payout agreement. No commission
+              schedule or affiliate dashboard is currently offered on this page.
+            </p>
+            <AffiliateForm />
+          </div>
+        </section>
+      </main>
+    </PublicFrame>
   );
 }

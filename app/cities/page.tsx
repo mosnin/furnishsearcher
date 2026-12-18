@@ -1,31 +1,37 @@
-import type { Metadata } from "next";
-import { SiteShell } from "@/components/site-shell";
-import { SectionHeader } from "@/components/home/section-header";
-import { TOP_CITIES, STATES } from "@/lib/cities";
-import { CityDirectory } from "./city-directory";
-
-export const metadata: Metadata = {
-  title: "Furnished rentals by city",
-  description: `Browse furnished monthly rentals by city. ${TOP_CITIES.length} cities across ${STATES.length} states, each linking straight to search.`,
-  alternates: { canonical: "/cities" },
+import { PublicFrame, PublicHeader } from "@/components/public-page";
+import { ActionLink } from "@/components/ui-system/primitives";
+import TopCities from "@/components/top-cities";
+export const metadata = {
+  title: "Explore cities | globe",
+  description: "Browse city and state searches for monthly furnished rentals.",
 };
-
 export default function CitiesPage() {
   return (
-    <SiteShell>
-      <div className="border-b border-border bg-muted/40">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-          <SectionHeader
-            as="h1"
-            eyebrow="Cities"
-            title="Find furnished homes by city"
-            description="Pick a city to see homes there, or search any place by describing the stay you want. Not seeing your city? Search still works anywhere hosts have listed."
+    <PublicFrame>
+      <main>
+        <div className="public-content-width">
+          <PublicHeader
+            title="Where will your next chapter take you?"
+            description="Explore city and state searches. Check current listings for availability, pricing and property details."
           />
         </div>
-      </div>
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <CityDirectory cities={TOP_CITIES} />
-      </div>
-    </SiteShell>
+        <TopCities />
+        <section className="public-content-width public-content-section">
+          <h2>Have a place in mind?</h2>
+          <p>
+            Search by city, state or ZIP, or share your housing needs with
+            property owners.
+          </p>
+          <div className="public-content-actions">
+            <ActionLink href="/search" variant="primary">
+              Search rentals
+            </ActionLink>
+            <ActionLink href="/housing-request">
+              Create a housing request
+            </ActionLink>
+          </div>
+        </section>
+      </main>
+    </PublicFrame>
   );
 }

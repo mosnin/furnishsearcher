@@ -1,62 +1,63 @@
+import { PublicFrame } from "@/components/public-page";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { MessagesSquare } from "lucide-react";
-import { SiteShell } from "@/components/site-shell";
-import { Reveal } from "@/components/motion";
-import { PageHero, Section } from "@/components/marketing/page-hero";
-import { InboundForm } from "@/components/marketing/inbound-form";
-import { STORY_FIELDS } from "@/components/marketing/form-configs";
-import { pageMetadata } from "@/components/marketing/seo";
-import { SITE } from "@/lib/site";
-
-export const metadata = pageMetadata({
-  path: "/success-stories",
-  title: "Stories",
-  description: `Stories from guests and hosts on ${SITE.name}. Share yours.`,
-  noindex: true,
-});
-
+export const metadata: Metadata = {
+  title: "Customer Stories | globe",
+  description: "Customer stories and property reviews on globe.",
+};
 export default function SuccessStoriesPage() {
   return (
-    <SiteShell>
-      <PageHero
-        eyebrow="Stories"
-        title="Stories are coming soon"
-        description={`We only publish stories from real guests and hosts, with their permission. We are just getting started, so there are none to show yet.`}
-      />
-      <Section>
-        <div className="grid gap-10 lg:grid-cols-[320px_minmax(0,1fr)]">
-          <Reveal>
-            <div className="rounded-xl border border-dashed border-border bg-card p-6 text-center lg:text-left">
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-primary lg:mx-0">
-                <MessagesSquare className="h-6 w-6" aria-hidden />
-              </span>
-              <h2 className="mt-4 font-semibold text-foreground">Share your experience</h2>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Stayed or hosted with {SITE.name}? Tell us how it went. We will ask before publishing anything, and you can choose to keep it
-                as private feedback.
-              </p>
-              <p className="mt-4 text-sm text-muted-foreground">
-                Not a member yet?{" "}
-                <Link href="/waitlist" className="font-medium text-foreground underline underline-offset-2">
-                  Join the waitlist
-                </Link>
-                .
-              </p>
+    <PublicFrame>
+      <main className="min-h-screen bg-white">
+        <section className="bg-white text-primary py-20 px-4">
+          <div className="max-w-4xl mx-auto text-center">
+            <Link href="/" className="text-primary underline">
+              Back to Home
+            </Link>
+            <h1 className="text-4xl sm:text-5xl font-semibold mt-6">
+              Customer stories
+            </h1>
+            <p className="mt-4 text-muted-foreground text-lg">
+              Experiences with monthly furnished rentals.
+            </p>
+          </div>
+        </section>
+        <section className="py-20 px-4 bg-gray-50">
+          <div className="max-w-3xl mx-auto bg-white rounded-2xl border p-8 space-y-4">
+            <h2 className="text-2xl font-bold">No published stories yet</h2>
+            <p className="text-slate-600">
+              There are no published customer stories here yet. You can find
+              available property reviews on individual listing pages.
+            </p>
+            <Link
+              href="/search"
+              className="inline-block underline text-primary"
+            >
+              Browse listings and reviews
+            </Link>
+          </div>
+        </section>
+        <section className="py-16 px-4">
+          <div className="max-w-3xl mx-auto space-y-4">
+            <h2 className="text-2xl font-bold">Planning your next stay?</h2>
+            <p className="text-slate-600">
+              Compare availability and amenities, ask the owner questions, and
+              review the terms before agreeing to a stay.
+            </p>
+            <div className="flex flex-wrap gap-6">
+              <Link className="underline text-primary" href="/search">
+                Search rentals
+              </Link>
+              <Link
+                className="underline text-primary"
+                href="/list-your-property"
+              >
+                Explore owner tools
+              </Link>
             </div>
-          </Reveal>
-          <Reveal index={1}>
-            <InboundForm
-              kind="contact"
-              fields={STORY_FIELDS}
-              extraMeta={{ topic: "story" }}
-              defaultSubject="Guest or host story"
-              submitLabel="Share my story"
-              successTitle="Thank you for sharing"
-              successBody="We read every story. If you said we may contact you, we'll be in touch before anything is published."
-            />
-          </Reveal>
-        </div>
-      </Section>
-    </SiteShell>
+          </div>
+        </section>
+      </main>
+    </PublicFrame>
   );
 }

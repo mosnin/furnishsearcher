@@ -1,16 +1,16 @@
 node_modules/
-.next*/
+.next/
 .env.local
 .env
 *.tsbuildinfo
 .vercel
 .DS_Store
 dist/
-.env*.local
-coverage/
-.vercel
-.open-next
-.wrangler
 
 # clerk configuration (can include secrets)
 /.clerk/
+
+/.convex/
+
+# Original hero footage is served from the official Pexels CDN.
+/public/media/globe-hero.mp4

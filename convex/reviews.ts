@@ -1,390 +1,881 @@
+import { requireReviewInvitation } from "./lib/reviewInvitations";
+import { canResubmitReview } from "../lib/review-policy";
+import { findActiveUser } from "./lib/auth";
+import { profileView } from "./lib/profileImages";
+import { reviewableBooking, reviewEnd } from "./lib/bookings";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
-import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { mutation, query } from "./_generated/server";
+import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { getCurrentUser, publicUser, requireUser } from "./lib/auth";
-import { notify } from "./lib/notify";
-import { rateLimit } from "./lib/rateLimit";
+import { requireUser } from "./lib/auth";
+import { publiclyVisible } from "./lib/publication";
 import {
-  HOUR_MS,
-  bookingLink,
-  cleanText,
-  listingCard,
-  recomputeListingRating,
-  reviewVisible,
-  validateRating,
-} from "./lib/bookingRules";
-
-/**
- * Two-way, blind-reveal reviews (ADR-004).
- * - Guest reviews the listing (reviews table) once per completed booking.
- * - Host reviews the guest (guestReviews) once per completed booking.
- * - Both stay unpublished until the other side submits or the 14-day window
- *   closes (bookings.publishExpiredReviewWindows -> publishForBooking).
- * Legacy reviews without bookingId stay readable; new ones require a booking.
- */
-
-const MAX_COMMENT = 2000;
-const MAX_RESPONSE = 1000;
-
-async function eligibleBooking(ctx: MutationCtx, bookingId: Id<"bookings">, user: Doc<"users">, role: "guest" | "host") {
-  const b = await ctx.db.get(bookingId);
-  if (!b) throw new Error("Booking not found");
-  if ((role === "guest" ? b.guestId : b.hostId) !== user._id) throw new Error("Booking not found");
-  if (b.status !== "completed") throw new Error("You can review only after a completed stay.");
-  if (!b.reviewWindowEndsAt || b.reviewWindowEndsAt <= Date.now()) throw new Error("The review window for this stay has closed.");
-  return b;
-}
-
-/** Publish both sides of a booking's reviews and refresh the listing rating. Idempotent. */
-async function publishBoth(ctx: MutationCtx, booking: Doc<"bookings">) {
-  let changed = false;
-  const reviews = await ctx.db
-    .query("reviews")
-    .withIndex("by_booking", (q) => q.eq("bookingId", booking._id))
-    .take(5);
-  for (const r of reviews) {
-    if (r.published !== true) {
-      await ctx.db.patch(r._id, { published: true });
-      changed = true;
-    }
-  }
-  const guestReviews = await ctx.db
-    .query("guestReviews")
-    .withIndex("by_booking", (q) => q.eq("bookingId", booking._id))
-    .take(5);
-  for (const g of guestReviews) {
-    if (!g.published) {
-      await ctx.db.patch(g._id, { published: true });
-      changed = true;
-    }
-  }
-  if (changed) {
-    await recomputeListingRating(ctx, booking.listingId);
-    for (const to of [booking.guestId, booking.hostId]) {
-      await notify(ctx, to, {
-        type: "reviews_published",
-        title: "Reviews for your stay are now visible",
-        link: bookingLink(booking._id),
-      });
-    }
-  }
-  return changed;
-}
-
-// ---------------------------------------------------------------------------
-// Mutations
-// ---------------------------------------------------------------------------
-
-/** Guest reviews the listing for a completed booking. */
-export const create = mutation({
-  args: {
-    bookingId: v.id("bookings"),
-    rating: v.number(),
-    comment: v.string(),
-    cleanliness: v.optional(v.number()),
-    accuracy: v.optional(v.number()),
-    communication: v.optional(v.number()),
-    location: v.optional(v.number()),
-    value: v.optional(v.number()),
-  },
-  handler: async (ctx, args) => {
-    const user = await requireUser(ctx);
-    const rating = validateRating(args.rating, "Rating")!;
-    const comment = cleanText(args.comment, "Review", MAX_COMMENT);
-    const cats = {
-      cleanliness: validateRating(args.cleanliness, "Cleanliness"),
-      accuracy: validateRating(args.accuracy, "Accuracy"),
-      communication: validateRating(args.communication, "Communication"),
-      location: validateRating(args.location, "Location"),
-      value: validateRating(args.value, "Value"),
-    };
-    await rateLimit(ctx, `review:${user._id}`, 10, HOUR_MS);
-    const b = await eligibleBooking(ctx, args.bookingId, user, "guest");
-    const dup = await ctx.db
-      .query("reviews")
-      .withIndex("by_booking", (q) => q.eq("bookingId", b._id))
-      .first();
-    if (dup || b.guestReviewed) throw new Error("You already reviewed this stay.");
-    const id = await ctx.db.insert("reviews", {
-      listingId: b.listingId,
-      landlordId: b.hostId,
-      reviewerId: user._id,
-      rating,
-      comment,
-      createdAt: Date.now(),
-      bookingId: b._id,
-      ...cats,
-      published: false,
-    });
-    await ctx.db.patch(b._id, { guestReviewed: true, updatedAt: Date.now() });
-    if (b.hostReviewed) {
-      await publishBoth(ctx, b);
-    } else {
-      await notify(ctx, b.hostId, {
-        type: "review_received",
-        title: "Your guest left a review",
-        body: "Write yours to reveal both reviews.",
-        link: bookingLink(b._id),
-      });
-    }
-    return id;
-  },
+  reviewStatus,
+  reviewKind,
+  publicReview,
+  reviewPage,
+  pageMetadata,
+} from "./validators/reviews";
+import {
+  requireReviewStaff,
+  validateReview,
+  checkStay,
+  canReadTraveler,
+  publicProjection,
+  adjustStats,
+  stats,
+  audit,
+} from "./lib/reviews";
+const privateReview = v.object({
+  ...publicReview.fields,
+  listingId: v.id("listings"),
+  landlordId: v.id("users"),
+  reviewerId: v.id("users"),
+  subjectId: v.optional(v.id("users")),
+  kind: reviewKind,
+  status: reviewStatus,
+  revision: v.number(),
+  needsDetails: v.boolean(),
+  canResubmit: v.boolean(),
+  phone: v.string(),
+  stayStart: v.optional(v.number()),
+  stayEnd: v.optional(v.number()),
+  invitationId: v.optional(v.id("reviewInvitations")),
+  bookingId: v.optional(v.id("bookingInquiries")),
+  stayEvidence: v.string(),
+  moderationNote: v.string(),
+  removalRequested: v.boolean(),
+  removalReason: v.string(),
+  responseDraft: v.string(),
+  responseStatus: v.optional(reviewStatus),
+  responseRevision: v.number(),
+  responseNote: v.string(),
+  listingTitle: v.string(),
 });
-
-/** Host reviews the guest for a completed booking. */
-export const reviewGuest = mutation({
-  args: {
-    bookingId: v.id("bookings"),
-    rating: v.number(),
-    comment: v.string(),
-    wouldHostAgain: v.optional(v.boolean()),
-  },
-  handler: async (ctx, args) => {
-    const user = await requireUser(ctx);
-    const rating = validateRating(args.rating, "Rating")!;
-    const comment = cleanText(args.comment, "Review", MAX_COMMENT);
-    await rateLimit(ctx, `review:${user._id}`, 10, HOUR_MS);
-    const b = await eligibleBooking(ctx, args.bookingId, user, "host");
-    const dup = await ctx.db
-      .query("guestReviews")
-      .withIndex("by_booking", (q) => q.eq("bookingId", b._id))
-      .first();
-    if (dup || b.hostReviewed) throw new Error("You already reviewed this guest.");
-    const id = await ctx.db.insert("guestReviews", {
-      bookingId: b._id,
-      hostId: user._id,
-      guestId: b.guestId,
-      rating,
-      comment,
-      wouldHostAgain: args.wouldHostAgain,
-      published: false,
-      createdAt: Date.now(),
-    });
-    await ctx.db.patch(b._id, { hostReviewed: true, updatedAt: Date.now() });
-    if (b.guestReviewed) {
-      await publishBoth(ctx, b);
-    } else {
-      await notify(ctx, b.guestId, {
-        type: "review_received",
-        title: "Your host left a review",
-        body: "Write yours to reveal both reviews.",
-        link: bookingLink(b._id),
-      });
-    }
-    return id;
-  },
-});
-
-/** Host responds publicly to a published review of their listing, once. */
-export const hostRespond = mutation({
-  args: { reviewId: v.id("reviews"), text: v.string() },
-  handler: async (ctx, args) => {
-    const user = await requireUser(ctx);
-    const text = cleanText(args.text, "Response", MAX_RESPONSE);
-    const review = await ctx.db.get(args.reviewId);
-    if (!review || review.landlordId !== user._id) throw new Error("Review not found");
-    if (!reviewVisible(review)) throw new Error("You can respond once the review is published.");
-    if (review.hostResponse) throw new Error("You already responded to this review.");
-    await ctx.db.patch(review._id, { hostResponse: text, hostResponseAt: Date.now() });
-    return null;
-  },
-});
-
-// ---------------------------------------------------------------------------
-// Queries
-// ---------------------------------------------------------------------------
-
-async function projectReview(ctx: QueryCtx, r: Doc<"reviews">) {
-  const reviewer = await ctx.db.get(r.reviewerId);
+async function privateProjection(
+  ctx: QueryCtx | MutationCtx,
+  r: Doc<"reviews">,
+  staff = false,
+) {
+  const listing = await ctx.db.get(r.listingId);
+  const subject = await ctx.db.get(r.subjectId ?? r.landlordId);
+  const activeSubject = subject
+    ? await findActiveUser(ctx, subject.clerkId)
+    : null;
   return {
-    _id: r._id,
+    ...(await publicProjection(ctx, r)),
     listingId: r.listingId,
-    rating: r.rating,
-    comment: r.comment,
-    createdAt: r.createdAt,
-    verifiedStay: !!r.bookingId,
-    cleanliness: r.cleanliness,
-    accuracy: r.accuracy,
-    communication: r.communication,
-    location: r.location,
-    value: r.value,
-    hostResponse: r.hostResponse,
-    hostResponseAt: r.hostResponseAt,
-    reviewer: publicUser(reviewer),
+    landlordId: r.landlordId,
+    reviewerId: r.reviewerId,
+    subjectId: r.subjectId,
+    kind: r.kind ?? "property",
+    status: r.status ?? "pending",
+    revision: r.revision ?? 0,
+    needsDetails: !r.status,
+    canResubmit:
+      canResubmitReview(r.status) &&
+      !!listing &&
+      listing.landlordId === r.landlordId &&
+      !!activeSubject,
+    phone: r.phone ?? "",
+    stayStart: r.stayStart,
+    stayEnd: r.stayEnd,
+    invitationId: r.invitationId,
+    bookingId: r.bookingId,
+    stayEvidence: r.stayEvidence ?? "",
+    moderationNote:
+      r.moderationNote ?? "Legacy review requires submission of stay details.",
+    removalRequested: !!r.removalRequested,
+    removalReason: staff ? (r.removalReason ?? "") : "",
+    responseDraft: r.response ?? "",
+    responseStatus: r.responseStatus,
+    responseRevision: r.responseRevision ?? 0,
+    responseNote: r.responseNote ?? "",
+    listingTitle: listing?.title ?? "Unavailable property",
   };
 }
-
-/** Published reviews for a listing, newest first. */
-export const byListing = query({
-  args: { listingId: v.id("listings"), paginationOpts: paginationOptsValidator },
+async function existingReview(
+  ctx: QueryCtx | MutationCtx,
+  userId: Id<"users">,
+  listingId: Id<"listings">,
+  kind: "property" | "traveler",
+  subjectId?: Id<"users">,
+) {
+  return kind === "property"
+    ? ctx.db
+        .query("reviews")
+        .withIndex("by_reviewer_listing", (q) =>
+          q.eq("reviewerId", userId).eq("listingId", listingId),
+        )
+        .first()
+    : ctx.db
+        .query("reviews")
+        .withIndex("by_reviewer_kind_subject", (q) =>
+          q
+            .eq("reviewerId", userId)
+            .eq("kind", "traveler")
+            .eq("subjectId", subjectId),
+        )
+        .first();
+}
+export const create = mutation({
+  args: {
+    listingId: v.id("listings"),
+    landlordId: v.id("users"),
+    reviewerId: v.id("users"),
+    kind: v.optional(reviewKind),
+    subjectId: v.optional(v.id("users")),
+    expectedRevision: v.optional(v.number()),
+    rating: v.number(),
+    comment: v.string(),
+    title: v.optional(v.string()),
+    phone: v.optional(v.string()),
+    stayStart: v.optional(v.number()),
+    stayEnd: v.optional(v.number()),
+    experienceConfirmed: v.optional(v.boolean()),
+    invitationId: v.optional(v.id("reviewInvitations")),
+    bookingId: v.optional(v.id("bookingInquiries")),
+    stayEvidence: v.optional(v.string()),
+  },
+  returns: v.id("reviews"),
   handler: async (ctx, args) => {
-    const result = await ctx.db
+    const user = await requireUser(ctx);
+    if (user._id !== args.reviewerId) throw new Error("Not authorized.");
+    const listing = await ctx.db.get(args.listingId);
+    if (!listing || listing.landlordId !== args.landlordId)
+      throw new Error("Property owner does not match.");
+    const kind = args.kind ?? "property",
+      subjectId = kind === "property" ? listing.landlordId : args.subjectId;
+    if (!subjectId || subjectId === user._id)
+      throw new Error("You cannot review yourself.");
+    const existing = await existingReview(
+      ctx,
+      user._id,
+      args.listingId,
+      kind,
+      subjectId,
+    );
+    const invitation =
+      !existing && args.invitationId
+        ? await requireReviewInvitation(
+            ctx,
+            args.invitationId,
+            user._id,
+            args.listingId,
+            kind,
+            subjectId,
+          )
+        : null;
+    if (
+      kind === "traveler" &&
+      (user._id !== listing.landlordId ||
+        (!existing && !invitation && !(await canReadTraveler(ctx, subjectId))))
+    )
+      throw new Error(
+        "Only this property's owner can review a traveler with an established inquiry or conversation.",
+      );
+    const subject = await ctx.db.get(subjectId);
+    if (!subject || !(await findActiveUser(ctx, subject.clerkId)))
+      throw new Error(
+        "Review subject is unavailable. Contact support about the prior stay.",
+      );
+    const details = validateReview(args);
+    await checkStay(ctx, { ...args, ...details, kind, subjectId });
+
+    if (existing && !canResubmitReview(existing.status))
+      throw new Error(
+        "You have already submitted this review. Contact support for removal.",
+      );
+    if (existing && args.expectedRevision !== (existing.revision ?? 0))
+      throw new Error(
+        "The review changed. Reopen the current submission before resubmitting.",
+      );
+    if (!existing && args.expectedRevision !== undefined)
+      throw new Error("The prior review is unavailable. Refresh its status.");
+    const recent = await ctx.db
       .query("reviews")
-      .withIndex("by_listing", (q) => q.eq("listingId", args.listingId))
+      .withIndex("by_reviewer", (q) => q.eq("reviewerId", user._id))
       .order("desc")
-      .filter((q) => q.and(q.neq(q.field("published"), false), q.neq(q.field("hidden"), true)))
-      .paginate(args.paginationOpts);
-    return { ...result, page: await Promise.all(result.page.map((r) => projectReview(ctx, r))) };
+      .take(11);
+    if (
+      !existing &&
+      recent.filter((r) => r.createdAt > Date.now() - 86400000).length >= 10
+    )
+      throw new Error("Daily review limit reached.");
+    const fields = {
+      ...details,
+      kind,
+      subjectId,
+      invitationId: existing?.invitationId ?? invitation?._id,
+      bookingId: args.bookingId,
+      rating: args.rating,
+      status: "pending" as const,
+      revision: (existing?.revision ?? 0) + 1,
+      updatedAt: Date.now(),
+      moderationNote: "",
+      removalRequested: false,
+      removalReason: undefined,
+      counted: false,
+    };
+    if (existing) {
+      await audit(
+        ctx,
+        existing,
+        user._id,
+        existing.status === "removed" ? "replacement_submitted" : "resubmitted",
+        existing.status === "removed"
+          ? "Author submitted a replacement after staff removal"
+          : "Author resubmitted review",
+      );
+      await ctx.db.patch(existing._id, {
+        ...fields,
+        // A reply belongs to the prior text. Keep it in staff audit, never carry
+        // its approval or a stale response moderation request into this revision.
+        response: undefined,
+        responseStatus: undefined,
+        responseAt: undefined,
+        responseNote: undefined,
+        responseRevision: existing.responseRevision
+          ? existing.responseRevision + 1
+          : 0,
+      });
+      return existing._id;
+    }
+    const id = await ctx.db.insert("reviews", {
+      listingId: listing._id,
+      landlordId: listing.landlordId,
+      reviewerId: user._id,
+      ...fields,
+      createdAt: Date.now(),
+    });
+    if (invitation) await ctx.db.patch(invitation._id, { reviewId: id });
+    await audit(
+      ctx,
+      (await ctx.db.get(id))!,
+      user._id,
+      "submitted",
+      "Awaiting staff moderation",
+    );
+    return id;
   },
 });
-
-/** Published reviews across a host's listings, newest first. */
-export const byHost = query({
-  args: { hostId: v.id("users"), paginationOpts: paginationOptsValidator },
+export const context = query({
+  args: {
+    listingId: v.id("listings"),
+    kind: v.optional(reviewKind),
+    subjectId: v.optional(v.id("users")),
+    invitationId: v.optional(v.id("reviewInvitations")),
+  },
+  returns: v.object({
+    existing: v.union(privateReview, v.null()),
+    listingTitle: v.string(),
+    landlordId: v.id("users"),
+    canSubmit: v.boolean(),
+  }),
   handler: async (ctx, args) => {
-    const result = await ctx.db
-      .query("reviews")
-      .withIndex("by_landlord", (q) => q.eq("landlordId", args.hostId))
-      .order("desc")
-      .filter((q) => q.and(q.neq(q.field("published"), false), q.neq(q.field("hidden"), true)))
-      .paginate(args.paginationOpts);
+    const user = await requireUser(ctx),
+      listing = await ctx.db.get(args.listingId);
+    if (!listing) throw new Error("Property not found.");
+    const kind = args.kind ?? "property",
+      subjectId = kind === "property" ? listing.landlordId : args.subjectId;
+    const existing = await existingReview(
+      ctx,
+      user._id,
+      listing._id,
+      kind,
+      subjectId,
+    );
+    const invitation =
+      !existing && args.invitationId
+        ? await requireReviewInvitation(
+            ctx,
+            args.invitationId,
+            user._id,
+            listing._id,
+            kind,
+            subjectId,
+          )
+        : null;
+    if (
+      !existing &&
+      !invitation &&
+      user._id !== listing.landlordId &&
+      !(await publiclyVisible(ctx, listing))
+    ) {
+      const history = await ctx.db
+        .query("bookingInquiries")
+        .withIndex("by_listing_tenant", (q) =>
+          q.eq("listingId", listing._id).eq("tenantId", user._id),
+        )
+        .first();
+      if (!history)
+        throw new Error(
+          "Property is unavailable. Contact support about a past stay.",
+        );
+    }
+    const projected = existing ? await privateProjection(ctx, existing) : null;
+    return {
+      existing: projected,
+      listingTitle: listing.title,
+      landlordId: listing.landlordId,
+      canSubmit:
+        !!subjectId &&
+        subjectId !== user._id &&
+        (!projected || projected.canResubmit),
+    };
+  },
+});
+export const canReview = query({
+  args: { reviewerId: v.id("users"), listingId: v.id("listings") },
+  returns: v.boolean(),
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    if (user._id !== args.reviewerId) return false;
+    const listing = await ctx.db.get(args.listingId);
+    if (!listing || listing.landlordId === user._id) return false;
+    const existing = await existingReview(
+      ctx,
+      user._id,
+      args.listingId,
+      "property",
+    );
+    return existing
+      ? (await privateProjection(ctx, existing)).canResubmit
+      : true;
+  },
+});
+export const getByListing = query({
+  args: { listingId: v.id("listings") },
+  returns: v.array(publicReview),
+  handler: async (ctx, args) =>
+    Promise.all(
+      (
+        await ctx.db
+          .query("reviews")
+          .withIndex("by_listing_kind_status", (q) =>
+            q
+              .eq("listingId", args.listingId)
+              .eq("kind", "property")
+              .eq("status", "approved"),
+          )
+          .order("desc")
+          .take(100)
+      )
+        .filter((r) => r.kind !== "traveler")
+        .map((r) => publicProjection(ctx, r)),
+    ),
+});
+export const getByLandlord = query({
+  args: { landlordId: v.id("users") },
+  returns: v.array(publicReview),
+  handler: async (ctx, args) =>
+    Promise.all(
+      (
+        await ctx.db
+          .query("reviews")
+          .withIndex("by_landlord_kind_status", (q) =>
+            q
+              .eq("landlordId", args.landlordId)
+              .eq("kind", "property")
+              .eq("status", "approved"),
+          )
+          .order("desc")
+          .take(100)
+      ).map((r) => publicProjection(ctx, r)),
+    ),
+});
+export const listPublic = query({
+  args: {
+    listingId: v.optional(v.id("listings")),
+    landlordId: v.optional(v.id("users")),
+    travelerId: v.optional(v.id("users")),
+    paginationOpts: paginationOptsValidator,
+  },
+  returns: reviewPage,
+  handler: async (ctx, args) => {
+    if (
+      [args.listingId, args.landlordId, args.travelerId].filter(Boolean)
+        .length !== 1
+    )
+      throw new Error("Choose one review subject.");
+    if (args.travelerId && !(await canReadTraveler(ctx, args.travelerId)))
+      throw new Error(
+        "Traveler reviews are private to the traveler and established counterparties.",
+      );
+    const q = args.listingId
+      ? ctx.db
+          .query("reviews")
+          .withIndex("by_listing_kind_status", (q) =>
+            q
+              .eq("listingId", args.listingId!)
+              .eq("kind", "property")
+              .eq("status", "approved"),
+          )
+      : args.travelerId
+        ? ctx.db
+            .query("reviews")
+            .withIndex("by_subject_kind_status", (q) =>
+              q
+                .eq("subjectId", args.travelerId!)
+                .eq("kind", "traveler")
+                .eq("status", "approved"),
+            )
+        : ctx.db
+            .query("reviews")
+            .withIndex("by_landlord_kind_status", (q) =>
+              q
+                .eq("landlordId", args.landlordId!)
+                .eq("kind", "property")
+                .eq("status", "approved"),
+            );
+    const result = await q.order("desc").paginate({
+      ...args.paginationOpts,
+      numItems: Math.max(1, Math.min(50, args.paginationOpts.numItems)),
+    });
     return {
       ...result,
       page: await Promise.all(
-        result.page.map(async (r) => ({ ...(await projectReview(ctx, r)), listing: listingCard(await ctx.db.get(r.listingId)) }))
+        result.page
+          .filter((r) => !args.listingId || r.kind !== "traveler")
+          .map((r) => publicProjection(ctx, r)),
+      ),
+    };
+  },
+});
+export const getAverageRating = query({
+  args: { landlordId: v.id("users"), listingId: v.optional(v.id("listings")) },
+  returns: v.object({ average: v.number(), count: v.number() }),
+  handler: async (ctx, args) =>
+    stats(
+      ctx,
+      args.listingId
+        ? `listing:${args.listingId}`
+        : `landlord:${args.landlordId}`,
+    ),
+});
+export const getByReviewer = query({
+  args: { reviewerId: v.id("users") },
+  returns: v.array(privateReview),
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    if (user._id !== args.reviewerId && user.role !== "admin")
+      throw new Error("Not authorized.");
+    return Promise.all(
+      (
+        await ctx.db
+          .query("reviews")
+          .withIndex("by_reviewer", (q) => q.eq("reviewerId", args.reviewerId))
+          .order("desc")
+          .take(100)
+      ).map((r) => privateProjection(ctx, r)),
+    );
+  },
+});
+export const mine = query({
+  args: { paginationOpts: paginationOptsValidator },
+  returns: v.object({
+    page: v.array(privateReview),
+    ...pageMetadata,
+  }),
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx),
+      page = await ctx.db
+        .query("reviews")
+        .withIndex("by_reviewer", (q) => q.eq("reviewerId", user._id))
+        .order("desc")
+        .paginate({
+          ...args.paginationOpts,
+          numItems: Math.max(1, Math.min(50, args.paginationOpts.numItems)),
+        });
+    return {
+      ...page,
+      page: await Promise.all(page.page.map((r) => privateProjection(ctx, r))),
+    };
+  },
+});
+export const received = query({
+  args: { paginationOpts: paginationOptsValidator },
+  returns: v.object({
+    page: v.array(publicReview),
+    ...pageMetadata,
+  }),
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx),
+      page = await ctx.db
+        .query("reviews")
+        .withIndex("by_subject_kind_status", (q) => q.eq("subjectId", user._id))
+        .order("desc")
+        .paginate({
+          ...args.paginationOpts,
+          numItems: Math.max(1, Math.min(50, args.paginationOpts.numItems)),
+        });
+    return {
+      ...page,
+      page: await Promise.all(
+        page.page
+          .filter((r) => r.status === "approved")
+          .map((r) => publicProjection(ctx, r)),
+      ),
+    };
+  },
+});
+export const respond = mutation({
+  args: { id: v.id("reviews"), body: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx),
+      r = await ctx.db.get(args.id);
+    if (
+      !r ||
+      (r.subjectId ?? r.landlordId) !== user._id ||
+      r.status !== "approved"
+    )
+      throw new Error(
+        "Only the reviewed party can respond to an approved review.",
+      );
+    const body = args.body.trim();
+    if (body.length < 3 || body.length > 1000)
+      throw new Error("Enter a response of 3–1000 characters.");
+    if (r.responseStatus && r.responseStatus !== "rejected")
+      throw new Error(
+        "A response is already submitted. Contact support to change it.",
+      );
+    await audit(
+      ctx,
+      r,
+      user._id,
+      "response_submitted",
+      "Awaiting response moderation",
+    );
+    await ctx.db.patch(r._id, {
+      response: body,
+      responseStatus: "pending",
+      responseRevision: (r.responseRevision ?? 0) + 1,
+      responseAt: Date.now(),
+      responseNote: "",
+    });
+    return null;
+  },
+});
+export const flag = mutation({
+  args: { id: v.id("reviews"), reason: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx),
+      r = await ctx.db.get(args.id),
+      reason = args.reason.trim();
+    if (!r || (r.status !== "approved" && r.reviewerId !== user._id))
+      throw new Error("Review not found.");
+    if (
+      r.kind === "traveler" &&
+      r.reviewerId !== user._id &&
+      !(await canReadTraveler(ctx, r.subjectId!))
+    )
+      throw new Error("Not authorized.");
+    if (reason.length < 10 || reason.length > 1000)
+      throw new Error("Explain the concern in 10–1000 characters.");
+    if (r.removalRequested) return null;
+    await ctx.db.patch(r._id, {
+      removalRequested: true,
+      removalReason: reason,
+    });
+    await audit(ctx, r, user._id, "removal_requested", reason);
+    return null;
+  },
+});
+export const queue = query({
+  args: {
+    view: v.union(
+      v.literal("pending"),
+      v.literal("approved"),
+      v.literal("rejected"),
+      v.literal("removed"),
+      v.literal("responses"),
+      v.literal("reports"),
+      v.literal("legacy"),
+    ),
+    paginationOpts: paginationOptsValidator,
+  },
+  returns: v.object({
+    page: v.array(privateReview),
+    ...pageMetadata,
+  }),
+  handler: async (ctx, args) => {
+    await requireReviewStaff(ctx);
+    const q =
+      args.view === "responses"
+        ? ctx.db
+            .query("reviews")
+            .withIndex("by_response_status", (q) =>
+              q.eq("responseStatus", "pending"),
+            )
+        : args.view === "reports"
+          ? ctx.db
+              .query("reviews")
+              .withIndex("by_removal", (q) => q.eq("removalRequested", true))
+          : ctx.db
+              .query("reviews")
+              .withIndex("by_status", (q) =>
+                q.eq(
+                  "status",
+                  args.view === "pending" ||
+                    args.view === "approved" ||
+                    args.view === "rejected" ||
+                    args.view === "removed"
+                    ? args.view
+                    : undefined,
+                ),
+              );
+    const page = await q.order("desc").paginate({
+      ...args.paginationOpts,
+      numItems: Math.max(1, Math.min(50, args.paginationOpts.numItems)),
+    });
+    return {
+      ...page,
+      page: await Promise.all(
+        page.page.map((r) => privateProjection(ctx, r, true)),
+      ),
+    };
+  },
+});
+export const moderate = mutation({
+  args: {
+    id: v.id("reviews"),
+    part: v.union(v.literal("review"), v.literal("response")),
+    decision: v.union(
+      v.literal("approved"),
+      v.literal("rejected"),
+      v.literal("removed"),
+    ),
+    expectedRevision: v.number(),
+    note: v.string(),
+    experienceChecked: v.optional(v.boolean()),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const staff = await requireReviewStaff(ctx),
+      r = await ctx.db.get(args.id),
+      note = args.note.trim();
+    if (!r) throw new Error("Review not found.");
+    if (note.length < 3 || note.length > 2000)
+      throw new Error("Enter a moderation note of 3–2000 characters.");
+    if (
+      args.expectedRevision !==
+      (args.part === "review" ? (r.revision ?? 0) : (r.responseRevision ?? 0))
+    )
+      throw new Error("The revision changed. Inspect the current submission.");
+    if (args.part === "response") {
+      if (!r.response || !r.responseStatus)
+        throw new Error("Response not found.");
+      if (args.decision === "approved" && r.status !== "approved")
+        throw new Error("Approve the parent review first.");
+      if (r.responseStatus === args.decision) return null;
+      await ctx.db.patch(r._id, {
+        responseStatus: args.decision,
+        responseNote: note,
+      });
+    } else {
+      if (r.status === args.decision) return null;
+      if (args.decision === "approved") {
+        validateReview(r);
+        await checkStay(ctx, r);
+        if (!args.experienceChecked)
+          throw new Error(
+            "Confirm that you checked the stay context and content standards.",
+          );
+        if (!r.kind || !r.subjectId)
+          throw new Error(
+            "The author must resubmit this legacy review with stay details.",
+          );
+      }
+      const counted = args.decision === "approved";
+      if (!!r.counted !== counted) await adjustStats(ctx, r, counted ? 1 : -1);
+      await ctx.db.patch(r._id, {
+        status: args.decision,
+        moderationNote: note,
+        counted,
+        removalRequested: false,
+      });
+    }
+    await audit(ctx, r, staff._id, `${args.part}_${args.decision}`, note);
+    const recipientId =
+      args.part === "review" ? r.reviewerId : (r.subjectId ?? r.landlordId);
+    const noticeId = await ctx.db.insert("reviewNotices", {
+      reviewId: r._id,
+      recipientId,
+      kind: "decision",
+      body: `Your ${args.part} was ${args.decision}. Staff note: ${note}${args.decision === "rejected" ? " You can revise and resubmit it from your account." : args.part === "review" && args.decision === "removed" ? " You can submit a replacement from My reviews. It will require fresh moderation." : ""}`,
+      emailStatus: "pending",
+      createdAt: Date.now(),
+    });
+    await ctx.scheduler.runAfter(0, internal.reviewEmails.deliver, {
+      id: noticeId,
+    });
+    return null;
+  },
+});
+export const resolveFlag = mutation({
+  args: { id: v.id("reviews"), note: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const staff = await requireReviewStaff(ctx),
+      r = await ctx.db.get(args.id),
+      note = args.note.trim();
+    if (!r || !r.removalRequested) throw new Error("No open report.");
+    if (note.length < 3 || note.length > 2000)
+      throw new Error("Enter a moderation note of 3–2000 characters.");
+    await ctx.db.patch(r._id, { removalRequested: false });
+    await audit(ctx, r, staff._id, "report_resolved", note);
+    return null;
+  },
+});
+export const history = query({
+  args: { id: v.id("reviews"), paginationOpts: paginationOptsValidator },
+  returns: v.object({
+    page: v.array(
+      v.object({
+        action: v.string(),
+        note: v.string(),
+        revision: v.number(),
+        snapshot: v.optional(v.string()),
+        createdAt: v.number(),
+      }),
+    ),
+    ...pageMetadata,
+  }),
+  handler: async (ctx, args) => {
+    await requireReviewStaff(ctx);
+    const page = await ctx.db
+      .query("reviewEvents")
+      .withIndex("by_review", (q) => q.eq("reviewId", args.id))
+      .order("desc")
+      .paginate({
+        ...args.paginationOpts,
+        numItems: Math.max(1, Math.min(50, args.paginationOpts.numItems)),
+      });
+    return {
+      ...page,
+      page: page.page.map(
+        ({ action, note, revision, snapshot, createdAt }) => ({
+          action,
+          note,
+          revision,
+          snapshot,
+          createdAt,
+        }),
       ),
     };
   },
 });
 
-/** Host rating summary over the latest 500 published reviews. */
-export const getAverageRating = query({
-  args: { landlordId: v.id("users") },
+export const actions = query({
+  args: { id: v.id("reviews") },
+  returns: v.union(
+    v.null(),
+    v.object({
+      canRespond: v.boolean(),
+      isAuthor: v.boolean(),
+      responseStatus: v.optional(reviewStatus),
+      responseDraft: v.string(),
+      responseNote: v.string(),
+      reported: v.boolean(),
+    }),
+  ),
   handler: async (ctx, args) => {
-    const rows = await ctx.db
-      .query("reviews")
-      .withIndex("by_landlord", (q) => q.eq("landlordId", args.landlordId))
-      .order("desc")
-      .take(500);
-    const visible = rows.filter(reviewVisible);
-    if (!visible.length) return { average: 0, count: 0 };
-    const average = Math.round((visible.reduce((s, r) => s + r.rating, 0) / visible.length) * 10) / 10;
-    return { average, count: visible.length };
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return null;
+    const user = await findActiveUser(ctx, identity.subject),
+      r = await ctx.db.get(args.id);
+    if (!user || !r) return null;
+    if (r.kind === "traveler" && !(await canReadTraveler(ctx, r.subjectId!)))
+      return null;
+    const isSubject = (r.subjectId ?? r.landlordId) === user._id;
+    return {
+      canRespond:
+        isSubject &&
+        r.status === "approved" &&
+        (!r.responseStatus || r.responseStatus === "rejected"),
+      isAuthor: r.reviewerId === user._id,
+      responseStatus: isSubject ? r.responseStatus : undefined,
+      responseDraft: isSubject ? (r.response ?? "") : "",
+      responseNote: isSubject ? (r.responseNote ?? "") : "",
+      reported: !!r.removalRequested,
+    };
   },
 });
 
-/**
- * Published host-written reviews of a guest. Visible to the guest, admins,
- * and hosts who have received a booking request from that guest.
- */
-export const guestReputation = query({
-  args: { guestId: v.id("users") },
+export const invitationContext = query({
+  args: { inquiryId: v.id("bookingInquiries") },
+  returns: v.object({
+    id: v.id("bookingInquiries"),
+    listingId: v.id("listings"),
+    landlordId: v.id("users"),
+    subjectId: v.id("users"),
+    kind: reviewKind,
+    title: v.string(),
+    moveIn: v.number(),
+    moveOut: v.number(),
+    eligible: v.boolean(),
+  }),
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
+    const user = await requireUser(ctx),
+      i = await ctx.db.get(args.inquiryId);
+    if (!i || ![i.tenantId, i.landlordId].includes(user._id))
+      throw new Error("This stay is private.");
+    return {
+      id: i._id,
+      listingId: i.listingId,
+      landlordId: i.landlordId,
+      subjectId: user._id === i.tenantId ? i.landlordId : i.tenantId,
+      kind:
+        user._id === i.tenantId ? ("property" as const) : ("traveler" as const),
+      title: (await ctx.db.get(i.listingId))?.title ?? "Past property",
+      moveIn: i.moveIn,
+      moveOut: reviewEnd(i),
+      eligible: reviewableBooking(i),
+    };
+  },
+});
+
+export const travelerProfile = query({
+  args: { id: v.id("users") },
+  returns: v.union(
+    v.null(),
+    v.object({
+      name: v.string(),
+      count: v.number(),
+      average: v.number(),
+      profilePhoto: v.optional(v.string()),
+      petPhoto: v.optional(v.string()),
+      bio: v.optional(v.string()),
+      occupation: v.optional(v.string()),
+      company: v.optional(v.string()),
+      city: v.optional(v.string()),
+      state: v.optional(v.string()),
+      petInfo: v.optional(v.string()),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    if (!(await canReadTraveler(ctx, args.id))) return null;
+    const user = await ctx.db.get(args.id);
     if (!user) return null;
-    let allowed = user._id === args.guestId || user.role === "admin";
-    if (!allowed) {
-      const theirs = await ctx.db
-        .query("bookings")
-        .withIndex("by_guest", (q) => q.eq("guestId", args.guestId))
-        .order("desc")
-        .take(200);
-      allowed = theirs.some((b) => b.hostId === user._id);
-    }
-    if (!allowed) return null;
-    const rows = (
-      await ctx.db
-        .query("guestReviews")
-        .withIndex("by_guest", (q) => q.eq("guestId", args.guestId))
-        .order("desc")
-        .take(200)
-    ).filter((g) => g.published);
-    const count = rows.length;
-    const average = count ? Math.round((rows.reduce((s, g) => s + g.rating, 0) / count) * 10) / 10 : 0;
-    const answered = rows.filter((g) => g.wouldHostAgain !== undefined);
-    const wouldHostAgainRate = answered.length ? answered.filter((g) => g.wouldHostAgain).length / answered.length : null;
-    const recent = await Promise.all(
-      rows.slice(0, 10).map(async (g) => ({
-        _id: g._id,
-        rating: g.rating,
-        comment: g.comment,
-        wouldHostAgain: g.wouldHostAgain,
-        createdAt: g.createdAt,
-        host: publicUser(await ctx.db.get(g.hostId)),
-      }))
-    );
-    return { count, average, wouldHostAgainRate, recent };
-  },
-});
-
-/** Completed stays in their review window that the caller has not reviewed yet. */
-export const pendingReviews = query({
-  args: {},
-  handler: async (ctx) => {
-    const user = await getCurrentUser(ctx);
-    if (!user) return [];
-    const now = Date.now();
-    const [asGuest, asHost] = await Promise.all([
-      ctx.db
-        .query("bookings")
-        .withIndex("by_guest_status", (q) => q.eq("guestId", user._id).eq("status", "completed"))
-        .order("desc")
-        .take(50),
-      ctx.db
-        .query("bookings")
-        .withIndex("by_host_status", (q) => q.eq("hostId", user._id).eq("status", "completed"))
-        .order("desc")
-        .take(50),
-    ]);
-    const open = (b: Doc<"bookings">) => !!b.reviewWindowEndsAt && b.reviewWindowEndsAt > now;
-    const items = [
-      ...asGuest.filter((b) => open(b) && !b.guestReviewed).map((b) => ({ b, role: "guest" as const })),
-      ...asHost.filter((b) => open(b) && !b.hostReviewed).map((b) => ({ b, role: "host" as const })),
-    ];
-    return await Promise.all(
-      items.map(async ({ b, role }) => ({
-        bookingId: b._id,
-        role,
-        checkIn: b.checkIn,
-        checkOut: b.checkOut,
-        reviewWindowEndsAt: b.reviewWindowEndsAt!,
-        listing: listingCard(await ctx.db.get(b.listingId)),
-        otherUser: publicUser(await ctx.db.get(role === "guest" ? b.hostId : b.guestId)),
-      }))
-    );
-  },
-});
-
-/** Which completed booking (if any) lets the caller review this listing now. */
-export const canReview = query({
-  args: { listingId: v.id("listings") },
-  handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
-    if (!user) return { bookingId: null };
-    const now = Date.now();
-    const rows = await ctx.db
-      .query("bookings")
-      .withIndex("by_guest_status", (q) => q.eq("guestId", user._id).eq("status", "completed"))
-      .order("desc")
-      .take(100);
-    const b = rows.find(
-      (r) => r.listingId === args.listingId && !r.guestReviewed && !!r.reviewWindowEndsAt && r.reviewWindowEndsAt > now
-    );
-    return { bookingId: b?._id ?? null };
-  },
-});
-
-// ---------------------------------------------------------------------------
-// Internal
-// ---------------------------------------------------------------------------
-
-export const publishForBooking = internalMutation({
-  args: { bookingId: v.id("bookings") },
-  handler: async (ctx, args) => {
-    const b = await ctx.db.get(args.bookingId);
-    if (!b) return { published: false };
-    const bothIn = !!b.guestReviewed && !!b.hostReviewed;
-    const windowClosed = !!b.reviewWindowEndsAt && b.reviewWindowEndsAt <= Date.now();
-    if (!bothIn && !windowClosed) return { published: false };
-    return { published: await publishBoth(ctx, b) };
-  },
-});
-
-export const recomputeListingRatingInternal = internalMutation({
-  args: { listingId: v.id("listings") },
-  handler: async (ctx, args) => {
-    await recomputeListingRating(ctx, args.listingId);
-    return null;
+    const visible = await profileView(ctx, user);
+    return {
+      profilePhoto: visible.profilePhoto,
+      petPhoto: visible.petPhoto,
+      bio: user.bio,
+      occupation: user.occupation,
+      company: user.company,
+      city: user.city,
+      state: user.state,
+      petInfo: user.petInfo,
+      name:
+        user.displayName?.trim().split(/\s+/)[0] ||
+        user.name?.trim().split(/\s+/)[0] ||
+        "Traveler",
+      ...(await stats(ctx, `traveler:${args.id}`)),
+    };
   },
 });

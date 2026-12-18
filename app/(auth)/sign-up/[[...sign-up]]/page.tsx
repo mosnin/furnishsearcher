@@ -1,24 +1,13 @@
-import type { Metadata } from "next";
 import { SignUp } from "@clerk/nextjs";
-import { AuthLayout, clerkAppearance } from "@/components/home/auth-layout";
-import { RefCapture } from "@/components/ref-capture";
-
-export const metadata: Metadata = {
-  title: "Create an account",
-  robots: { index: false, follow: false },
-};
-
-export default function SignUpPage() {
+import { AuthFrame } from "@/components/auth-frame";
+import { clerkAppearance } from "@/components/ui-system/clerk-appearance";
+export default function AuthPage() {
   return (
-    <AuthLayout title="Create your account" subtitle="Travel, host, or both. You can switch any time.">
-      <RefCapture />
-      <SignUp
-        appearance={clerkAppearance}
-        path="/sign-up"
-        signInUrl="/sign-in"
-        fallbackRedirectUrl="/onboarding"
-        signInFallbackRedirectUrl="/dashboard"
-      />
-    </AuthLayout>
+    <AuthFrame
+      title="Make yourself at home."
+      description="Create your account, then choose traveler or property owner."
+    >
+      <SignUp appearance={clerkAppearance} />
+    </AuthFrame>
   );
 }

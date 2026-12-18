@@ -1,174 +1,172 @@
+import { findActiveUser } from "./lib/auth";
+import {
+  paginationOptsValidator,
+  paginationResultValidator,
+} from "convex/server";
 import { v } from "convex/values";
-import { paginationOptsValidator } from "convex/server";
-import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
-import { getCurrentUser, requireUser } from "./lib/auth";
-import { cleanString, intentValidator, matchesIntentFilters, tagOverlap } from "./listings";
-import { sanitizeIntent, type SearchIntent } from "../lib/intent";
-
-const MAX_PER_USER = 25;
-
-/** Stored fields derived from an (untrusted) intent object. */
-function storedFromIntent(input: Partial<SearchIntent>) {
-  const i = sanitizeIntent(input);
-  return {
-    q: i.raw || undefined,
-    city: i.city,
-    state: i.state,
-    propertyType: i.propertyType,
-    tags: i.tags,
-    minPrice: i.minPrice,
-    maxPrice: i.maxPrice,
-    bedrooms: i.bedrooms,
-    petFriendly: i.petFriendly,
-  };
+import { mutation, query } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { requireUser } from "./lib/auth";
+import { searchFields, searchDeliveryStatus } from "./validators/search";
+import { normalizeSearch, criteriaOnly, SEARCH_KEYS } from "../lib/search";
+const savedDoc = v.object({
+  ...searchFields,
+  _id: v.id("savedSearches"),
+  _creationTime: v.number(),
+  userId: v.id("users"),
+  name: v.string(),
+  emailAlerts: v.optional(v.boolean()),
+  createdAt: v.number(),
+});
+function name(value: string) {
+  const result = value.trim();
+  if (!result || result.length > 100)
+    throw new Error("Use a search name of 1–100 characters.");
+  return result;
 }
-
-/** Rebuild the intent a saved search represents (structured fields only). */
-export function intentFromSaved(s: Doc<"savedSearches">): SearchIntent {
-  return sanitizeIntent({
-    raw: s.q ?? "",
-    text: "",
-    city: s.city,
-    state: s.state,
-    propertyType: s.propertyType as SearchIntent["propertyType"],
-    tags: s.tags ?? [],
-    minPrice: s.minPrice,
-    maxPrice: s.maxPrice,
-    bedrooms: s.bedrooms,
-    petFriendly: s.petFriendly,
-  });
+async function owned(ctx: QueryCtx | MutationCtx, id: Id<"savedSearches">) {
+  const user = await requireUser(ctx),
+    search = await ctx.db.get(id);
+  if (!search || (search.userId !== user._id && user.role !== "admin"))
+    throw new Error("Saved search not found.");
+  return search;
 }
-
-/**
- * Alert semantics: the same hard filters as search; when the saved search
- * has tags, at least one must match (tags rank in search, so alerts require
- * some overlap to avoid noise).
- */
-export function savedSearchMatches(s: Doc<"savedSearches">, listing: Doc<"listings">) {
-  const intent = intentFromSaved(s);
-  if (!matchesIntentFilters(listing, intent)) return false;
-  if (intent.tags.length && tagOverlap(listing, intent.tags) === 0) return false;
-  return true;
-}
-
 export const save = mutation({
-  args: { name: v.string(), intent: intentValidator, emailAlerts: v.optional(v.boolean()) },
-  handler: async (ctx, { name, intent, emailAlerts }) => {
+  args: {
+    ...searchFields,
+    userId: v.id("users"),
+    name: v.string(),
+    emailAlerts: v.optional(v.boolean()),
+  },
+  returns: v.id("savedSearches"),
+  handler: async (ctx, args) => {
     const user = await requireUser(ctx);
-    const existing = await ctx.db
-      .query("savedSearches")
-      .withIndex("by_user", (q) => q.eq("userId", user._id))
-      .take(MAX_PER_USER);
-    if (existing.length >= MAX_PER_USER) throw new Error(`You can keep up to ${MAX_PER_USER} saved searches`);
-    return await ctx.db.insert("savedSearches", {
+    if (args.userId !== user._id) throw new Error("Not authorized");
+    return ctx.db.insert("savedSearches", {
+      ...normalizeSearch(criteriaOnly(args)),
       userId: user._id,
-      name: cleanString(name, "Name", 80, { required: true })!,
-      ...storedFromIntent(intent as Partial<SearchIntent>),
-      emailAlerts: emailAlerts ?? false,
+      name: name(args.name),
+      emailAlerts: args.emailAlerts ?? false,
       createdAt: Date.now(),
     });
   },
 });
-
-async function requireOwn(ctx: Parameters<typeof requireUser>[0], id: Doc<"savedSearches">["_id"]) {
-  const user = await requireUser(ctx);
-  const row = await ctx.db.get(id);
-  if (!row || row.userId !== user._id) throw new Error("Saved search not found");
-  return row;
-}
-
 export const remove = mutation({
   args: { id: v.id("savedSearches") },
-  handler: async (ctx, { id }) => {
-    await requireOwn(ctx, id);
-    await ctx.db.delete(id);
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await owned(ctx, args.id);
+    await ctx.db.delete(args.id);
     return null;
   },
 });
-
 export const updateSavedSearch = mutation({
   args: {
+    ...searchFields,
     id: v.id("savedSearches"),
     name: v.optional(v.string()),
-    intent: v.optional(intentValidator),
-    emailAlerts: v.optional(v.boolean()),
   },
-  handler: async (ctx, { id, name, intent, emailAlerts }) => {
-    await requireOwn(ctx, id);
-    const patch: Partial<Doc<"savedSearches">> = {};
-    if (name !== undefined) patch.name = cleanString(name, "Name", 80, { required: true })!;
-    if (intent !== undefined) Object.assign(patch, storedFromIntent(intent as Partial<SearchIntent>));
-    if (emailAlerts !== undefined) patch.emailAlerts = emailAlerts;
-    await ctx.db.patch(id, patch);
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const existing = await owned(ctx, args.id),
+      merged = { ...criteriaOnly(existing), ...criteriaOnly(args) };
+    if (args.propertyType !== undefined && args.propertyTypes === undefined)
+      delete merged.propertyTypes;
+    const filters = normalizeSearch(merged);
+    const patch = Object.fromEntries(
+      SEARCH_KEYS.map((key) => [key, filters[key]]),
+    );
+    await ctx.db.patch(args.id, {
+      ...patch,
+      ...(args.name !== undefined ? { name: name(args.name) } : {}),
+    });
     return null;
   },
 });
-
+export const replaceFilters = mutation({
+  args: { id: v.id("savedSearches"), filters: v.object(searchFields) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await owned(ctx, args.id);
+    const filters = normalizeSearch(args.filters);
+    await ctx.db.patch(
+      args.id,
+      Object.fromEntries(SEARCH_KEYS.map((key) => [key, filters[key]])),
+    );
+    return null;
+  },
+});
 export const toggleEmailAlerts = mutation({
   args: { id: v.id("savedSearches"), enabled: v.boolean() },
-  handler: async (ctx, { id, enabled }) => {
-    await requireOwn(ctx, id);
-    await ctx.db.patch(id, { emailAlerts: enabled });
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await owned(ctx, args.id);
+    await ctx.db.patch(args.id, { emailAlerts: args.enabled });
     return null;
   },
 });
-
-/** Caller's saved searches, newest first, with the reconstructed intent. */
-export const getMine = query({
-  args: {},
-  handler: async (ctx) => {
-    const user = await getCurrentUser(ctx);
-    if (!user) return [];
-    const rows = await ctx.db
+// Overview compatibility: the management screen pages through the full collection.
+export const getByUser = query({
+  args: { userId: v.id("users") },
+  returns: v.array(savedDoc),
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return [];
+    const user = await findActiveUser(ctx, identity.subject);
+    if (!user || (user._id !== args.userId && user.role !== "admin")) return [];
+    return ctx.db
+      .query("savedSearches")
+      .withIndex("by_user", (q) => q.eq("userId", args.userId))
+      .order("desc")
+      .take(10);
+  },
+});
+export const mine = query({
+  args: { paginationOpts: paginationOptsValidator },
+  returns: paginationResultValidator(
+    v.object({
+      ...searchFields,
+      _id: v.id("savedSearches"),
+      _creationTime: v.number(),
+      userId: v.id("users"),
+      name: v.string(),
+      emailAlerts: v.optional(v.boolean()),
+      createdAt: v.number(),
+      latestDelivery: v.optional(
+        v.object({
+          id: v.id("savedSearchDeliveries"),
+          status: searchDeliveryStatus,
+        }),
+      ),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const result = await ctx.db
       .query("savedSearches")
       .withIndex("by_user", (q) => q.eq("userId", user._id))
       .order("desc")
-      .take(MAX_PER_USER);
-    return rows.map((s) => ({ ...s, intent: intentFromSaved(s) }));
-  },
-});
-
-// ---------------------------------------------------------------------------
-// Internal: alert matching (paged so it stays bounded as the table grows)
-// ---------------------------------------------------------------------------
-
-export const alertMatchesPage = internalQuery({
-  args: { listingId: v.id("listings"), paginationOpts: paginationOptsValidator },
-  handler: async (ctx, { listingId, paginationOpts }) => {
-    const listing = await ctx.db.get(listingId);
-    if (!listing || listing.status !== "active") {
-      return { matches: [], isDone: true, continueCursor: "" };
-    }
-    const res = await ctx.db
-      .query("savedSearches")
-      .withIndex("by_alerts", (q) => q.eq("emailAlerts", true))
-      .paginate(paginationOpts);
-    const matches: { savedSearchId: Doc<"savedSearches">["_id"]; userId: Doc<"users">["_id"]; name: string; email: string; firstName: string }[] = [];
-    for (const s of res.page) {
-      if (s.userId === listing.landlordId) continue;
-      if (!savedSearchMatches(s, listing)) continue;
-      const user = await ctx.db.get(s.userId);
-      if (!user || user.suspended || user.emailNotifications === false || !user.email) continue;
-      matches.push({
-        savedSearchId: s._id,
-        userId: user._id,
-        name: s.name,
-        email: user.email,
-        firstName: user.firstName || user.name.split(" ")[0] || "there",
-      });
-    }
-    return { matches, isDone: res.isDone, continueCursor: res.continueCursor };
-  },
-});
-
-export const markAlerted = internalMutation({
-  args: { ids: v.array(v.id("savedSearches")) },
-  handler: async (ctx, { ids }) => {
-    const now = Date.now();
-    for (const id of ids.slice(0, 500)) {
-      const row = await ctx.db.get(id);
-      if (row) await ctx.db.patch(id, { lastAlertedAt: now });
-    }
+      .paginate(args.paginationOpts);
+    return {
+      ...result,
+      page: await Promise.all(
+        result.page.map(async (search) => {
+          const delivery = await ctx.db
+            .query("savedSearchDeliveries")
+            .withIndex("by_search", (q) => q.eq("searchId", search._id))
+            .order("desc")
+            .first();
+          return {
+            ...search,
+            ...(delivery
+              ? {
+                  latestDelivery: { id: delivery._id, status: delivery.status },
+                }
+              : {}),
+          };
+        }),
+      ),
+    };
   },
 });

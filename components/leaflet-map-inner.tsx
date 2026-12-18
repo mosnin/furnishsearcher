@@ -1,242 +1,305 @@
 "use client";
-
-import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
-import Link from "next/link";
-import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { useState } from "react";
+import { useEffect, useRef, useMemo } from "react";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup,
+  Circle,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { Search } from "lucide-react";
-import type { MapPoint } from "@/components/search/geo";
-import type { Bounds } from "@/components/search/search-params";
+import type { MapListing } from "./map-view";
+import { wrapLongitude } from "@/lib/geo";
+import type { Bounds, Point } from "@/lib/geo";
 import { formatPrice } from "@/lib/utils";
-
-export interface LeafletMapProps {
-  points: MapPoint[];
+import {
+  useListingObservation,
+  observationsAllowed,
+} from "./use-listing-observation";
+import { Button } from "./ui/button";
+type Props = {
+  listings: MapListing[];
+  observeSearch?: boolean;
   selectedId?: string | null;
-  hoveredId?: string | null;
-  onSelect?: (id: string | null) => void;
-  /** Shows "Search this area" after the user pans or zooms. */
-  onSearchArea?: (bounds: Bounds) => void;
-  /** Refit to the points whenever this key changes (e.g. the result set). */
+  onSelectListing?: (id: string | null) => void;
+  onViewport?: (bounds: Bounds | null) => void;
   fitKey?: string;
-  /** When set, the map starts on these bounds and does not auto-fit. */
-  bounds?: Bounds | null;
-}
-
-// Tile provider is configurable; OSM's public server is fine for development only.
-const TILE_URL = process.env.NEXT_PUBLIC_MAP_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const TILE_ATTRIBUTION =
-  process.env.NEXT_PUBLIC_MAP_TILE_ATTRIBUTION ||
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-
-type PinState = "default" | "hover" | "selected";
-const iconCache = new Map<string, L.DivIcon>();
-
-/** Price-pill marker, centered on the point, brand colors from CSS tokens. Memoized by (price, state). */
-function priceIcon(price: number, state: PinState): L.DivIcon {
-  const key = `${price}|${state}`;
-  const hit = iconCache.get(key);
-  if (hit) return hit;
-  const active = state !== "default";
-  const html = `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%) scale(${state === "selected" ? 1.12 : 1});transition:transform var(--dur-base) var(--ease-out-expo);background:${active ? "hsl(var(--primary))" : "hsl(var(--card))"};color:${active ? "hsl(var(--primary-foreground))" : "hsl(var(--foreground))"};border:1px solid ${active ? "hsl(var(--primary))" : "hsl(var(--border))"};border-radius:9999px;padding:4px 10px;font:600 12px/1.2 system-ui,-apple-system,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(15,23,42,${active ? 0.3 : 0.18});cursor:pointer">${formatPrice(price)}</div>`;
-  const icon = L.divIcon({ className: "", html, iconSize: [0, 0], iconAnchor: [0, 0], popupAnchor: [0, -14] });
-  iconCache.set(key, icon);
-  return icon;
-}
-
-const toBounds = (b: L.LatLngBounds): Bounds => ({
-  north: b.getNorth(),
-  south: b.getSouth(),
-  east: b.getEast(),
-  west: b.getWest(),
-});
-
-function MapController({
-  points,
+  bounds?: Bounds;
+  reference?: Point;
+};
+function Viewport({
+  listings,
+  onViewport,
   fitKey,
   bounds,
-  programmaticRef,
-  onUserMove,
+  reference,
 }: {
-  points: MapPoint[];
+  listings: MapListing[];
+  onViewport?: Props["onViewport"];
   fitKey?: string;
-  bounds?: Bounds | null;
-  programmaticRef: React.RefObject<boolean>;
-  onUserMove: () => void;
+  bounds?: Bounds;
+  reference?: Point;
 }) {
-  const map = useMap();
-
-  // Keep tiles correct when the container changes size (view toggles, sheets).
-  useEffect(() => {
-    const el = map.getContainer();
-    const ro = new ResizeObserver(() => map.invalidateSize());
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [map]);
-
-  // Initial view from URL bounds.
-  useEffect(() => {
-    if (!bounds) return;
-    programmaticRef.current = true;
-    map.fitBounds(
-      [
-        [bounds.south, bounds.west],
-        [bounds.north, bounds.east],
-      ],
-      { animate: false }
-    );
-    window.setTimeout(() => (programmaticRef.current = false), 50);
-    // Only on mount: later bounds come from the user moving the map.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Refit when the result set changes, unless the user is searching a drawn area.
-  useEffect(() => {
-    // While a map area is applied the user owns the viewport; once it is cleared
-    // (chip removed) the next result set refits again.
-    if (bounds) return;
-    if (points.length === 0) return;
-    programmaticRef.current = true;
-    const ll = L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number]));
-    map.fitBounds(ll, { padding: [48, 48], maxZoom: 13, animate: false });
-    window.setTimeout(() => (programmaticRef.current = false), 50);
-    // points are keyed by fitKey on purpose
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitKey, map]);
-
+  const map = useMap(),
+    fitted = useRef<string | null>(null);
   useMapEvents({
-    dragend: () => onUserMove(),
-    zoomend: () => {
-      if (!programmaticRef.current) onUserMove();
+    moveend() {
+      const b = map.getBounds();
+      const west = wrapLongitude(b.getWest()),
+        east = wrapLongitude(b.getEast());
+      if (b.getEast() - b.getWest() >= 180) {
+        onViewport?.(null);
+        return;
+      }
+      if (west !== east)
+        onViewport?.({
+          south: Math.max(-85, b.getSouth()),
+          north: Math.min(85, b.getNorth()),
+          west,
+          east,
+        });
     },
   });
+  useEffect(() => {
+    const key = fitKey ?? "initial";
+    if (fitted.current === key) return;
+    if (bounds) {
+      map.fitBounds(
+        [
+          [bounds.south, bounds.west],
+          [
+            bounds.north,
+            bounds.east < bounds.west ? bounds.east + 360 : bounds.east,
+          ],
+        ],
+        { animate: false },
+      );
+      fitted.current = key;
+    } else if (listings.length) {
+      map.fitBounds(L.latLngBounds(listings.map((l) => [l.lat, l.lng])), {
+        padding: [45, 45],
+        maxZoom: 13,
+        animate: false,
+      });
+      fitted.current = key;
+    } else if (reference) {
+      map.setView([reference.latitude, reference.longitude], 11, {
+        animate: false,
+      });
+      fitted.current = key;
+    }
+  }, [map, listings, bounds, reference, fitKey]);
   return null;
 }
-
-function SearchAreaButton({ onSearch }: { onSearch: (b: Bounds) => void }) {
-  const map = useMap();
-  return (
-    <button
-      type="button"
-      onClick={() => onSearch(toBounds(map.getBounds()))}
-      className="press absolute left-1/2 top-3 z-[500] inline-flex h-10 -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground shadow-md transition-colors duration-fast hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <Search className="h-4 w-4" aria-hidden="true" />
-      Search this area
-    </button>
-  );
+function MapAppearances({
+  listings,
+  selectedId,
+}: {
+  listings: MapListing[];
+  selectedId?: string | null;
+}) {
+  const map = useMap(),
+    record = useListingObservation("impressions"),
+    [revision, setRevision] = useState(0);
+  const inView = useRef(false);
+  useEffect(() => {
+    const refresh = () => setRevision((n) => n + 1);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        inView.current = entries.some(
+          (e) => e.isIntersecting && e.intersectionRatio >= 0.5,
+        );
+        refresh();
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(map.getContainer());
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [map]);
+  useMapEvents({
+    moveend: () => setRevision((n) => n + 1),
+    zoomend: () => setRevision((n) => n + 1),
+  });
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!inView.current || !observationsAllowed()) return;
+      const rectangle = map.getContainer().getBoundingClientRect();
+      if (
+        rectangle.width <= 0 ||
+        rectangle.height <= 0 ||
+        rectangle.bottom <= 0 ||
+        rectangle.top >= window.innerHeight ||
+        rectangle.right <= 0 ||
+        rectangle.left >= window.innerWidth
+      )
+        return;
+      const counts = new Map<string, number>();
+      for (const l of listings) {
+        const key = `${l.lat},${l.lng}`;
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      record(
+        listings
+          .filter(
+            (l) =>
+              (counts.get(`${l.lat},${l.lng}`) === 1 || l.id === selectedId) &&
+              map.getBounds().contains([l.lat, l.lng]),
+          )
+          .map((l) => l.id),
+      );
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [map, listings, selectedId, revision, record]);
+  return null;
 }
-
-export default function LeafletMapInner({
-  points,
-  selectedId = null,
-  hoveredId = null,
-  onSelect,
-  onSearchArea,
-  fitKey,
-  bounds,
-}: LeafletMapProps) {
-  const markers = useRef(new Map<string, L.Marker>());
-  const openId = useRef<string | null>(null);
-  const selectedRef = useRef<string | null>(selectedId);
-  const programmaticRef = useRef(false);
-  const [moved, setMoved] = useState(false);
-
-  useEffect(() => {
-    selectedRef.current = selectedId;
-  }, [selectedId]);
-
-  // Selection (from a pin click or the list) opens that pin's popup.
-  useEffect(() => {
-    if (!selectedId) return;
-    const m = markers.current.get(selectedId);
-    if (!m) return;
-    m.openPopup();
-  }, [selectedId]);
-
-  // Hovering a card previews its popup; leaving restores the selection.
-  useEffect(() => {
-    if (hoveredId) {
-      markers.current.get(hoveredId)?.openPopup();
-      return;
+export default function LeafletMapInner(p: Props) {
+  const groups = useMemo(() => {
+    const groups = new Map<string, MapListing[]>();
+    for (const l of p.listings) {
+      const key = `${l.lat},${l.lng}`;
+      groups.set(key, [...(groups.get(key) ?? []), l]);
     }
-    const sel = selectedRef.current;
-    if (sel) markers.current.get(sel)?.openPopup();
-    else if (openId.current) markers.current.get(openId.current)?.closePopup();
-  }, [hoveredId]);
-
-  const center = useMemo<[number, number]>(() => [39.5, -98.35], []);
-
+    return [...groups.entries()];
+  }, [p.listings]);
+  const selected = p.listings.find((l) => l.id === p.selectedId),
+    group = selected
+      ? (groups.find(([, rows]) =>
+          rows.some((r) => r.id === selected.id),
+        )?.[1] ?? [])
+      : [];
+  const index = selected ? group.findIndex((l) => l.id === selected.id) : 0;
   return (
-    <div className="relative h-full w-full">
-      <MapContainer center={center} zoom={4} scrollWheelZoom className="h-full w-full" style={{ background: "hsl(var(--muted))" }}>
-        <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} maxZoom={19} />
-        <MapController
-          points={points}
-          fitKey={fitKey}
-          bounds={bounds}
-          programmaticRef={programmaticRef}
-          onUserMove={() => setMoved(true)}
+    <MapContainer
+      center={[39.5, -98.35]}
+      zoom={4}
+      scrollWheelZoom
+      style={{ width: "100%", height: "100%", borderRadius: "0.75rem" }}
+      className="z-0"
+      worldCopyJump
+    >
+      <TileLayer
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      />
+      {p.observeSearch && (
+        <MapAppearances listings={p.listings} selectedId={p.selectedId} />
+      )}
+      <Viewport
+        listings={p.listings}
+        onViewport={p.onViewport}
+        fitKey={p.fitKey}
+        bounds={p.bounds}
+        reference={p.reference}
+      />
+      {p.reference && (
+        <Circle
+          center={[p.reference.latitude, p.reference.longitude]}
+          radius={100}
+          pathOptions={{
+            color: "#b45309",
+            fillColor: "#f59e0b",
+            fillOpacity: 0.4,
+          }}
         />
-        {onSearchArea && moved && (
-          <SearchAreaButton
-            onSearch={(b) => {
-              setMoved(false);
-              onSearchArea(b);
+      )}
+      {groups.map(([key, rows]) => {
+        const active = rows.some((r) => r.id === p.selectedId),
+          price = Math.min(...rows.map((r) => r.price));
+        const icon = L.divIcon({
+          className: "",
+          html: `<span style="display:block;background:${active ? "#1e40af" : "#0f2044"};color:white;border:2px solid white;border-radius:999px;padding:5px 10px;font-weight:700;font-size:12px;white-space:nowrap;box-shadow:0 2px 6px #0004">${formatPrice(price)}${rows.length > 1 ? ` +${rows.length - 1}` : ""}</span>`,
+          iconAnchor: [30, 18],
+        });
+        return (
+          <Marker
+            key={key}
+            position={[rows[0].lat, rows[0].lng]}
+            icon={icon}
+            title={`${rows.length} loaded ${rows.length === 1 ? "rental" : "rentals"} in this approximate area`}
+            eventHandlers={{
+              click: () => p.onSelectListing?.(active ? null : rows[0].id),
             }}
           />
-        )}
-        {points.map((p) => {
-          const state: PinState = p.id === selectedId ? "selected" : p.id === hoveredId ? "hover" : "default";
-          return (
-            <Marker
-              key={p.id}
-              position={[p.lat, p.lng]}
-              icon={priceIcon(p.price, state)}
-              zIndexOffset={state === "default" ? 0 : 1000}
-              keyboard
-              title={`${p.title}, ${formatPrice(p.price)} per month`}
-              ref={(m) => {
-                if (m) markers.current.set(p.id, m);
-                else markers.current.delete(p.id);
-              }}
-              eventHandlers={{
-                click: () => onSelect?.(p.id),
-                popupopen: () => {
-                  openId.current = p.id;
-                },
-                popupclose: () => {
-                  if (openId.current === p.id) openId.current = null;
-                  // Defer: when switching pins, the next popup opens in the same task.
-                  window.setTimeout(() => {
-                    if (openId.current === null && selectedRef.current === p.id) onSelect?.(null);
-                  }, 0);
-                },
-              }}
-            >
-              <Popup closeButton={false} autoPan={state === "selected"} minWidth={220} maxWidth={240}>
-                <Link href={`/listings/${p.id}`} className="block w-[220px] text-foreground no-underline">
-                  {p.photo && (
-                    <span className="relative mb-2 block aspect-[16/10] w-full overflow-hidden rounded-lg bg-muted">
-                      <Image src={p.photo} alt="" fill sizes="220px" className="object-cover" />
-                    </span>
-                  )}
-                  <span className="block truncate text-sm font-semibold">{p.title}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {p.city}, {p.state} · {p.bedrooms === 0 ? "Studio" : `${p.bedrooms} bd`} · {p.bathrooms} ba
+        );
+      })}
+      {selected && (
+        <>
+          <Circle
+            center={[selected.lat, selected.lng]}
+            radius={800}
+            pathOptions={{ color: "#1e40af", fillOpacity: 0.08 }}
+          />
+          <Popup
+            position={[selected.lat, selected.lng]}
+            closeButton={false}
+            autoPan
+          >
+            <div className="space-y-2 min-w-52 max-w-64">
+              <button
+                aria-label="Close map listing"
+                className="float-right p-1"
+                onClick={() => p.onSelectListing?.(null)}
+              >
+                ×
+              </button>
+              <p className="font-semibold text-sm">{selected.title}</p>
+              <p className="text-xs text-slate-600">
+                {selected.city}, {selected.state}
+              </p>
+              <p>
+                {formatPrice(selected.price)}/mo · {selected.bedrooms} bd ·{" "}
+                {selected.bathrooms} ba
+              </p>
+              <p className="text-xs text-slate-500">
+                Approximate area. The exact address is private.
+              </p>
+              {group.length > 1 && (
+                <div className="flex items-center justify-between gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-label="Previous listing in map group"
+                    onClick={() =>
+                      p.onSelectListing?.(
+                        group[(index - 1 + group.length) % group.length].id,
+                      )
+                    }
+                  >
+                    ←
+                  </Button>
+                  <span className="text-xs">
+                    {index + 1} of {group.length} loaded listings
                   </span>
-                  <span className="mt-1 block text-sm font-semibold">
-                    {formatPrice(p.price)}
-                    <span className="font-normal text-muted-foreground"> /mo</span>
-                  </span>
-                  {p.approximate && <span className="mt-1 block text-[11px] text-muted-foreground">Approximate area</span>}
-                </Link>
-              </Popup>
-            </Marker>
-          );
-        })}
-      </MapContainer>
-    </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-label="Next listing in map group"
+                    onClick={() =>
+                      p.onSelectListing?.(group[(index + 1) % group.length].id)
+                    }
+                  >
+                    →
+                  </Button>
+                </div>
+              )}
+              <a
+                href={selected.href ?? `/listings/${selected.id}`}
+                className="block rounded bg-primary p-2 text-center text-white"
+              >
+                View listing
+              </a>
+            </div>
+          </Popup>
+        </>
+      )}
+    </MapContainer>
   );
 }

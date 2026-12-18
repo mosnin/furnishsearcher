@@ -1,58 +1,49 @@
+import { findActiveUser } from "./lib/auth";
 import { v } from "convex/values";
-import { query, internalMutation, internalQuery } from "./_generated/server";
+import {
+  query,
+  mutation,
+  internalMutation,
+  internalQuery,
+} from "./_generated/server";
+import { paginationOptsValidator } from "convex/server";
+import { requireUser } from "./lib/auth";
+import { activePaidSubscription, requireBillingOwner } from "./lib/billing";
+import { billingPlan } from "./validators/billing";
+import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
-import { getCurrentUser } from "./lib/auth";
-
-/** Whether billing is configured on this deployment (UI hides billing when false). */
-export const billingStatus = query({
-  args: {},
-  handler: async () => ({ enabled: Boolean(process.env.CREEM_API_KEY) }),
-});
 
 /**
- * Caller's active subscription, or null.
+ * Get active subscription for a user.
  */
 export const getActiveSubscription = query({
-  args: {},
-  handler: async (ctx) => {
-    const user = await getCurrentUser(ctx);
-    if (!user) return null;
-    const subs = await ctx.db
-      .query("subscriptions")
-      .withIndex("by_user", (q) => q.eq("userId", user._id))
-      .take(50);
-
-    const now = Date.now();
-    return (
-      subs.find(
-        (s) =>
-          (s.status === "active" || s.status === "trialing") &&
-          s.currentPeriodEnd > now
-      ) ?? null
-    );
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => {
+    await requireBillingOwner(ctx, args.userId);
+    return activePaidSubscription(ctx, args.userId);
   },
 });
 
 /**
- * Caller's payment history (most recent first, max 100).
+ * List payment history for a user (most recent first).
  */
 export const getPaymentsByUser = query({
-  args: {},
-  handler: async (ctx) => {
-    const user = await getCurrentUser(ctx);
-    if (!user) return [];
-    return await ctx.db
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => {
+    await requireBillingOwner(ctx, args.userId);
+    return ctx.db
       .query("payments")
-      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .withIndex("by_user_created", (q) => q.eq("userId", args.userId))
       .order("desc")
-      .take(100);
+      .take(50);
   },
 });
 
 /**
- * Server-only: records a pending checkout created by convex/creem.ts actions.
+ * Called from the app after creating a Creem checkout session so the client
+ * can look up the pending checkout.
  */
-export const recordPendingCheckout = internalMutation({
+export const recordPendingCheckout = mutation({
   args: {
     userId: v.id("users"),
     creemCheckoutId: v.string(),
@@ -61,7 +52,7 @@ export const recordPendingCheckout = internalMutation({
       v.literal("feature_listing"),
       v.literal("subscription"),
       v.literal("security_deposit"),
-      v.literal("other")
+      v.literal("other"),
     ),
     listingId: v.optional(v.id("listings")),
     amountCents: v.number(),
@@ -69,39 +60,10 @@ export const recordPendingCheckout = internalMutation({
     metadata: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    return await ctx.db.insert("payments", {
-      userId: args.userId,
-      creemCheckoutId: args.creemCheckoutId,
-      productId: args.productId,
-      purpose: args.purpose,
-      listingId: args.listingId,
-      amountCents: args.amountCents,
-      currency: args.currency,
-      status: "pending",
-      metadata: args.metadata,
-      createdAt: Date.now(),
-    });
-  },
-});
-
-/**
- * Server-only: resolves the checkout caller from their Clerk subject and,
- * when a listing is given, whether they own it.
- */
-export const checkoutContext = internalQuery({
-  args: { clerkId: v.string(), listingId: v.optional(v.id("listings")) },
-  handler: async (ctx, { clerkId, listingId }) => {
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_clerk_id", (q) => q.eq("clerkId", clerkId))
-      .unique();
-    if (!user || user.suspended) return null;
-    let ownsListing = false;
-    if (listingId) {
-      const listing = await ctx.db.get(listingId);
-      ownsListing = !!listing && listing.landlordId === user._id;
-    }
-    return { userId: user._id, email: user.email, role: user.role, ownsListing };
+    await requireBillingOwner(ctx, args.userId);
+    throw new Error(
+      "Checkouts must be created through the authenticated billing action.",
+    );
   },
 });
 
@@ -115,7 +77,7 @@ export const findWebhookEvent = internalQuery({
     return await ctx.db
       .query("webhookEvents")
       .withIndex("by_source_event", (q) =>
-        q.eq("source", args.source).eq("eventId", args.eventId)
+        q.eq("source", args.source).eq("eventId", args.eventId),
       )
       .first();
   },
@@ -151,49 +113,10 @@ export const applyCheckoutCompleted = internalMutation({
     amountCents: v.optional(v.number()),
     currency: v.optional(v.string()),
   },
-  handler: async (ctx, args) => {
-    const payment = await ctx.db
-      .query("payments")
-      .withIndex("by_creem_checkout", (q) =>
-        q.eq("creemCheckoutId", args.creemCheckoutId)
-      )
-      .first();
-
-    if (!payment) {
-      return { ok: false, reason: "payment_not_found" as const };
-    }
-    if (payment.status === "completed") {
-      return { ok: true, reason: "already_completed" as const };
-    }
-
-    const now = Date.now();
-    await ctx.db.patch(payment._id, {
-      status: "completed",
-      completedAt: now,
-      creemTransactionId: args.creemTransactionId,
-      creemCustomerId: args.creemCustomerId,
-      // The provider's amount is authoritative over the placeholder recorded at checkout.
-      ...(args.amountCents !== undefined && Number.isFinite(args.amountCents) ? { amountCents: args.amountCents } : {}),
-      ...(args.currency ? { currency: args.currency.toUpperCase().slice(0, 8) } : {}),
-    });
-
-    // Side effects based on purpose
-    if (payment.purpose === "feature_listing" && payment.listingId) {
-      // The listing may have been deleted between checkout and payment; patching a
-      // missing doc would throw and make the webhook fail (and retry) forever.
-      const listing = await ctx.db.get(payment.listingId);
-      if (listing) {
-        // 30 days, stacked on any boost that is still running.
-        const thirtyDays = 30 * 24 * 60 * 60 * 1000;
-        const base = listing.featured && listing.featuredUntil && listing.featuredUntil > now ? listing.featuredUntil : now;
-        await ctx.db.patch(payment.listingId, {
-          featured: true,
-          featuredUntil: base + thirtyDays,
-        });
-      }
-    }
-
-    return { ok: true, reason: "applied" as const, paymentId: payment._id };
+  handler: async () => {
+    throw new Error(
+      "Use the atomic signed webhook processor for billing state changes.",
+    );
   },
 });
 
@@ -209,55 +132,23 @@ export const upsertSubscription = internalMutation({
     plan: v.union(
       v.literal("landlord_pro"),
       v.literal("landlord_premium"),
-      v.literal("tenant_plus")
+      v.literal("tenant_plus"),
     ),
     status: v.union(
       v.literal("active"),
       v.literal("trialing"),
       v.literal("paused"),
       v.literal("canceled"),
-      v.literal("expired")
+      v.literal("expired"),
     ),
     currentPeriodStart: v.number(),
     currentPeriodEnd: v.number(),
     cancelAtPeriodEnd: v.optional(v.boolean()),
   },
-  handler: async (ctx, args) => {
-    const existing = await ctx.db
-      .query("subscriptions")
-      .withIndex("by_creem_subscription", (q) =>
-        q.eq("creemSubscriptionId", args.creemSubscriptionId)
-      )
-      .first();
-
-    const now = Date.now();
-    if (existing) {
-      await ctx.db.patch(existing._id, {
-        plan: args.plan,
-        creemProductId: args.creemProductId,
-        status: args.status,
-        currentPeriodStart: args.currentPeriodStart,
-        currentPeriodEnd: args.currentPeriodEnd,
-        cancelAtPeriodEnd: args.cancelAtPeriodEnd,
-        updatedAt: now,
-        creemCustomerId: args.creemCustomerId ?? existing.creemCustomerId,
-      });
-      return existing._id;
-    }
-
-    return await ctx.db.insert("subscriptions", {
-      userId: args.userId,
-      creemSubscriptionId: args.creemSubscriptionId,
-      creemCustomerId: args.creemCustomerId,
-      creemProductId: args.creemProductId,
-      plan: args.plan,
-      status: args.status,
-      currentPeriodStart: args.currentPeriodStart,
-      currentPeriodEnd: args.currentPeriodEnd,
-      cancelAtPeriodEnd: args.cancelAtPeriodEnd,
-      createdAt: now,
-      updatedAt: now,
-    });
+  handler: async () => {
+    throw new Error(
+      "Use the atomic signed webhook processor for billing state changes.",
+    );
   },
 });
 
@@ -272,24 +163,14 @@ export const patchSubscriptionStatus = internalMutation({
       v.literal("trialing"),
       v.literal("paused"),
       v.literal("canceled"),
-      v.literal("expired")
+      v.literal("expired"),
     ),
     cancelAtPeriodEnd: v.optional(v.boolean()),
   },
-  handler: async (ctx, args) => {
-    const existing = await ctx.db
-      .query("subscriptions")
-      .withIndex("by_creem_subscription", (q) =>
-        q.eq("creemSubscriptionId", args.creemSubscriptionId)
-      )
-      .first();
-    if (!existing) return null;
-    await ctx.db.patch(existing._id, {
-      status: args.status,
-      cancelAtPeriodEnd: args.cancelAtPeriodEnd,
-      updatedAt: Date.now(),
-    });
-    return existing._id;
+  handler: async () => {
+    throw new Error(
+      "Use the atomic signed webhook processor for billing state changes.",
+    );
   },
 });
 
@@ -315,7 +196,7 @@ export const findPaymentByCheckoutId = internalQuery({
     return await ctx.db
       .query("payments")
       .withIndex("by_creem_checkout", (q) =>
-        q.eq("creemCheckoutId", args.creemCheckoutId)
+        q.eq("creemCheckoutId", args.creemCheckoutId),
       )
       .first();
   },
@@ -325,13 +206,228 @@ export const findPaymentByCheckoutId = internalQuery({
  * Resolve a user's id by either Convex id or Clerk id. Used by the checkout
  * action so the client doesn't need to pre-resolve.
  */
-export const resolveUserId = internalQuery({
+export const resolveUserId = query({
   args: { clerkId: v.string() },
   handler: async (ctx, args): Promise<Id<"users"> | null> => {
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_clerk_id", (q) => q.eq("clerkId", args.clerkId))
-      .first();
+    const identity = await ctx.auth.getUserIdentity();
+    if (identity?.subject !== args.clerkId) return null;
+    const user = await findActiveUser(ctx, args.clerkId);
     return user?._id ?? null;
+  },
+});
+
+export const listPayments = query({
+  args: { userId: v.id("users"), paginationOpts: paginationOptsValidator },
+  handler: async (ctx, args) => {
+    await requireBillingOwner(ctx, args.userId);
+    return ctx.db
+      .query("payments")
+      .withIndex("by_user_created", (q) => q.eq("userId", args.userId))
+      .order("desc")
+      .paginate({
+        ...args.paginationOpts,
+        numItems: Math.min(args.paginationOpts.numItems, 30),
+      });
+  },
+});
+export const getSubscription = query({
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => {
+    await requireBillingOwner(ctx, args.userId);
+    const active = await activePaidSubscription(ctx, args.userId);
+    const subscription =
+      active ??
+      (await ctx.db
+        .query("subscriptions")
+        .withIndex("by_user_updated", (q) => q.eq("userId", args.userId))
+        .order("desc")
+        .first());
+    return subscription
+      ? { ...subscription, paidAccessGranted: !!active }
+      : null;
+  },
+});
+export const checkoutAccount = internalQuery({
+  args: { userId: v.id("users"), listingId: v.optional(v.id("listings")) },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    if (user._id !== args.userId)
+      throw new Error("Not authorized to bill another account.");
+    if (args.listingId) {
+      const listing = await ctx.db.get(args.listingId);
+      if (!listing || listing.landlordId !== user._id)
+        throw new Error("Not authorized to purchase a boost for this listing.");
+    }
+    return { email: user.email };
+  },
+});
+export const prepareCheckout = internalMutation({
+  args: {
+    userId: v.id("users"),
+    listingId: v.optional(v.id("listings")),
+    productId: v.string(),
+    purpose: v.union(v.literal("subscription"), v.literal("feature_listing")),
+    plan: v.optional(billingPlan),
+    mode: v.union(v.literal("test"), v.literal("prod")),
+    returnUrl: v.string(),
+    clientRequestId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    if (user._id !== args.userId) throw new Error("Not authorized");
+    if (
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(
+        args.clientRequestId,
+      )
+    )
+      throw new Error("Invalid checkout request reference.");
+    const requestId = `${user._id}_${args.mode}_${args.clientRequestId}`;
+    const previous = await ctx.db
+      .query("payments")
+      .withIndex("by_request", (q) => q.eq("requestId", requestId))
+      .unique();
+    if (previous) {
+      if (
+        previous.userId !== user._id ||
+        previous.productId !== args.productId ||
+        previous.listingId !== args.listingId ||
+        previous.plan !== args.plan ||
+        previous.returnUrl !== args.returnUrl
+      )
+        throw new Error("Checkout reference already used for another request.");
+      return previous;
+    }
+    const recent = await ctx.db
+      .query("payments")
+      .withIndex("by_user_created", (q) =>
+        q.eq("userId", user._id).gte("createdAt", Date.now() - 3600000),
+      )
+      .take(21);
+    if (recent.length >= 20)
+      throw new Error("Checkout request limit reached. Try later.");
+    const id = await ctx.db.insert("payments", {
+      userId: user._id,
+      listingId: args.listingId,
+      productId: args.productId,
+      purpose: args.purpose,
+      plan: args.plan,
+      mode: args.mode,
+      requestId,
+      trustedCheckout: true,
+      returnUrl: args.returnUrl,
+      creemCheckoutId: `pending:${requestId}`,
+      amountCents: 0,
+      currency: "USD",
+      status: "pending",
+      createdAt: Date.now(),
+    });
+    return (await ctx.db.get(id))!;
+  },
+});
+export const finishCheckout = internalMutation({
+  args: {
+    paymentId: v.id("payments"),
+    checkoutId: v.string(),
+    checkoutUrl: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx),
+      payment = await ctx.db.get(args.paymentId);
+    if (!payment || payment.userId !== user._id || !payment.trustedCheckout)
+      throw new Error("Not authorized");
+    if (
+      !payment.creemCheckoutId.startsWith("pending:") &&
+      payment.creemCheckoutId !== args.checkoutId
+    )
+      throw new Error("Provider checkout changed for the same request.");
+    await ctx.db.patch(payment._id, {
+      creemCheckoutId: args.checkoutId,
+      checkoutUrl: args.checkoutUrl,
+    });
+  },
+});
+export const portalAccount = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    const customer = await ctx.db
+      .query("billingCustomers")
+      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .order("desc")
+      .first();
+    if (!customer)
+      throw new Error("No verified billing account is available yet.");
+    return customer;
+  },
+});
+
+export const getCheckout = query({
+  args: { checkoutId: v.string() },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const payment = await ctx.db
+      .query("payments")
+      .withIndex("by_creem_checkout", (q) =>
+        q.eq("creemCheckoutId", args.checkoutId),
+      )
+      .unique();
+    if (!payment || !payment.trustedCheckout || payment.userId !== user._id)
+      return null;
+    return {
+      status: payment.status,
+      purpose: payment.purpose,
+      amountCents: payment.amountCents,
+      currency: payment.currency,
+    };
+  },
+});
+
+export const refreshEntitlement = internalMutation({
+  args: {
+    subscriptionId: v.id("subscriptions"),
+    expectedExpiration: v.number(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const subscription = await ctx.db.get(args.subscriptionId);
+    if (
+      subscription &&
+      subscription.status === "active" &&
+      subscription.entitlementExpiresAt === args.expectedExpiration &&
+      Math.min(subscription.paidThrough ?? 0, subscription.currentPeriodEnd) <=
+        Date.now()
+    ) {
+      await ctx.db.patch(subscription._id, {
+        entitlementExpiresAt: undefined,
+        entitlementCheckedAt: Date.now(),
+      });
+      await ctx.scheduler.runAfter(0, internal.publication.reconcileOwner, {
+        userId: subscription.userId,
+        cursor: null,
+      });
+    }
+    return null;
+  },
+});
+export const expireFeature = internalMutation({
+  args: {
+    listingId: v.id("listings"),
+    paymentId: v.id("payments"),
+    expectedUntil: v.number(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const listing = await ctx.db.get(args.listingId);
+    if (
+      listing?.featuredPaymentId === args.paymentId &&
+      listing.featuredUntil === args.expectedUntil &&
+      listing.featuredUntil <= Date.now()
+    )
+      await ctx.db.patch(listing._id, {
+        featured: false,
+        featuredUntil: undefined,
+        featuredPaymentId: undefined,
+      });
+    return null;
   },
 });

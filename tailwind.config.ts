@@ -1,4 +1,3 @@
-import animate from "tailwindcss-animate";
 import type { Config } from "tailwindcss";
 
 const config: Config = {
@@ -42,40 +41,20 @@ const config: Config = {
           DEFAULT: "hsl(var(--accent))",
           foreground: "hsl(var(--accent-foreground))",
         },
-        success: {
-          DEFAULT: "hsl(var(--success))",
-          foreground: "hsl(var(--success-foreground))",
-        },
-        warning: {
-          DEFAULT: "hsl(var(--warning))",
-          foreground: "hsl(var(--warning-foreground))",
-        },
         card: {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
         navy: {
-          50: "#f0f4ff",
-          100: "#e0e9ff",
-          500: "#1e3a8a",
-          600: "#1e3a8a",
-          700: "#1e3369",
-          800: "#162654",
-          900: "#0f1e42",
-          950: "#0a1428",
+          50: "#fafafb",
+          100: "#f0f0f3",
+          500: "#424245",
+          600: "#424245",
+          700: "#363638",
+          800: "#2a2a2c",
+          900: "#202022",
+          950: "#161618",
         },
-      },
-      transitionTimingFunction: {
-        DEFAULT: "var(--ease-standard)",
-        standard: "var(--ease-standard)",
-        "out-expo": "var(--ease-out-expo)",
-        spring: "var(--ease-spring)",
-      },
-      transitionDuration: {
-        DEFAULT: "150ms",
-        fast: "150ms",
-        base: "240ms",
-        slow: "600ms",
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -103,12 +82,12 @@ const config: Config = {
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
-        "fade-up": "fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both",
-        "fade-in": "fade-in 0.24s cubic-bezier(0.2, 0, 0, 1) both",
+        "fade-up": "fade-up 0.6s ease-out",
+        "fade-in": "fade-in 0.4s ease-out",
       },
     },
   },
-  plugins: [animate],
+  plugins: [require("tailwindcss-animate")],
 };
 
 export default config;

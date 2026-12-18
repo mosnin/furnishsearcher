@@ -1,324 +1,55 @@
+import { verifiedFeature } from "./lib/billing";
+import { publicListingDetail } from "./lib/publicListingDetail";
+import {
+  publicListingCard,
+  publicListingCardValidator,
+} from "./lib/publicListingCard";
+import { syncRecommendation } from "./lib/recommendations";
+import { listingAmenities } from "../lib/listing-features";
+import { findActiveUser } from "./lib/auth";
+import { syncPhotoReferences } from "./lib/photoRetention";
+import { profileImage } from "./lib/profileImages";
+import {
+  createPropertyGroup,
+  validateUnitName,
+  unitDeleteGuard,
+} from "./lib/units";
+import { setupIssues } from "./lib/unitSetup";
+import { syncGeo, removeGeo } from "./lib/geo";
+import { addressKey } from "../lib/geo";
+import {
+  contentIssues,
+  publiclyVisible,
+  readiness,
+  ownerReadiness,
+  reconcileListing,
+  sameContent,
+} from "./lib/publication";
+import { readinessValidator } from "./publication";
 import { v } from "convex/values";
-import { paginationOptsValidator } from "convex/server";
-import {
-  internalMutation,
-  internalQuery,
-  mutation,
-  query,
-  type MutationCtx,
-  type QueryCtx,
-} from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
-import type { Doc, Id } from "./_generated/dataModel";
-import { audit, getCurrentUser, isAdmin, publicUser, requireAdmin, requireListingOwner, requireUser } from "./lib/auth";
-import { notify } from "./lib/notify";
-import { rateLimit } from "./lib/rateLimit";
+import { isAvailable, validateStay } from "../lib/stays";
+import { nextListingId } from "./lib/listingIds";
+import { normalizeCity, normalizeState } from "../lib/locations";
+import { removeFeed } from "./lib/calendarFeeds";
+
+import { listingDetails } from "./validators/listingDetails";
 import {
-  PROPERTY_TYPES,
-  buildSearchText,
-  deriveSystemTags,
-  normalizeState,
-  sanitizeTags,
-  tagLabel,
-} from "../lib/taxonomy";
-import { parseIntent, sanitizeIntent, type SearchIntent } from "../lib/intent";
-import { canonicalCity } from "../lib/cities";
+  emptyListingDetails,
+  validateListingDetails,
+} from "../lib/listing-details";
 
-// ---------------------------------------------------------------------------
-// Validation helpers (exported for reuse by sibling modules)
-// ---------------------------------------------------------------------------
-
-/** Trim and length-check a string. Returns undefined for empty optional input. */
-export function cleanString(
-  value: string | undefined,
-  field: string,
-  max: number,
-  opts: { required?: boolean; min?: number } = {}
-): string | undefined {
-  if (value === undefined) {
-    if (opts.required) throw new Error(`${field} is required`);
-    return undefined;
-  }
-  const s = value.trim();
-  if (!s) {
-    if (opts.required) throw new Error(`${field} is required`);
-    return undefined;
-  }
-  if (s.length > max) throw new Error(`${field} must be at most ${max} characters`);
-  if (opts.min !== undefined && s.length < opts.min) throw new Error(`${field} must be at least ${opts.min} characters`);
-  return s;
-}
-
-export function checkNumber(
-  value: number,
-  field: string,
-  min: number,
-  max: number,
-  opts: { integer?: boolean } = {}
-): number {
-  if (!Number.isFinite(value) || value < min || value > max) {
-    throw new Error(`${field} must be between ${min} and ${max}`);
-  }
-  if (opts.integer && !Number.isInteger(value)) throw new Error(`${field} must be a whole number`);
-  return value;
-}
-
-/**
- * Accepts an https URL or a Convex storage ID. Storage IDs are resolved to
- * their serving URL so documents always hold displayable URLs.
- */
-const IMAGE_HOSTS = ["images.unsplash.com", "img.clerk.com", "image.mux.com", "imagedelivery.net"];
-const IMAGE_HOST_SUFFIXES = [".convex.cloud", ".convex.site", ".r2.dev"];
-function isAllowedImageHost(host: string) {
-  return IMAGE_HOSTS.includes(host) || IMAGE_HOST_SUFFIXES.some((sfx) => host.endsWith(sfx));
-}
-
-export async function resolvePhoto(ctx: MutationCtx, raw: string, field = "photo"): Promise<string> {
-  const s = raw.trim();
-  if (!s) throw new Error(`${field} is empty`);
-  if (s.length > 2048) throw new Error(`${field} is too long`);
-  if (/^https:\/\/[^\s"'<>]+$/i.test(s)) {
-    // Only hosts next/image is configured for (next.config.ts remotePatterns);
-    // any other host would render as a broken image or crash in dev.
-    let host = "";
-    try {
-      host = new URL(s).hostname.toLowerCase();
-    } catch {
-      throw new Error(`${field} is not a valid URL`);
-    }
-    if (!isAllowedImageHost(host)) throw new Error(`${field} must be uploaded, or hosted on an allowed image host`);
-    return s;
-  }
-  const storageId = ctx.db.system.normalizeId("_storage", s);
-  if (storageId) {
-    const url = await ctx.storage.getUrl(storageId);
-    if (url) return url;
-  }
-  throw new Error(`${field} must be an uploaded file or an https URL`);
-}
-
-function canonicalPropertyType(input: string): string {
-  const s = input.trim().toLowerCase();
-  const match = PROPERTY_TYPES.find((t) => t.toLowerCase() === s);
-  if (!match) throw new Error(`propertyType must be one of: ${PROPERTY_TYPES.join(", ")}`);
-  return match;
-}
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-const SEARCH_CANDIDATES = 300;
-
-// ---------------------------------------------------------------------------
-// Projections
-// ---------------------------------------------------------------------------
-
-export function isFeaturedNow(l: Doc<"listings">, now = Date.now()) {
-  return Boolean(l.featured && l.featuredUntil !== undefined && l.featuredUntil > now);
-}
-
-function coarse(n: number | undefined) {
-  return n === undefined ? undefined : Math.round(n * 100) / 100;
-}
-
-/** Public card shape used by search, featured, saved and host pages. */
-export function listingCard(l: Doc<"listings">, now = Date.now()) {
-  return {
-    _id: l._id,
-    title: l.title,
-    city: l.city,
-    state: l.state,
-    price: l.price,
-    bedrooms: l.bedrooms,
-    bathrooms: l.bathrooms,
-    propertyType: l.propertyType,
-    photos: l.photos.slice(0, 5),
-    petFriendly: l.petFriendly,
-    utilitiesIncluded: l.utilitiesIncluded,
-    parkingIncluded: l.parkingIncluded,
-    tags: l.tags ?? [],
-    featured: isFeaturedNow(l, now),
-    // Public coordinates are coarsened (~1 km) so the map pin cannot reveal the
-    // street address, which is reserved for the host, admins and booked guests.
-    lat: coarse(l.lat),
-    lng: coarse(l.lng),
-    ratingAvg: l.ratingAvg,
-    ratingCount: l.ratingCount ?? 0,
-    minStay: l.minStay,
-    availableFrom: l.availableFrom,
-  };
-}
-export type ListingCard = ReturnType<typeof listingCard>;
-
-/** Full public detail: everything except address, check-in instructions and moderation internals. */
-function publicDetail(l: Doc<"listings">, now = Date.now()) {
-  return {
-    ...listingCard(l, now),
-    photos: l.photos,
-    description: l.description,
-    zip: l.zip,
-    amenities: l.amenities,
-    status: l.status,
-    createdAt: l.createdAt,
-    updatedAt: l.updatedAt,
-    landlordId: l.landlordId,
-    maxGuests: l.maxGuests,
-    maxStay: l.maxStay,
-    securityDeposit: l.securityDeposit,
-    cleaningFee: l.cleaningFee,
-    cancellationPolicy: l.cancellationPolicy,
-    houseRules: l.houseRules,
-  };
-}
-
-/** Host stats derived from the host's active listings (bounded). */
-export async function hostStats(ctx: QueryCtx, landlordId: Id<"users">) {
-  const active = await ctx.db
-    .query("listings")
-    .withIndex("by_landlord_status", (q) => q.eq("landlordId", landlordId).eq("status", "active"))
-    .take(200);
-  let ratingSum = 0;
-  let ratingCount = 0;
-  for (const l of active) {
-    if (l.ratingAvg !== undefined && l.ratingCount) {
-      ratingSum += l.ratingAvg * l.ratingCount;
-      ratingCount += l.ratingCount;
-    }
-  }
-  return {
-    activeListingCount: active.length,
-    reviewCount: ratingCount,
-    reviewAvg: ratingCount > 0 ? Math.round((ratingSum / ratingCount) * 100) / 100 : null,
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Input normalization for create/update
-// ---------------------------------------------------------------------------
-
-const cancellationPolicy = v.union(v.literal("flexible"), v.literal("moderate"), v.literal("strict"));
-
-const editableFields = {
-  title: v.string(),
-  description: v.string(),
-  city: v.string(),
-  state: v.string(),
-  zip: v.string(),
-  address: v.string(),
-  price: v.number(),
-  bedrooms: v.number(),
-  bathrooms: v.number(),
-  propertyType: v.string(),
-  amenities: v.array(v.string()),
-  photos: v.array(v.string()),
-  petFriendly: v.boolean(),
-  utilitiesIncluded: v.boolean(),
-  parkingIncluded: v.boolean(),
-  availableFrom: v.number(),
-  minStay: v.number(),
-  tags: v.array(v.string()),
-  lat: v.number(),
-  lng: v.number(),
-  maxGuests: v.number(),
-  maxStay: v.number(),
-  securityDeposit: v.number(),
-  cleaningFee: v.number(),
-  cancellationPolicy,
-  houseRules: v.string(),
-  checkInInstructions: v.string(),
-};
-
-type EditableInput = {
-  [K in keyof typeof editableFields]?: K extends "amenities" | "photos" | "tags"
-    ? string[]
-    : K extends "petFriendly" | "utilitiesIncluded" | "parkingIncluded"
-      ? boolean
-      : K extends "cancellationPolicy"
-        ? "flexible" | "moderate" | "strict"
-        : K extends "title" | "description" | "city" | "state" | "zip" | "address" | "propertyType" | "houseRules" | "checkInInstructions"
-          ? string
-          : number;
-};
-
-async function normalizeFields(ctx: MutationCtx, input: EditableInput) {
-  const out: Partial<Doc<"listings">> = {};
-  if (input.title !== undefined) out.title = cleanString(input.title, "Title", 120, { required: true, min: 3 });
-  if (input.description !== undefined)
-    out.description = cleanString(input.description, "Description", 5000, { required: true, min: 10 });
-  if (input.city !== undefined) out.city = canonicalCity(cleanString(input.city, "City", 80, { required: true }) ?? "");
-  if (input.state !== undefined) {
-    const code = normalizeState(input.state);
-    if (!code) throw new Error("State must be a US state name or two-letter code");
-    out.state = code;
-  }
-  if (input.zip !== undefined) {
-    const zip = cleanString(input.zip, "ZIP", 10, { required: true })!;
-    if (!/^\d{5}(-\d{4})?$/.test(zip)) throw new Error("ZIP must be 5 digits (or ZIP+4)");
-    out.zip = zip;
-  }
-  if (input.address !== undefined) out.address = cleanString(input.address, "Address", 200, { required: true });
-  if (input.price !== undefined) out.price = checkNumber(input.price, "Price", 1, 100000);
-  if (input.bedrooms !== undefined) out.bedrooms = checkNumber(input.bedrooms, "Bedrooms", 0, 20, { integer: true });
-  if (input.bathrooms !== undefined) {
-    out.bathrooms = checkNumber(input.bathrooms, "Bathrooms", 0, 20);
-    if (!Number.isInteger(out.bathrooms * 2)) throw new Error("Bathrooms must be in half steps");
-  }
-  if (input.propertyType !== undefined) out.propertyType = canonicalPropertyType(input.propertyType);
-  if (input.amenities !== undefined) {
-    if (input.amenities.length > 50) throw new Error("At most 50 amenities");
-    const list: string[] = [];
-    for (const a of input.amenities) {
-      const s = cleanString(a, "Amenity", 60);
-      if (s && !list.includes(s)) list.push(s);
-    }
-    out.amenities = list;
-  }
-  if (input.photos !== undefined) {
-    if (input.photos.length > 30) throw new Error("At most 30 photos");
-    const list: string[] = [];
-    for (const p of input.photos) list.push(await resolvePhoto(ctx, p));
-    out.photos = list;
-  }
-  if (input.petFriendly !== undefined) out.petFriendly = input.petFriendly;
-  if (input.utilitiesIncluded !== undefined) out.utilitiesIncluded = input.utilitiesIncluded;
-  if (input.parkingIncluded !== undefined) out.parkingIncluded = input.parkingIncluded;
-  if (input.availableFrom !== undefined)
-    out.availableFrom = checkNumber(input.availableFrom, "Available from", 0, Date.now() + 3 * 365 * DAY_MS);
-  if (input.minStay !== undefined) out.minStay = checkNumber(input.minStay, "Minimum stay", 1, 24, { integer: true });
-  if (input.maxStay !== undefined) out.maxStay = checkNumber(input.maxStay, "Maximum stay", 1, 36, { integer: true });
-  if (input.tags !== undefined) {
-    if (input.tags.length > 40) throw new Error("Too many tags");
-    out.tags = sanitizeTags(input.tags);
-  }
-  if (input.lat !== undefined) out.lat = checkNumber(input.lat, "Latitude", -90, 90);
-  if (input.lng !== undefined) out.lng = checkNumber(input.lng, "Longitude", -180, 180);
-  if (input.maxGuests !== undefined) out.maxGuests = checkNumber(input.maxGuests, "Max guests", 1, 30, { integer: true });
-  if (input.securityDeposit !== undefined)
-    out.securityDeposit = checkNumber(input.securityDeposit, "Security deposit", 0, 100000);
-  if (input.cleaningFee !== undefined) out.cleaningFee = checkNumber(input.cleaningFee, "Cleaning fee", 0, 10000);
-  if (input.cancellationPolicy !== undefined) out.cancellationPolicy = input.cancellationPolicy;
-  if (input.houseRules !== undefined) out.houseRules = cleanString(input.houseRules, "House rules", 2000) ?? "";
-  if (input.checkInInstructions !== undefined)
-    out.checkInInstructions = cleanString(input.checkInInstructions, "Check-in instructions", 2000) ?? "";
-  return out;
-}
-
-/** Host tags + system tags derived from structured fields, sanitized. */
-function computeTags(l: Pick<Doc<"listings">, "amenities" | "petFriendly" | "parkingIncluded"> & { tags?: string[] }) {
-  return sanitizeTags([...(l.tags ?? []), ...deriveSystemTags(l)], 24);
-}
-
-function computeSearchText(l: Pick<
-  Doc<"listings">,
-  "title" | "description" | "city" | "state" | "zip" | "propertyType" | "amenities" | "tags"
->) {
-  return buildSearchText(l);
-}
-
-// ---------------------------------------------------------------------------
-// Host CRUD
-// ---------------------------------------------------------------------------
+import { billingMode } from "../lib/billing";
+import { photoAsset } from "./validators/photos";
+import { listingPhotos, validatePhotoAssets } from "./lib/photos";
 
 export const create = mutation({
   args: {
+    parentListingId: v.optional(v.id("listings")),
+    unitName: v.optional(v.string()),
+    independentSpace: v.optional(v.boolean()),
+    landlordId: v.id("users"),
     title: v.string(),
     description: v.string(),
     city: v.string(),
@@ -328,79 +59,137 @@ export const create = mutation({
     price: v.number(),
     bedrooms: v.number(),
     bathrooms: v.number(),
+    maxOccupancy: v.optional(v.number()),
+    details: v.optional(listingDetails),
     propertyType: v.string(),
     amenities: v.array(v.string()),
     photos: v.array(v.string()),
+    photoAssets: v.optional(v.array(photoAsset)),
     petFriendly: v.boolean(),
     utilitiesIncluded: v.boolean(),
     parkingIncluded: v.boolean(),
     availableFrom: v.number(),
     minStay: v.optional(v.number()),
-    tags: v.optional(v.array(v.string())),
-    lat: v.optional(v.number()),
-    lng: v.optional(v.number()),
-    maxGuests: v.optional(v.number()),
-    maxStay: v.optional(v.number()),
-    securityDeposit: v.optional(v.number()),
-    cleaningFee: v.optional(v.number()),
-    cancellationPolicy: v.optional(cancellationPolicy),
-    houseRules: v.optional(v.string()),
-    checkInInstructions: v.optional(v.string()),
   },
+  returns: v.id("listings"),
   handler: async (ctx, args) => {
-    const user = await requireUser(ctx);
-    if (user.role !== "landlord" && user.role !== "admin") {
-      throw new Error("Only hosts can create listings. Switch your account to host first.");
-    }
-    await rateLimit(ctx, `listing_create:${user._id}`, 20, DAY_MS);
-    if ((args.lat === undefined) !== (args.lng === undefined)) throw new Error("Provide both lat and lng");
-    const f = await normalizeFields(ctx, { ...args, minStay: args.minStay ?? 1, tags: args.tags ?? [] });
-    if (f.maxStay !== undefined && f.maxStay < f.minStay!) throw new Error("Maximum stay must be at least the minimum stay");
-    if (f.photos!.length === 0) throw new Error("Add at least one photo");
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
 
-    const base = {
-      title: f.title!,
-      description: f.description!,
-      city: f.city!,
-      state: f.state!,
-      zip: f.zip!,
-      propertyType: f.propertyType!,
-      amenities: f.amenities!,
-      petFriendly: f.petFriendly!,
-      parkingIncluded: f.parkingIncluded!,
-      tags: f.tags,
-    };
-    const tags = computeTags(base);
-    const now = Date.now();
-    return await ctx.db.insert("listings", {
-      ...f,
-      ...base,
-      landlordId: user._id,
-      address: f.address!,
-      price: f.price!,
-      bedrooms: f.bedrooms!,
-      bathrooms: f.bathrooms!,
-      photos: f.photos!,
-      utilitiesIncluded: f.utilitiesIncluded!,
-      availableFrom: f.availableFrom!,
-      minStay: f.minStay!,
-      tags,
-      searchText: computeSearchText({ ...base, tags }),
+    const caller = await findActiveUser(ctx, identity.subject);
+    if (!caller) throw new Error("User not found");
+    if (caller.role !== "admin" && caller._id !== args.landlordId) {
+      throw new Error("Not authorized");
+    }
+
+    const landlord = await ctx.db.get(args.landlordId);
+    if (!landlord) throw new Error(`Landlord ${args.landlordId} not found`);
+
+    if (
+      args.maxOccupancy !== undefined &&
+      (!Number.isInteger(args.maxOccupancy) ||
+        args.maxOccupancy < 1 ||
+        args.maxOccupancy > 30)
+    )
+      throw new Error("Maximum occupancy must be 1–30.");
+    if (args.photos.length)
+      throw new Error("Upload new photos using the photo editor.");
+    const photoAssets = args.photoAssets
+      ? await validatePhotoAssets(ctx, args.landlordId, args.photoAssets, [])
+      : undefined;
+    let group: import("./_generated/dataModel").Doc<"properties"> | undefined;
+    let unitFields = {};
+    if (args.parentListingId) {
+      const parent = await ctx.db.get(args.parentListingId);
+      if (
+        !parent ||
+        parent.landlordId !== args.landlordId ||
+        !args.independentSpace
+      )
+        throw new Error(
+          "Choose your own property and confirm this is a separate rentable space.",
+        );
+      const current = parent.propertyGroupId
+        ? await ctx.db.get(parent.propertyGroupId)
+        : null;
+      const root = current
+        ? await ctx.db.get(current.primaryListingId)
+        : parent;
+      if (!root) throw new Error("Main rental space is missing.");
+      const issues = await setupIssues(ctx, root, current);
+      if (issues.length) throw new Error(issues.join(" "));
+      if (addressKey(current ?? root) !== addressKey(args))
+        throw new Error("A unit must use the same property address.");
+      group = await createPropertyGroup(ctx, root, caller._id);
+      unitFields = {
+        ...(await validateUnitName(ctx, group._id, args.unitName ?? "")),
+        propertyGroupId: group._id,
+        parentListingId: group.primaryListingId,
+        propertyLocationVersion: group.locationVersion,
+        mapLatitude: group.mapLatitude,
+        mapLongitude: group.mapLongitude,
+        locationConfirmedAt: group.locationConfirmedAt,
+        independentSpaceConfirmedAt: Date.now(),
+      };
+    }
+    const listingId = await ctx.db.insert("listings", {
+      ...unitFields,
+      revision: 1,
+      approvalStatus: "pending",
+      publicationRequested: false,
+      publicId: await nextListingId(ctx),
+      searchCity: normalizeCity(args.city),
+      searchState: normalizeState(args.state),
+      landlordId: args.landlordId,
+      title: args.title,
+      description: args.description,
+      city: args.city,
+      state: args.state,
+      zip: args.zip,
+      address: args.address,
+      price: args.price,
+      bedrooms: args.bedrooms,
+      bathrooms: args.bathrooms,
+      maxOccupancy: args.maxOccupancy,
+      ...(args.details
+        ? { details: validateListingDetails(args.details) }
+        : {}),
+      propertyType: args.propertyType,
+      amenities: listingAmenities(args),
+      photos: [],
+      ...(photoAssets ? { photoAssets } : {}),
+      petFriendly: args.petFriendly,
+      utilitiesIncluded: args.utilitiesIncluded,
+      parkingIncluded: args.parkingIncluded,
+      availableFrom: args.availableFrom,
+      minStay: args.minStay ?? 1,
       status: "pending",
-      createdAt: now,
-      updatedAt: now,
+      createdAt: Date.now(),
       views: 0,
     });
+    await syncPhotoReferences(ctx, (await ctx.db.get(listingId))!);
+    if (!group) await syncRecommendation(ctx, (await ctx.db.get(listingId))!);
+    if (group) {
+      await ctx.db.patch(group._id, { unitCount: group.unitCount + 1 });
+      await syncGeo(ctx, (await ctx.db.get(listingId))!);
+      await ctx.db.insert("unitAudit", {
+        propertyId: group._id,
+        listingId,
+        actorId: caller._id,
+        action: "unit_created",
+        note: "Owner confirms a separate independently rentable space; content requires its own review",
+        createdAt: Date.now(),
+      });
+    }
+    return listingId;
   },
 });
-
-// Fields whose change by a non-admin sends a live listing back to moderation
-// (moving a listing to another city/state is as material as a new address).
-const REVIEWED_FIELDS = ["title", "description", "photos", "address", "city", "state", "zip"] as const;
 
 export const update = mutation({
   args: {
     id: v.id("listings"),
+    unitName: v.optional(v.string()),
+    details: v.optional(listingDetails),
     title: v.optional(v.string()),
     description: v.optional(v.string()),
     city: v.optional(v.string()),
@@ -410,716 +199,688 @@ export const update = mutation({
     price: v.optional(v.number()),
     bedrooms: v.optional(v.number()),
     bathrooms: v.optional(v.number()),
+    maxOccupancy: v.optional(v.union(v.number(), v.null())),
     propertyType: v.optional(v.string()),
     amenities: v.optional(v.array(v.string())),
     photos: v.optional(v.array(v.string())),
+    photoAssets: v.optional(v.array(photoAsset)),
     petFriendly: v.optional(v.boolean()),
     utilitiesIncluded: v.optional(v.boolean()),
     parkingIncluded: v.optional(v.boolean()),
     availableFrom: v.optional(v.number()),
     minStay: v.optional(v.number()),
-    tags: v.optional(v.array(v.string())),
-    lat: v.optional(v.number()),
-    lng: v.optional(v.number()),
-    maxGuests: v.optional(v.number()),
-    maxStay: v.optional(v.number()),
-    securityDeposit: v.optional(v.number()),
-    cleaningFee: v.optional(v.number()),
-    cancellationPolicy: v.optional(cancellationPolicy),
-    houseRules: v.optional(v.string()),
-    checkInInstructions: v.optional(v.string()),
-    /** Optional numeric fields to remove (a host emptied the field in the form). */
-    clear: v.optional(
-      v.array(v.union(v.literal("maxStay"), v.literal("securityDeposit"), v.literal("cleaningFee"), v.literal("maxGuests")))
-    ),
   },
-  handler: async (ctx, { id, clear, ...input }) => {
-    const { user, listing } = await requireListingOwner(ctx, id);
-    for (const k of clear ?? []) {
-      if (input[k] !== undefined) throw new Error(`Cannot both set and clear ${k}`);
-    }
-    if ((input.lat === undefined) !== (input.lng === undefined)) throw new Error("Provide both lat and lng");
-    const f = await normalizeFields(ctx, input);
-    if (f.photos && f.photos.length === 0) throw new Error("A listing needs at least one photo");
-    const merged = { ...listing, ...f };
-    for (const k of clear ?? []) merged[k] = undefined;
-    if (merged.maxStay !== undefined && merged.maxStay < merged.minStay) {
-      throw new Error("Maximum stay must be at least the minimum stay");
-    }
-    // Tags: when the host sends tags, replace host tags; system tags are always re-derived.
-    // Stored tags include system tags derived from the OLD fields; strip those first so a
-    // removed amenity (e.g. pool) does not leave a stale feature tag behind.
-    const staleSystem = new Set(deriveSystemTags(listing));
-    const hostTags = f.tags ?? (listing.tags ?? []).filter((t) => !staleSystem.has(t));
-    const tags = computeTags({ ...merged, tags: hostTags });
-    const patch: Partial<Doc<"listings">> = {
-      ...f,
-      tags,
-      searchText: computeSearchText({ ...merged, tags }),
-      updatedAt: Date.now(),
-    };
-    for (const k of clear ?? []) patch[k] = undefined;
+  handler: async (ctx, args) => {
+    const {
+      id,
+      unitName,
+      maxOccupancy,
+      details,
+      photoAssets,
+      photos,
+      ...fields
+    } = args;
+    if (
+      maxOccupancy !== undefined &&
+      maxOccupancy !== null &&
+      (!Number.isInteger(maxOccupancy) || maxOccupancy < 1 || maxOccupancy > 30)
+    )
+      throw new Error("Maximum occupancy must be 1–30.");
 
-    // Re-review: content changes by a non-admin send live/approved listings back to moderation.
-    const contentChanged = REVIEWED_FIELDS.some(
-      (k) => f[k] !== undefined && JSON.stringify(f[k]) !== JSON.stringify(listing[k])
-    );
-    const actorIsAdmin = isAdmin(user);
-    let resubmitted = false;
-    if (!actorIsAdmin) {
-      if (listing.status === "rejected") {
-        patch.status = "pending";
-        patch.rejectionReason = undefined;
-        resubmitted = true;
-      } else if (contentChanged && (listing.status === "active" || listing.status === "inactive")) {
-        patch.status = "pending";
-        patch.approvedAt = undefined;
-        resubmitted = true;
-      }
-    } else if (listing.landlordId !== user._id) {
-      await audit(ctx, user._id, "listing.admin_edit", { table: "listings", id }, Object.keys(f).join(","));
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const listing = await ctx.db.get(id);
+    if (!listing) throw new Error(`Listing ${id} not found`);
+
+    const caller = await findActiveUser(ctx, identity.subject);
+    if (!caller) throw new Error("User not found");
+    if (caller.role !== "admin" && caller._id !== listing.landlordId) {
+      throw new Error("Not authorized to edit this listing");
     }
-    await ctx.db.patch(id, patch);
-    return { id, status: patch.status ?? listing.status, resubmittedForReview: resubmitted };
+
+    const assets = photoAssets
+      ? await validatePhotoAssets(ctx, listing.landlordId, photoAssets, [
+          ...listing.photos,
+          ...(listing.photoAssets ?? []).flatMap((a) =>
+            a.legacyUrl ? [a.legacyUrl] : [],
+          ),
+        ])
+      : undefined;
+    if (
+      photos &&
+      !assets &&
+      (photos.length > 30 ||
+        photos.some((url) => !listing.photos.includes(url)))
+    )
+      throw new Error("Upload new photos using the photo editor.");
+    const updates = Object.fromEntries(
+      Object.entries(fields).filter(([, val]) => val !== undefined),
+    );
+
+    if (unitName !== undefined && !listing.propertyGroupId)
+      throw new Error("Only grouped property spaces have unit names.");
+    const names =
+      unitName !== undefined
+        ? await validateUnitName(
+            ctx,
+            listing.propertyGroupId!,
+            unitName,
+            listing._id,
+          )
+        : {};
+    const patch = {
+      ...names,
+      ...updates,
+      amenities: listingAmenities({
+        amenities: args.amenities ?? listing.amenities,
+        petFriendly: args.petFriendly ?? listing.petFriendly,
+        parkingIncluded: args.parkingIncluded ?? listing.parkingIncluded,
+        utilitiesIncluded: args.utilitiesIncluded ?? listing.utilitiesIncluded,
+      }),
+      ...(assets
+        ? { photoAssets: assets, photos: [] }
+        : photos
+          ? { photos, photoAssets: undefined }
+          : {}),
+      ...(details ? { details: validateListingDetails(details) } : {}),
+      ...(maxOccupancy !== undefined
+        ? { maxOccupancy: maxOccupancy ?? undefined }
+        : {}),
+    };
+    const locationChanged =
+      addressKey({ ...listing, ...patch }) !== addressKey(listing);
+    if (
+      locationChanged &&
+      (listing.firstPublishedAt || listing.propertyGroupId)
+    )
+      throw new Error(
+        "A published property's address is locked. Contact support for a minor correction; use a new listing for a different property.",
+      );
+    if (locationChanged) {
+      await removeGeo(ctx, listing);
+      const location = await ctx.db
+        .query("listingLocations")
+        .withIndex("by_listing", (q) => q.eq("listingId", id))
+        .unique();
+      if (location) await ctx.db.delete(location._id);
+    }
+    const changed = Object.entries(patch).some(([key, value]) => {
+      if (key === "photos" && assets) return false;
+      const previous =
+        key === "photoAssets" && assets
+          ? (listing.photoAssets ??
+            listing.photos.map((legacyUrl) => ({ legacyUrl, caption: "" })))
+          : key === "details"
+            ? (listing.details ?? emptyListingDetails())
+            : listing[key as keyof typeof listing];
+      return !sameContent(value, previous);
+    });
+    await ctx.db.patch(id, {
+      ...patch,
+      ...(locationChanged
+        ? {
+            mapLatitude: undefined,
+            mapLongitude: undefined,
+            locationConfirmedAt: undefined,
+          }
+        : {}),
+      ...(changed
+        ? {
+            revision: (listing.revision ?? 0) + 1,
+            approvalStatus: "pending" as const,
+            approvedRevision: undefined,
+            status: "pending" as const,
+          }
+        : {}),
+      ...(args.city !== undefined
+        ? { searchCity: normalizeCity(args.city) }
+        : {}),
+      ...(args.state !== undefined
+        ? { searchState: normalizeState(args.state) }
+        : {}),
+    });
+    if (assets || photos)
+      await syncPhotoReferences(ctx, (await ctx.db.get(id))!);
+    if (!locationChanged && listing.mapLatitude !== undefined)
+      await syncGeo(ctx, (await ctx.db.get(id))!);
+    if (locationChanged || listing.mapLatitude === undefined)
+      await syncRecommendation(ctx, (await ctx.db.get(id))!);
+    if (changed)
+      await ctx.scheduler.runAfter(0, internal.housingRequests.scanListing, {
+        listingId: id,
+        cursor: null,
+      });
+    return await ctx.db.get(id);
   },
 });
 
-/** inactive -> active, only for listings an admin has approved. */
 export const publish = mutation({
   args: { id: v.id("listings") },
-  handler: async (ctx, { id }) => {
-    const { listing } = await requireListingOwner(ctx, id);
-    if (listing.status === "active") return { status: "active" as const };
-    if (listing.status !== "inactive" || !listing.approvedAt) {
-      throw new Error("This listing must be approved by our team before it can go live");
+  returns: readinessValidator,
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const listing = await ctx.db.get(args.id);
+    if (!listing) throw new Error(`Listing ${args.id} not found`);
+
+    const caller = await findActiveUser(ctx, identity.subject);
+    if (!caller) throw new Error("User not found");
+    if (caller.role !== "admin" && caller._id !== listing.landlordId) {
+      throw new Error("Not authorized");
     }
-    await ctx.db.patch(id, { status: "active", updatedAt: Date.now() });
-    return { status: "active" as const };
+
+    if (listing.moderationHold)
+      throw new Error(
+        "This listing is under staff review. Contact support before publishing.",
+      );
+    const approvalStatus =
+      listing.approvalStatus === "rejected"
+        ? "pending"
+        : listing.approvalStatus;
+    await ctx.db.patch(listing._id, {
+      publicationRequested: true,
+      ...(approvalStatus ? { approvalStatus } : {}),
+    });
+    return reconcileListing(ctx, {
+      ...listing,
+      publicationRequested: true,
+      ...(approvalStatus ? { approvalStatus } : {}),
+    });
   },
 });
 
-/** active -> inactive. */
 export const unpublish = mutation({
   args: { id: v.id("listings") },
-  handler: async (ctx, { id }) => {
-    const { listing } = await requireListingOwner(ctx, id);
-    if (listing.status === "inactive") return { status: "inactive" as const };
-    if (listing.status !== "active") throw new Error("Only live listings can be unpublished");
-    await ctx.db.patch(id, { status: "inactive", updatedAt: Date.now() });
-    return { status: "inactive" as const };
-  },
-});
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
 
-const CASCADE_BATCH = 200;
+    const listing = await ctx.db.get(args.id);
+    if (!listing) throw new Error(`Listing ${args.id} not found`);
 
-/** Deletes up to CASCADE_BATCH rows per dependent table. Returns true when more remain. */
-async function cascadeBatch(ctx: MutationCtx, listingId: Id<"listings">): Promise<boolean> {
-  let more = false;
-  const saved = await ctx.db
-    .query("savedListings")
-    .withIndex("by_listing", (q) => q.eq("listingId", listingId))
-    .take(CASCADE_BATCH);
-  const blocks = await ctx.db
-    .query("availabilityBlocks")
-    .withIndex("by_listing", (q) => q.eq("listingId", listingId))
-    .take(CASCADE_BATCH);
-  const views = await ctx.db
-    .query("listingViews")
-    .withIndex("by_listing_day", (q) => q.eq("listingId", listingId))
-    .take(CASCADE_BATCH);
-  const videos = await ctx.db
-    .query("listingVideos")
-    .withIndex("by_listing", (q) => q.eq("listingId", listingId))
-    .take(CASCADE_BATCH);
-  for (const batch of [saved, blocks, views, videos]) {
-    for (const row of batch) await ctx.db.delete(row._id);
-    if (batch.length === CASCADE_BATCH) more = true;
-  }
-  return more;
-}
-
-export const cascadeDelete = internalMutation({
-  args: { listingId: v.id("listings") },
-  handler: async (ctx, { listingId }) => {
-    if (await cascadeBatch(ctx, listingId)) {
-      await ctx.scheduler.runAfter(0, internal.listings.cascadeDelete, { listingId });
+    const caller = await findActiveUser(ctx, identity.subject);
+    if (!caller) throw new Error("User not found");
+    if (caller.role !== "admin" && caller._id !== listing.landlordId) {
+      throw new Error("Not authorized");
     }
+
+    await ctx.db.patch(args.id, {
+      status: "inactive",
+      publicationRequested: false,
+    });
+    await syncGeo(ctx, { ...listing, status: "inactive" });
+    await ctx.scheduler.runAfter(0, internal.publication.reconcileOwner, {
+      userId: listing.landlordId,
+      cursor: null,
+    });
   },
 });
 
 export const deleteListing = mutation({
   args: { id: v.id("listings") },
-  handler: async (ctx, { id }) => {
-    const { user, listing } = await requireListingOwner(ctx, id);
-    // Open or live bookings would be left pointing at a deleted listing (a guest could
-    // still confirm an accepted/offered booking). The host must resolve them first.
-    for (const status of ["requested", "offered", "accepted", "confirmed", "active"] as const) {
-      const live = await ctx.db
-        .query("bookings")
-        .withIndex("by_listing_status", (q) => q.eq("listingId", id).eq("status", status))
-        .first();
-      if (live) {
-        throw new Error(
-          status === "confirmed" || status === "active"
-            ? "This listing has confirmed or in-progress stays and cannot be deleted. Unpublish it instead."
-            : "This listing has open booking requests or offers. Decline or withdraw them before deleting."
-        );
-      }
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const listing = await ctx.db.get(args.id);
+    if (!listing) throw new Error(`Listing ${args.id} not found`);
+
+    const caller = await findActiveUser(ctx, identity.subject);
+    if (!caller) throw new Error("User not found");
+    if (caller.role !== "admin" && caller._id !== listing.landlordId) {
+      throw new Error("Not authorized");
     }
-    if (listing.landlordId !== user._id) {
-      await audit(ctx, user._id, "listing.delete", { table: "listings", id }, listing.title.slice(0, 120));
-    }
-    await ctx.db.delete(id);
-    if (await cascadeBatch(ctx, id)) {
-      await ctx.scheduler.runAfter(0, internal.listings.cascadeDelete, { listingId: id });
-    }
-    return null;
+
+    await unitDeleteGuard(ctx, listing, caller._id);
+    const savedEntries = await ctx.db
+      .query("savedListings")
+      .filter((q) => q.eq(q.field("listingId"), args.id))
+      .collect();
+
+    const feeds = await ctx.db
+      .query("calendarFeeds")
+      .withIndex("by_listingId_and_provider", (q) => q.eq("listingId", args.id))
+      .take(3);
+    if (feeds.length > 2)
+      throw new Error("This property's calendar links require review.");
+    for (const feed of feeds) await removeFeed(ctx, feed);
+    await Promise.all(savedEntries.map((s) => ctx.db.delete(s._id)));
+    await removeGeo(ctx, listing);
+    const privateLocation = await ctx.db
+      .query("listingLocations")
+      .withIndex("by_listing", (q) => q.eq("listingId", listing._id))
+      .unique();
+    if (privateLocation) await ctx.db.delete(privateLocation._id);
+    await syncPhotoReferences(ctx, listing, true);
+    await ctx.db.delete(args.id);
+    await ctx.scheduler.runAfter(0, internal.publication.reconcileOwner, {
+      userId: listing.landlordId,
+      cursor: null,
+    });
   },
 });
-
-// ---------------------------------------------------------------------------
-// Moderation (admin)
-// ---------------------------------------------------------------------------
-
-export const approveListing = mutation({
-  args: { id: v.id("listings") },
-  handler: async (ctx, { id }) => {
-    const admin = await requireAdmin(ctx);
-    const listing = await ctx.db.get(id);
-    if (!listing) throw new Error("Listing not found");
-    if (listing.status === "active") return { status: "active" as const, alreadyApproved: true };
-    if (listing.status !== "pending" && listing.status !== "rejected") {
-      throw new Error(`Cannot approve a listing in status "${listing.status}"`);
-    }
-    const now = Date.now();
-    const firstApproval = !listing.alertsSentAt;
-    await ctx.db.patch(id, {
-      status: "active",
-      approvedAt: now,
-      rejectionReason: undefined,
-      updatedAt: now,
-      ...(firstApproval ? { alertsSentAt: now } : {}),
-    });
-    await audit(ctx, admin._id, "listing.approve", { table: "listings", id });
-    await notify(ctx, listing.landlordId, {
-      type: "listing_approved",
-      title: "Your listing is live",
-      body: `"${listing.title}" was approved and is now visible to guests.`,
-      link: `/listings/${id}`,
-      email: {
-        subject: "Your listing is live",
-        paragraphs: [`Good news: "${listing.title}" passed review and is now visible in search.`],
-        ctaLabel: "View listing",
-      },
-    });
-    if (firstApproval) {
-      await ctx.scheduler.runAfter(0, internal.emails.sendSavedSearchAlerts, { listingId: id });
-    }
-    return { status: "active" as const, alreadyApproved: false };
-  },
-});
-
-export const rejectListing = mutation({
-  args: { id: v.id("listings"), reason: v.string() },
-  handler: async (ctx, { id, reason }) => {
-    const admin = await requireAdmin(ctx);
-    const why = cleanString(reason, "Reason", 1000, { required: true })!;
-    const listing = await ctx.db.get(id);
-    if (!listing) throw new Error("Listing not found");
-    await ctx.db.patch(id, {
-      status: "rejected",
-      rejectionReason: why,
-      approvedAt: undefined,
-      updatedAt: Date.now(),
-    });
-    await audit(ctx, admin._id, "listing.reject", { table: "listings", id }, why.slice(0, 500));
-    await notify(ctx, listing.landlordId, {
-      type: "listing_rejected",
-      title: "Your listing needs changes",
-      body: why,
-      link: `/dashboard/landlord/listings/${id}/edit`,
-      email: {
-        subject: "Your listing needs changes",
-        paragraphs: [
-          `"${listing.title}" was not approved yet. Reason from our review team:`,
-          why,
-          "Edit the listing and save it to resubmit for review.",
-        ],
-        ctaLabel: "Edit listing",
-      },
-    });
-    return { status: "rejected" as const };
-  },
-});
-
-export const adminList = query({
-  args: {
-    status: v.optional(v.union(v.literal("active"), v.literal("inactive"), v.literal("pending"), v.literal("rejected"))),
-    paginationOpts: paginationOptsValidator,
-  },
-  handler: async (ctx, { status, paginationOpts }) => {
-    await requireAdmin(ctx);
-    const result = status
-      ? await ctx.db
-          .query("listings")
-          .withIndex("by_status_created", (q) => q.eq("status", status))
-          .order("desc")
-          .paginate(paginationOpts)
-      : await ctx.db.query("listings").order("desc").paginate(paginationOpts);
-    const page = await Promise.all(
-      result.page.map(async (l) => {
-        const landlord = await ctx.db.get(l.landlordId);
-        const { searchText: _s, ...rest } = l;
-        return {
-          ...rest,
-          landlord: landlord ? { _id: landlord._id, name: landlord.name, email: landlord.email } : null,
-        };
-      })
-    );
-    return { ...result, page };
-  },
-});
-
-// ---------------------------------------------------------------------------
-// Reads
-// ---------------------------------------------------------------------------
-
-async function guestHasStay(ctx: QueryCtx, guestId: Id<"users">, listingId: Id<"listings">) {
-  for (const status of ["confirmed", "active", "completed"] as const) {
-    const b = await ctx.db
-      .query("bookings")
-      .withIndex("by_guest_status", (q) => q.eq("guestId", guestId).eq("status", status))
-      .filter((q) => q.eq(q.field("listingId"), listingId))
-      .first();
-    if (b) return true;
-  }
-  return false;
-}
 
 export const getById = query({
   args: { id: v.id("listings") },
-  handler: async (ctx, { id }) => {
-    const listing = await ctx.db.get(id);
+  handler: async (ctx, args) => {
+    const listing = await ctx.db.get(args.id);
     if (!listing) return null;
-    const viewer = await getCurrentUser(ctx);
-    const isOwner = viewer?._id === listing.landlordId;
-    const admin = isAdmin(viewer);
-    if (listing.status !== "active" && !isOwner && !admin) return null;
-
-    const landlord = await ctx.db.get(listing.landlordId);
-    const host = landlord ? { ...publicUser(landlord)!, ...(await hostStats(ctx, landlord._id)) } : null;
-    const videos = await ctx.db
-      .query("listingVideos")
-      .withIndex("by_listing", (q) => q.eq("listingId", id))
-      .take(10);
-    const ready = videos.find((vid) => vid.status === "ready" && vid.playbackId);
-    const video = ready
-      ? { playbackId: ready.playbackId!, aspectRatio: ready.aspectRatio, durationSec: ready.durationSec }
+    const identity = await ctx.auth.getUserIdentity();
+    const caller = identity
+      ? await findActiveUser(ctx, identity.subject)
       : null;
-
-    const canSeeAddress = isOwner || admin || (viewer ? await guestHasStay(ctx, viewer._id, id) : false);
-    const base = publicDetail(listing);
+    const canManage =
+      caller?._id === listing.landlordId || caller?.role === "admin";
+    const isPublic = await publiclyVisible(ctx, listing);
+    if (!canManage && !isPublic) return null;
+    const landlord = await ctx.db.get(listing.landlordId),
+      view = await listingPhotos(ctx, listing);
+    const detail: ReturnType<typeof publicListingDetail> &
+      Partial<typeof view> = {
+      ...publicListingDetail(view),
+      ...(canManage ? view : {}),
+    };
     return {
-      ...base,
-      ...(canSeeAddress
-        ? { address: listing.address, checkInInstructions: listing.checkInInstructions, lat: listing.lat, lng: listing.lng }
-        : {}),
-      ...(isOwner || admin
-        ? { rejectionReason: listing.rejectionReason, approvedAt: listing.approvedAt, featuredUntil: listing.featuredUntil }
-        : {}),
-      host,
-      video,
-      viewer: { isOwner, isAdmin: admin, canSeeAddress },
+      ...detail,
+      isPublic,
+      canManage,
+      landlord: landlord
+        ? {
+            _id: landlord._id,
+            name: landlord.name,
+            avatar: (await profileImage(ctx, landlord, "profile")) ?? undefined,
+            createdAt: landlord.createdAt,
+          }
+        : null,
     };
   },
 });
 
-export const getForEdit = query({
-  args: { id: v.id("listings") },
-  handler: async (ctx, { id }) => {
-    const { listing } = await requireListingOwner(ctx, id);
-    return listing;
-  },
-});
-
-export const myListings = query({
-  args: {},
-  handler: async (ctx) => {
-    const user = await getCurrentUser(ctx);
-    if (!user) return [];
-    const rows = await ctx.db
-      .query("listings")
-      .withIndex("by_landlord", (q) => q.eq("landlordId", user._id))
-      .order("desc")
-      .take(200);
-    return rows.map(({ searchText: _s, ...rest }) => rest);
-  },
-});
-
-export const byLandlordPublic = query({
-  args: { landlordId: v.id("users") },
-  handler: async (ctx, { landlordId }) => {
-    const rows = await ctx.db
-      .query("listings")
-      .withIndex("by_landlord_status", (q) => q.eq("landlordId", landlordId).eq("status", "active"))
-      .order("desc")
-      .take(50);
-    const now = Date.now();
-    return rows.map((l) => listingCard(l, now));
-  },
-});
-
-// ---------------------------------------------------------------------------
-// Search (ADR-003)
-// ---------------------------------------------------------------------------
-
-export const intentValidator = v.object({
-  raw: v.optional(v.string()),
-  text: v.optional(v.string()),
-  city: v.optional(v.string()),
-  state: v.optional(v.string()),
-  propertyType: v.optional(v.string()),
-  tags: v.array(v.string()),
-  minPrice: v.optional(v.number()),
-  maxPrice: v.optional(v.number()),
-  bedrooms: v.optional(v.number()),
-  bathrooms: v.optional(v.number()),
-  petFriendly: v.optional(v.boolean()),
-  utilitiesIncluded: v.optional(v.boolean()),
-  parkingIncluded: v.optional(v.boolean()),
-  stayMonths: v.optional(v.number()),
-  sort: v.optional(v.union(v.literal("price_asc"), v.literal("price_desc"), v.literal("newest"))),
-});
-
-export const boundsValidator = v.object({
-  north: v.number(),
-  south: v.number(),
-  east: v.number(),
-  west: v.number(),
-});
-type Bounds = { north: number; south: number; east: number; west: number };
-
-/**
- * Hard filters shared by search and saved-search alerts. Tags are NOT a hard
- * filter here (they rank); callers decide how to treat tag overlap.
- */
-export function matchesIntentFilters(l: Doc<"listings">, intent: SearchIntent, bounds?: Bounds): boolean {
-  if (intent.state && (normalizeState(l.state) ?? l.state) !== intent.state) return false;
-  if (intent.city && l.city.trim().toLowerCase() !== intent.city.trim().toLowerCase()) return false;
-  if (intent.propertyType && l.propertyType.toLowerCase() !== intent.propertyType.toLowerCase()) return false;
-  if (intent.minPrice !== undefined && l.price < intent.minPrice) return false;
-  if (intent.maxPrice !== undefined && l.price > intent.maxPrice) return false;
-  if (intent.bedrooms !== undefined && l.bedrooms < intent.bedrooms) return false;
-  if (intent.bathrooms !== undefined && l.bathrooms < intent.bathrooms) return false;
-  if (intent.petFriendly && !l.petFriendly) return false;
-  if (intent.utilitiesIncluded && !l.utilitiesIncluded) return false;
-  if (intent.parkingIncluded && !l.parkingIncluded) return false;
-  if (intent.stayMonths !== undefined) {
-    if (l.minStay > intent.stayMonths) return false;
-    if (l.maxStay !== undefined && l.maxStay < intent.stayMonths) return false;
-  }
-  if (bounds && l.lat !== undefined && l.lng !== undefined) {
-    if (l.lat > bounds.north || l.lat < bounds.south) return false;
-    const inLng = bounds.west <= bounds.east
-      ? l.lng >= bounds.west && l.lng <= bounds.east
-      : l.lng >= bounds.west || l.lng <= bounds.east; // antimeridian
-    if (!inLng) return false;
-  }
-  return true;
-}
-
-export function tagOverlap(l: Doc<"listings">, tags: readonly string[]) {
-  if (!tags.length) return 0;
-  const own = new Set(l.tags ?? []);
-  let n = 0;
-  for (const t of tags) if (own.has(t)) n++;
-  return n;
-}
-
-function buildTextQuery(intent: SearchIntent): string {
-  const parts = [intent.text, ...intent.tags.map(tagLabel), intent.propertyType ?? ""];
-  // Convex search caps query terms; keep the first 16.
-  return parts.join(" ").split(/\s+/).filter(Boolean).slice(0, 16).join(" ").slice(0, 300);
-}
-
-async function indexCandidates(ctx: QueryCtx, intent: SearchIntent): Promise<Doc<"listings">[]> {
-  if (intent.city) {
-    const byCity = await ctx.db
-      .query("listings")
-      .withIndex("by_status_city", (q) => q.eq("status", "active").eq("city", intent.city!))
-      .order("desc")
-      .take(SEARCH_CANDIDATES);
-    if (byCity.length) return byCity;
-  }
-  if (intent.state) {
-    return await ctx.db
-      .query("listings")
-      .withIndex("by_status_state", (q) => q.eq("status", "active").eq("state", intent.state!))
-      .order("desc")
-      .take(SEARCH_CANDIDATES);
-  }
-  return await ctx.db
-    .query("listings")
-    .withIndex("by_status_created", (q) => q.eq("status", "active"))
-    .order("desc")
-    .take(SEARCH_CANDIDATES);
-}
-
-export async function runSearch(
-  ctx: QueryCtx,
-  input: Partial<SearchIntent>,
-  opts: { page?: number; pageSize?: number; bounds?: Bounds }
-) {
-  const intent = sanitizeIntent(input);
-  const page = Math.max(1, Math.floor(opts.page ?? 1));
-  const pageSize = Math.min(48, Math.max(1, Math.floor(opts.pageSize ?? 24)));
-  const now = Date.now();
-
-  const textQuery = buildTextQuery(intent);
-  const textRank = new Map<Id<"listings">, number>();
-  let candidates: Doc<"listings">[] = [];
-  let usedText = false;
-
-  if (textQuery) {
-    usedText = true;
-    candidates = await ctx.db
-      .query("listings")
-      .withSearchIndex("search_text", (q) => {
-        let s = q.search("searchText", textQuery).eq("status", "active");
-        if (intent.state) s = s.eq("state", intent.state);
-        if (intent.propertyType) s = s.eq("propertyType", intent.propertyType);
-        return s;
-      })
-      .take(SEARCH_CANDIDATES);
-    candidates.forEach((l, i) => textRank.set(l._id, i));
-  }
-
-  let filtered = candidates.filter((l) => matchesIntentFilters(l, intent, opts.bounds));
-  let approximate = candidates.length >= SEARCH_CANDIDATES;
-
-  // Fallback: structured intent but no text hits (e.g. tags matched nothing in
-  // listing copy). Use the index path; tags rank instead of filter.
-  const hasStructuredScope = Boolean(intent.state || intent.city || intent.propertyType);
-  if (!usedText || (filtered.length === 0 && (hasStructuredScope || intent.tags.length))) {
-    const fromIndex = await indexCandidates(ctx, intent);
-    approximate = fromIndex.length >= SEARCH_CANDIDATES;
-    filtered = fromIndex.filter((l) => matchesIntentFilters(l, intent, opts.bounds));
-    if (usedText && !hasStructuredScope) {
-      // Only tags (and maybe free text) were given: require at least one tag hit.
-      filtered = filtered.filter((l) => tagOverlap(l, intent.tags) > 0);
-    }
-    textRank.clear();
-  }
-
-  const n = Math.max(1, textRank.size);
-  const score = (l: Doc<"listings">) => {
-    const rank = textRank.get(l._id);
-    const textScore = rank === undefined ? 0 : ((n - rank) / n) * 5;
-    return tagOverlap(l, intent.tags) * 10 + textScore + (isFeaturedNow(l, now) ? 3 : 0);
-  };
-  const scored = filtered.map((l) => ({ l, s: score(l) }));
-  switch (intent.sort) {
-    case "price_asc":
-      scored.sort((a, b) => a.l.price - b.l.price || b.s - a.s);
-      break;
-    case "price_desc":
-      scored.sort((a, b) => b.l.price - a.l.price || b.s - a.s);
-      break;
-    case "newest":
-      scored.sort((a, b) => b.l.createdAt - a.l.createdAt);
-      break;
-    default:
-      scored.sort((a, b) => b.s - a.s || b.l.createdAt - a.l.createdAt);
-  }
-
-  const tagCounts = new Map<string, number>();
-  const typeCounts = new Map<string, number>();
-  for (const { l } of scored) {
-    for (const t of l.tags ?? []) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
-    typeCounts.set(l.propertyType, (typeCounts.get(l.propertyType) ?? 0) + 1);
-  }
-
-  const start = (page - 1) * pageSize;
-  return {
-    results: scored.slice(start, start + pageSize).map(({ l }) => listingCard(l, now)),
-    total: scored.length,
-    page,
-    pageSize,
-    hasMore: start + pageSize < scored.length,
-    facets: {
-      tags: [...tagCounts.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 12)
-        .map(([id, count]) => ({ id, count })),
-      propertyTypes: [...typeCounts.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .map(([type, count]) => ({ type, count })),
-    },
-    approximate,
-  };
-}
-
 export const search = query({
   args: {
-    intent: intentValidator,
-    page: v.optional(v.number()),
-    pageSize: v.optional(v.number()),
-    bounds: v.optional(boundsValidator),
+    location: v.optional(v.string()),
+    moveIn: v.optional(v.number()),
+    moveOut: v.optional(v.number()),
+    parkingIncluded: v.optional(v.boolean()),
+    utilitiesIncluded: v.optional(v.boolean()),
+    amenities: v.optional(v.array(v.string())),
+    city: v.optional(v.string()),
+    state: v.optional(v.string()),
+    maxPrice: v.optional(v.number()),
+    bedrooms: v.optional(v.number()),
+    propertyType: v.optional(v.string()),
+    petFriendly: v.optional(v.boolean()),
   },
-  handler: async (ctx, { intent, page, pageSize, bounds }) => {
-    return await runSearch(ctx, intent as Partial<SearchIntent>, { page, pageSize, bounds });
+  handler: async (ctx, args) => {
+    let listings = await (
+      args.city
+        ? ctx.db
+            .query("listings")
+            .withIndex("by_status_city", (q) =>
+              q.eq("status", "active").eq("city", args.city!),
+            )
+        : ctx.db
+            .query("listings")
+            .withIndex("by_status", (q) => q.eq("status", "active"))
+    ).take(501);
+
+    if (listings.length === 501)
+      throw new Error("Please narrow your search by city.");
+    if (args.location && !args.city) {
+      const terms = args.location.toLowerCase().split(/[ ,]+/).filter(Boolean);
+      listings = listings.filter((l) =>
+        terms.every((term) =>
+          `${l.city} ${l.state} ${l.zip} ${l.title}`
+            .toLowerCase()
+            .includes(term),
+        ),
+      );
+    }
+    if (args.city) {
+      const cityLower = args.city.toLowerCase();
+      listings = listings.filter((l) =>
+        l.city.toLowerCase().includes(cityLower),
+      );
+    }
+    if (args.state) {
+      const stateLower = args.state.toLowerCase();
+      listings = listings.filter((l) => l.state.toLowerCase() === stateLower);
+    }
+    if (args.maxPrice !== undefined) {
+      listings = listings.filter((l) => l.price <= args.maxPrice!);
+    }
+    if (args.bedrooms !== undefined) {
+      listings = listings.filter((l) => l.bedrooms >= args.bedrooms!);
+    }
+    if (args.propertyType) {
+      const typeLower = args.propertyType.toLowerCase();
+      listings = listings.filter(
+        (l) => l.propertyType.toLowerCase() === typeLower,
+      );
+    }
+    if (args.petFriendly !== undefined) {
+      listings = listings.filter((l) => l.petFriendly === args.petFriendly);
+    }
+
+    if (args.parkingIncluded)
+      listings = listings.filter((l) => l.parkingIncluded);
+    if (args.utilitiesIncluded)
+      listings = listings.filter((l) => l.utilitiesIncluded);
+    if (args.amenities?.length)
+      listings = listings.filter((l) =>
+        args.amenities!.every((a) => listingAmenities(l).includes(a)),
+      );
+    if (args.moveIn !== undefined || args.moveOut !== undefined) {
+      if (args.moveIn === undefined || args.moveOut === undefined)
+        throw new Error("Select both stay dates.");
+      const start = args.moveIn,
+        end = args.moveOut;
+      validateStay(start, end);
+      const availability = await Promise.all(
+        listings.map(async (listing) => {
+          if (!isAvailable(listing, [], start, end)) return false;
+          const conflict = await ctx.db
+            .query("availabilityBlocks")
+            .withIndex("by_listing_start", (q) =>
+              q.eq("listingId", listing._id).lt("startDate", end),
+            )
+            .filter((q) => q.gt(q.field("endDate"), start))
+            .first();
+          return conflict === null;
+        }),
+      );
+      listings = listings.filter((_, index) => availability[index]);
+    }
+    const visibility = await Promise.all(
+      listings.map((listing) => publiclyVisible(ctx, listing)),
+    );
+    listings = listings.filter((_, index) => visibility[index]);
+    const now = Date.now();
+    listings.sort((a, b) => {
+      const aFeat =
+        a.featured && a.featuredUntil && a.featuredUntil > now ? 1 : 0;
+      const bFeat =
+        b.featured && b.featuredUntil && b.featuredUntil > now ? 1 : 0;
+      if (aFeat !== bFeat) return bFeat - aFeat;
+      return b.createdAt - a.createdAt;
+    });
+
+    return Promise.all(
+      listings.map(async (listing) =>
+        publicListingDetail(await listingPhotos(ctx, listing)),
+      ),
+    );
   },
 });
 
-/** Free-text search for API callers and agents: parses intent server-side. */
-export const searchByQuery = query({
-  args: { q: v.string(), page: v.optional(v.number()), pageSize: v.optional(v.number()) },
-  handler: async (ctx, { q, page, pageSize }) => {
-    const intent = parseIntent(q.slice(0, 300));
-    const results = await runSearch(ctx, intent, { page, pageSize });
-    return { intent, ...results };
+export const getByLandlord = query({
+  args: { landlordId: v.id("users") },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    const caller = identity
+      ? await findActiveUser(ctx, identity.subject)
+      : null;
+    const canManage =
+      caller?._id === args.landlordId || caller?.role === "admin";
+    const listings = await (
+      canManage
+        ? ctx.db
+            .query("listings")
+            .withIndex("by_landlord", (q) =>
+              q.eq("landlordId", args.landlordId),
+            )
+        : ctx.db
+            .query("listings")
+            .withIndex("by_landlord_status", (q) =>
+              q.eq("landlordId", args.landlordId).eq("status", "active"),
+            )
+    ).take(101);
+    if (listings.length > 100)
+      throw new Error(
+        "Large portfolios must use the paged owner directory or public owner listings.",
+      );
+    listings.sort((a, b) => b.createdAt - a.createdAt);
+    const visible = canManage
+      ? listings
+      : (
+          await Promise.all(
+            listings.map(async (listing) =>
+              (await publiclyVisible(ctx, listing)) ? listing : null,
+            ),
+          )
+        ).filter(
+          (listing): listing is NonNullable<typeof listing> => listing !== null,
+        );
+    return Promise.all(
+      visible.map(async (listing) =>
+        canManage
+          ? {
+              ...(await listingPhotos(ctx, listing)),
+              address: listing.address,
+              publication: await ownerReadiness(ctx, listing),
+            }
+          : {
+              ...(await publicListingCard(ctx, listing)),
+              amenities: listingAmenities(listing),
+              address: "",
+              status: "active" as const,
+            },
+      ),
+    );
   },
 });
 
 export const getFeatured = query({
   args: {},
+  returns: v.array(
+    v.object({
+      ...publicListingCardValidator.fields,
+      address: v.string(),
+      landlordId: v.id("users"),
+    }),
+  ),
   handler: async (ctx) => {
-    const now = Date.now();
-    const featured = await ctx.db
+    let mode: "test" | "prod" | null;
+    try {
+      mode = billingMode();
+    } catch {
+      mode = null;
+    }
+    // This six-card showcase samples bounded indexed candidate pools. The full
+    // marketplace remains cursor-paged search; this is never an inventory count.
+    const promoted = mode
+      ? await ctx.db
+          .query("listings")
+          .withIndex("by_featured_public", (q) =>
+            q
+              .eq("featuredMode", mode!)
+              .eq("featured", true)
+              .eq("status", "active")
+              .gt("featuredUntil", Date.now()),
+          )
+          .order("desc")
+          .take(60)
+      : [];
+    const recent = await ctx.db
       .query("listings")
-      .withIndex("by_featured", (q) => q.eq("featured", true).gt("featuredUntil", now))
-      .take(24);
-    const out = featured.filter((l) => l.status === "active").slice(0, 8);
-    if (out.length < 8) {
-      const seen = new Set(out.map((l) => l._id));
-      const newest = await ctx.db
-        .query("listings")
-        .withIndex("by_status_created", (q) => q.eq("status", "active"))
-        .order("desc")
-        .take(16);
-      for (const l of newest) {
-        if (out.length >= 8) break;
-        if (!seen.has(l._id)) out.push(l);
+      .withIndex("by_search_newest", (q) => q.eq("status", "active"))
+      .order("desc")
+      .take(60);
+    const paid = [],
+      others = [],
+      seen = new Set<string>();
+    for (const listing of [...promoted, ...recent]) {
+      if (seen.has(listing._id)) continue;
+      seen.add(listing._id);
+      if (others.length === 6 && !(await verifiedFeature(ctx, listing)))
+        continue;
+      if (!(await publiclyVisible(ctx, listing))) continue;
+      const card = {
+        ...(await publicListingCard(ctx, listing)),
+        address: "",
+        landlordId: listing.landlordId,
+      };
+      if (card.featured) {
+        if (paid.length < 6) paid.push(card);
+      } else if (others.length < 6) others.push(card);
+      if (paid.length === 6) break;
+    }
+    return [...paid, ...others].slice(0, 6);
+  },
+});
+
+// Kept for old clients. Unattributed calls must not inflate private/public counters.
+export const incrementViews = mutation({
+  args: { id: v.id("listings") },
+  returns: v.null(),
+  handler: async () => null,
+});
+
+export const approveListing = mutation({
+  args: {
+    id: v.id("listings"),
+    expectedRevision: v.optional(v.number()),
+    note: v.optional(v.string()),
+  },
+  returns: readinessValidator,
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const caller = await findActiveUser(ctx, identity.subject);
+    if (!caller || caller.role !== "admin") throw new Error("Not authorized");
+
+    const listing = await ctx.db.get(args.id);
+    if (!listing) throw new Error(`Listing ${args.id} not found`);
+
+    const landlord = await ctx.db.get(listing.landlordId);
+    if (!landlord) throw new Error("Landlord not found");
+
+    if (listing.moderationHold)
+      throw new Error(
+        "This listing is under staff review. Contact support before publishing.",
+      );
+    if (
+      args.expectedRevision === undefined ||
+      args.expectedRevision !== (listing.revision ?? 0)
+    )
+      throw new Error(
+        "The listing revision changed. Review the current revision before deciding.",
+      );
+    const reviewNote = args.note?.trim() || "Listing content reviewed";
+    if (reviewNote.length > 2000)
+      throw new Error("Review note must be at most 2000 characters.");
+    const missing = await contentIssues(ctx, listing);
+    if (missing.length) throw new Error(missing.join(" "));
+    if (listing.propertyGroupId) {
+      const p = await ctx.db.get(listing.propertyGroupId);
+      if (
+        p?.primaryListingId === listing._id &&
+        p.locationVersion === listing.propertyLocationVersion &&
+        p.locationConfirmedAt !== undefined
+      ) {
+        await ctx.db.patch(p._id, {
+          approvedLocationVersion: p.locationVersion,
+        });
+        await ctx.scheduler.runAfter(0, internal.units.syncLocation, {
+          propertyId: p._id,
+          version: p.locationVersion,
+          cursor: null,
+        });
       }
     }
-    return out.map((l) => listingCard(l, now));
+    const revision = listing.revision ?? 0;
+    await ctx.db.insert("listingReviews", {
+      listingId: listing._id,
+      reviewerId: caller._id,
+      revision,
+      decision: "approved",
+      note: reviewNote,
+      createdAt: Date.now(),
+    });
+    await ctx.db.patch(listing._id, {
+      approvalStatus: "approved",
+      approvedRevision: revision,
+    });
+    return reconcileListing(ctx, {
+      ...listing,
+      approvalStatus: "approved",
+      approvedRevision: revision,
+    });
   },
 });
 
-/** Tag popularity across the newest active listings (bounded sample). */
-export const getTagCounts = query({
+export const rejectListing = mutation({
+  args: {
+    id: v.id("listings"),
+    expectedRevision: v.optional(v.number()),
+    note: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not authenticated");
+
+    const caller = await findActiveUser(ctx, identity.subject);
+    if (!caller || caller.role !== "admin") throw new Error("Not authorized");
+
+    const listing = await ctx.db.get(args.id);
+    if (!listing) throw new Error(`Listing ${args.id} not found`);
+
+    if (
+      args.expectedRevision === undefined ||
+      args.expectedRevision !== (listing.revision ?? 0)
+    )
+      throw new Error(
+        "The listing revision changed. Review the current revision before deciding.",
+      );
+    const reviewNote = args.note?.trim() || "Listing content reviewed";
+    if (reviewNote.length > 2000)
+      throw new Error("Review note must be at most 2000 characters.");
+    const landlord = await ctx.db.get(listing.landlordId);
+
+    await ctx.db.insert("listingReviews", {
+      listingId: listing._id,
+      reviewerId: caller._id,
+      revision: listing.revision ?? 0,
+      decision: "rejected",
+      note: reviewNote,
+      createdAt: Date.now(),
+    });
+    await ctx.db.patch(args.id, {
+      status: "rejected",
+      approvalStatus: "rejected",
+      approvedRevision: undefined,
+    });
+    await syncGeo(ctx, { ...listing, status: "rejected" });
+
+    if (landlord) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.emails.sendListingRejectedEmail,
+        {
+          ownerId: landlord._id,
+          toEmail: landlord.email,
+          toName: landlord.name ?? "there",
+          listingTitle: listing.title,
+        },
+      );
+    }
+  },
+});
+
+export const getAll = query({
   args: {},
   handler: async (ctx) => {
-    const rows = await ctx.db
-      .query("listings")
-      .withIndex("by_status_created", (q) => q.eq("status", "active"))
-      .order("desc")
-      .take(500);
-    const counts = new Map<string, number>();
-    for (const l of rows) for (const t of l.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
-    return {
-      tags: [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([id, count]) => ({ id, count })),
-      sampleSize: rows.length,
-      approximate: rows.length >= 500,
-    };
-  },
-});
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return [];
 
-// ---------------------------------------------------------------------------
-// Views (daily rollups; listing doc is never patched)
-// ---------------------------------------------------------------------------
+    const caller = await findActiveUser(ctx, identity.subject);
+    if (!caller || caller.role !== "admin") return [];
 
-export function utcDay(ts: number) {
-  return new Date(ts).toISOString().slice(0, 10);
-}
-
-export const recordView = mutation({
-  args: { listingId: v.id("listings"), sessionKey: v.string() },
-  handler: async (ctx, { listingId, sessionKey }) => {
-    const key = sessionKey.trim();
-    if (key.length < 8 || key.length > 100 || !/^[A-Za-z0-9_-]+$/.test(key)) return { counted: false };
-    const listing = await ctx.db.get(listingId);
-    if (!listing || listing.status !== "active") return { counted: false };
-    const viewer = await getCurrentUser(ctx);
-    if (viewer && viewer._id === listing.landlordId) return { counted: false };
-    try {
-      await rateLimit(ctx, `view:${key}:${listingId}`, 1, 60 * 60 * 1000);
-    } catch {
-      return { counted: false };
-    }
-    const day = utcDay(Date.now());
-    const row = await ctx.db
-      .query("listingViews")
-      .withIndex("by_listing_day", (q) => q.eq("listingId", listingId).eq("day", day))
-      .unique();
-    if (row) await ctx.db.patch(row._id, { count: row.count + 1 });
-    else await ctx.db.insert("listingViews", { listingId, day, count: 1 });
-    return { counted: true };
-  },
-});
-
-// ---------------------------------------------------------------------------
-// Internal
-// ---------------------------------------------------------------------------
-
-/** Cron target: clear expired featured boosts. */
-export const expireFeatured = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const now = Date.now();
-    const rows = await ctx.db
-      .query("listings")
-      // Lower bound excludes rows with no featuredUntil (undefined sorts first in Convex
-      // indexes); without it 200+ open-ended boosts would make this reschedule forever.
-      .withIndex("by_featured", (q) => q.eq("featured", true).gte("featuredUntil", 0).lt("featuredUntil", now))
-      .take(200);
-    let cleared = 0;
-    for (const l of rows) {
-      await ctx.db.patch(l._id, { featured: false });
-      cleared++;
-    }
-    if (rows.length === 200) await ctx.scheduler.runAfter(0, internal.listings.expireFeatured, {});
-    return { cleared };
-  },
-});
-
-/** Card + alert fields for an active listing (used by saved-search alert emails). */
-export const getForAlert = internalQuery({
-  args: { listingId: v.id("listings") },
-  handler: async (ctx, { listingId }) => {
-    const l = await ctx.db.get(listingId);
-    if (!l || l.status !== "active") return null;
-    return l;
-  },
-});
-
-/**
- * One-off migration: fills searchText/tags and normalizes state codes on
- * listings created before ADR-003. Run with:
- *   npx convex run listings:backfillSearchText '{}'
- * It pages through the table and reschedules itself until done.
- */
-export const backfillSearchText = internalMutation({
-  args: { cursor: v.optional(v.union(v.string(), v.null())), batchSize: v.optional(v.number()), force: v.optional(v.boolean()) },
-  handler: async (ctx, { cursor, batchSize, force }) => {
-    const numItems = Math.min(200, Math.max(1, batchSize ?? 100));
-    const res = await ctx.db.query("listings").paginate({ cursor: cursor ?? null, numItems });
-    let updated = 0;
-    for (const l of res.page) {
-      const city = canonicalCity(l.city);
-      if (!force && l.searchText && l.tags && city === l.city) continue;
-      const state = normalizeState(l.state) ?? l.state;
-      const tags = computeTags({ ...l, tags: l.tags ?? [] });
-      await ctx.db.patch(l._id, { city, state, tags, searchText: computeSearchText({ ...l, city, state, tags }) });
-      updated++;
-    }
-    if (!res.isDone) {
-      await ctx.scheduler.runAfter(0, internal.listings.backfillSearchText, {
-        cursor: res.continueCursor,
-        batchSize: numItems,
-        force,
-      });
-    }
-    return { updated, done: res.isDone };
+    const listings = await ctx.db.query("listings").collect();
+    listings.sort((a, b) => b.createdAt - a.createdAt);
+    return Promise.all(listings.map((listing) => listingPhotos(ctx, listing)));
   },
 });

@@ -1,206 +1,160 @@
 import { v } from "convex/values";
-import { query, type QueryCtx } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
-import { getCurrentUser } from "./lib/auth";
-import { utcDay } from "./listings";
-
-/**
- * Market insights are computed over at most MARKET_SAMPLE active listings
- * (newest first). Above that size, numbers are an approximation of the most
- * recent inventory; getPlatformStats reports `approximate: true` when capped.
- */
-// 500 keeps reads under the 8 MiB per-query budget even with long descriptions + searchText.
-const MARKET_SAMPLE = 500;
-const DAY = 24 * 60 * 60 * 1000;
-
-async function activeSample(ctx: QueryCtx) {
-  return await ctx.db
-    .query("listings")
-    .withIndex("by_status_created", (q) => q.eq("status", "active"))
-    .order("desc")
-    .take(MARKET_SAMPLE);
-}
+import { query } from "./_generated/server";
+import { requireUser } from "./lib/auth";
+import { currentSupply } from "./lib/market";
+import type { QueryCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 
 export const getPricesByCity = query({
   args: {},
+  returns: v.array(
+    v.object({
+      city: v.string(),
+      state: v.string(),
+      avgPrice: v.number(),
+      count: v.number(),
+    }),
+  ),
   handler: async (ctx) => {
-    const rows = await activeSample(ctx);
-    const map = new Map<string, { city: string; state: string; total: number; count: number }>();
-    for (const l of rows) {
-      const key = `${l.city.toLowerCase()}|${l.state.toLowerCase()}`;
-      const e = map.get(key) ?? { city: l.city, state: l.state, total: 0, count: 0 };
-      e.total += l.price;
-      e.count += 1;
-      map.set(key, e);
-    }
-    return [...map.values()]
-      .map((e) => ({ city: e.city, state: e.state, avgPrice: Math.round(e.total / e.count), count: e.count }))
-      .sort((a, b) => b.avgPrice - a.avgPrice);
+    const { run } = await currentSupply(ctx);
+    if (!run) return [];
+    const rows = await ctx.db
+      .query("marketSupply")
+      .withIndex("by_price", (q) => q.eq("runId", run._id))
+      .order("desc")
+      .take(21);
+    return rows
+      .filter((x) => x.scope !== "all")
+      .slice(0, 20)
+      .map((x) => ({
+        city: x.city!,
+        state: x.state!,
+        avgPrice: x.avgCents / 100,
+        count: x.count,
+      }));
   },
 });
-
 export const getPlatformStats = query({
   args: {},
+  returns: v.object({
+    totalListings: v.number(),
+    totalLandlords: v.number(),
+    avgPrice: v.number(),
+    cities: v.number(),
+  }),
   handler: async (ctx) => {
-    const rows = await activeSample(ctx);
-    const n = rows.length;
+    const { row } = await currentSupply(ctx);
     return {
-      totalListings: n,
-      totalLandlords: new Set(rows.map((l) => l.landlordId)).size,
-      avgPrice: n ? Math.round(rows.reduce((s, l) => s + l.price, 0) / n) : 0,
-      cities: new Set(rows.map((l) => `${l.city.toLowerCase()}|${l.state.toLowerCase()}`)).size,
-      approximate: n >= MARKET_SAMPLE,
+      totalListings: row?.count ?? 0,
+      totalLandlords: row?.owners ?? 0,
+      avgPrice: (row?.avgCents ?? 0) / 100,
+      cities: row?.cities ?? 0,
     };
   },
 });
-
 export const getPropertyTypeDistribution = query({
   args: {},
+  returns: v.array(v.object({ type: v.string(), count: v.number() })),
   handler: async (ctx) => {
-    const rows = await activeSample(ctx);
-    const m = new Map<string, number>();
-    for (const l of rows) m.set(l.propertyType || "Other", (m.get(l.propertyType || "Other") ?? 0) + 1);
-    return [...m.entries()].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count);
+    const { row } = await currentSupply(ctx);
+    return (row?.buckets ?? [])
+      .filter((x) => x.dimension === "type")
+      .map((x) => ({ type: x.key, count: x.count }))
+      .sort((a, b) => b.count - a.count);
   },
 });
-
 export const getTopAmenities = query({
   args: {},
+  returns: v.array(v.object({ amenity: v.string(), count: v.number() })),
   handler: async (ctx) => {
-    const rows = await activeSample(ctx);
-    const m = new Map<string, number>();
-    for (const l of rows) for (const a of l.amenities) m.set(a, (m.get(a) ?? 0) + 1);
-    return [...m.entries()]
-      .map(([amenity, count]) => ({ amenity, count }))
+    const { row } = await currentSupply(ctx);
+    return (row?.buckets ?? [])
+      .filter((x) => x.dimension === "amenity")
+      .map((x) => ({ amenity: x.key, count: x.count }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 10);
   },
 });
-
-// ---------------------------------------------------------------------------
-// Host analytics: caller's own listings only. Every number comes from stored
-// rows (listingViews, conversations, savedListings, bookings); nothing is
-// synthesized.
-// ---------------------------------------------------------------------------
-
-// Read budget per call: 40 listings x (<=91 view rows + <=100 saves + <=100 bookings)
-// + <=1000 conversations, comfortably under Convex per-query read limits.
-const HOST_LISTING_CAP = 40;
-const PER_LISTING_CAP = 100;
-const COUNT_CAP = 1000;
-
-type BookingStatus = Doc<"bookings">["status"];
-
-async function hostData(ctx: QueryCtx, days: number) {
-  const user = await getCurrentUser(ctx);
-  if (!user) return null;
-  const span = Math.min(90, Math.max(1, Math.floor(days)));
-  const now = Date.now();
-  const since = now - (span - 1) * DAY;
-  const sinceDay = utcDay(since);
-
+async function ownerPerformance(ctx: QueryCtx, landlordId: Id<"users">) {
+  const user = await requireUser(ctx);
+  if (user._id !== landlordId && user.role !== "admin")
+    throw new Error("Not authorized to read these listing statistics.");
   const listings = await ctx.db
     .query("listings")
-    .withIndex("by_landlord", (q) => q.eq("landlordId", user._id))
-    .order("desc")
-    .take(HOST_LISTING_CAP);
-
-  const conversations = await ctx.db
-    .query("conversations")
-    .withIndex("by_landlord", (q) => q.eq("landlordId", user._id))
-    .order("desc")
-    .take(COUNT_CAP);
-  const inquiriesByListing = new Map<string, { total: number; inRange: number }>();
-  for (const c of conversations) {
-    const e = inquiriesByListing.get(c.listingId) ?? { total: 0, inRange: 0 };
-    e.total++;
-    if (c._creationTime >= since) e.inRange++;
-    inquiriesByListing.set(c.listingId, e);
+    .withIndex("by_landlord", (q) => q.eq("landlordId", landlordId))
+    .take(51);
+  if (listings.length > 50)
+    throw new Error(
+      "Use the paginated listing-performance report for this account.",
+    );
+  const out = [];
+  for (const listing of listings) {
+    const conversations = await ctx.db
+      .query("conversations")
+      .withIndex("by_listing", (q) => q.eq("listingId", listing._id))
+      .take(1001);
+    const saved = await ctx.db
+      .query("savedListings")
+      .withIndex("by_listing", (q) => q.eq("listingId", listing._id))
+      .take(1001);
+    if (conversations.length > 1000 || saved.length > 1000)
+      throw new Error(
+        "Use the dated listing-performance report for this property.",
+      );
+    out.push({
+      _id: listing._id,
+      title: listing.title,
+      status: listing.status,
+      price: listing.price,
+      views: listing.views,
+      messages: conversations.filter((c) => c.landlordId === landlordId).length,
+      saved: saved.length,
+      createdAt: listing.createdAt,
+    });
   }
-
-  const viewsByDay = new Map<string, number>();
-  let capped = conversations.length >= COUNT_CAP;
-  const perListing = await Promise.all(
-    listings.map(async (l) => {
-      const views = await ctx.db
-        .query("listingViews")
-        .withIndex("by_listing_day", (q) => q.eq("listingId", l._id).gte("day", sinceDay))
-        .take(span + 1);
-      let rangeViews = 0;
-      for (const r of views) {
-        rangeViews += r.count;
-        viewsByDay.set(r.day, (viewsByDay.get(r.day) ?? 0) + r.count);
-      }
-      const saves = (
-        await ctx.db
-          .query("savedListings")
-          .withIndex("by_listing", (q) => q.eq("listingId", l._id))
-          .take(PER_LISTING_CAP)
-      ).length;
-      const bookings = await ctx.db
-        .query("bookings")
-        .withIndex("by_listing", (q) => q.eq("listingId", l._id))
-        .take(PER_LISTING_CAP);
-      if (saves >= PER_LISTING_CAP || bookings.length >= PER_LISTING_CAP) capped = true;
-      const byStatus: Partial<Record<BookingStatus, number>> = {};
-      for (const b of bookings) byStatus[b.status] = (byStatus[b.status] ?? 0) + 1;
-      const inq = inquiriesByListing.get(l._id) ?? { total: 0, inRange: 0 };
-      return {
-        _id: l._id,
-        title: l.title,
-        status: l.status,
-        price: l.price,
-        createdAt: l.createdAt,
-        views: rangeViews,
-        inquiries: inq.total,
-        inquiriesInRange: inq.inRange,
-        saves,
-        bookings: byStatus,
-      };
-    })
-  );
-
-  const series: { day: string; views: number }[] = [];
-  for (let i = 0; i < span; i++) {
-    const day = utcDay(since + i * DAY);
-    series.push({ day, views: viewsByDay.get(day) ?? 0 });
-  }
-  return { listings, perListing, series, span, capped };
+  return out.sort((a, b) => b.views - a.views);
 }
-
-/** Totals for the caller's listings over the last `days` (1..90, default 30). */
-export const getListingStats = query({
-  args: { days: v.optional(v.number()) },
-  handler: async (ctx, { days }) => {
-    const d = await hostData(ctx, days ?? 30);
-    if (!d) return null;
-    const bookings: Partial<Record<BookingStatus, number>> = {};
-    for (const p of d.perListing)
-      for (const [s, n] of Object.entries(p.bookings)) bookings[s as BookingStatus] = (bookings[s as BookingStatus] ?? 0) + (n ?? 0);
-    const n = d.listings.length;
-    return {
-      days: d.span,
-      totalListings: n,
-      activeListings: d.listings.filter((l) => l.status === "active").length,
-      pendingListings: d.listings.filter((l) => l.status === "pending").length,
-      views: d.perListing.reduce((s, p) => s + p.views, 0),
-      inquiries: d.perListing.reduce((s, p) => s + p.inquiries, 0),
-      inquiriesInRange: d.perListing.reduce((s, p) => s + p.inquiriesInRange, 0),
-      saves: d.perListing.reduce((s, p) => s + p.saves, 0),
-      avgPrice: n ? Math.round(d.listings.reduce((s, l) => s + l.price, 0) / n) : 0,
-      bookings,
-      viewsByDay: d.series,
-      approximate: n >= HOST_LISTING_CAP || d.capped,
-    };
-  },
+const performance = v.object({
+  _id: v.id("listings"),
+  title: v.string(),
+  status: v.union(
+    v.literal("active"),
+    v.literal("inactive"),
+    v.literal("pending"),
+    v.literal("rejected"),
+  ),
+  price: v.number(),
+  views: v.number(),
+  messages: v.number(),
+  saved: v.number(),
+  createdAt: v.number(),
 });
-
-/** Per-listing breakdown for the caller's listings, most viewed first. */
 export const getListingPerformance = query({
-  args: { days: v.optional(v.number()) },
-  handler: async (ctx, { days }) => {
-    const d = await hostData(ctx, days ?? 30);
-    if (!d) return [];
-    return d.perListing.sort((a, b) => b.views - a.views);
+  args: { landlordId: v.id("users") },
+  returns: v.array(performance),
+  handler: async (ctx, args) => ownerPerformance(ctx, args.landlordId),
+});
+export const getListingStats = query({
+  args: { landlordId: v.id("users") },
+  returns: v.object({
+    totalListings: v.number(),
+    activeListings: v.number(),
+    totalViews: v.number(),
+    totalMessages: v.number(),
+    avgPrice: v.number(),
+    savedCount: v.number(),
+  }),
+  handler: async (ctx, args) => {
+    const rows = await ownerPerformance(ctx, args.landlordId);
+    return {
+      totalListings: rows.length,
+      activeListings: rows.filter((x) => x.status === "active").length,
+      totalViews: rows.reduce((n, x) => n + x.views, 0),
+      totalMessages: rows.reduce((n, x) => n + x.messages, 0),
+      avgPrice: rows.length
+        ? rows.reduce((n, x) => n + x.price, 0) / rows.length
+        : 0,
+      savedCount: rows.reduce((n, x) => n + x.saved, 0),
+    };
   },
 });

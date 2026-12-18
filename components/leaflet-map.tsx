@@ -1,17 +1,25 @@
 "use client";
 
+import type { Bounds, Point } from "@/lib/geo";
 import dynamic from "next/dynamic";
-import { Skeleton } from "@/components/ui/skeleton";
-import type { LeafletMapProps } from "./leaflet-map-inner";
+import type { MapListing } from "@/components/map-view";
 
-/** Leaflet only loads in the browser, and only when a map is actually rendered. */
 const LeafletMapInner = dynamic(() => import("./leaflet-map-inner"), {
   ssr: false,
-  loading: () => <Skeleton className="h-full w-full rounded-none" aria-label="Loading map" />,
+  loading: () => (
+    <div className="w-full h-full bg-blue-50 animate-pulse rounded-xl" />
+  ),
 });
 
-export type { LeafletMapProps };
-
-export default function LeafletMap(props: LeafletMapProps) {
+export default function LeafletMap(props: {
+  listings: MapListing[];
+  observeSearch?: boolean;
+  onViewport?: (bounds: Bounds | null) => void;
+  fitKey?: string;
+  bounds?: Bounds;
+  reference?: Point;
+  selectedId?: string | null;
+  onSelectListing?: (id: string | null) => void;
+}) {
   return <LeafletMapInner {...props} />;
 }

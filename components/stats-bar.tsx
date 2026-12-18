@@ -1,38 +1,71 @@
-import { BadgeCheck, CalendarRange, MessageSquare, Sparkles, type LucideIcon } from "lucide-react";
+import { CalendarDays, Building2, MessageCircle, Bookmark } from "lucide-react";
 
-export interface Capability {
-  icon: LucideIcon;
-  title: string;
-  body: string;
-}
-
-/**
- * What the product does, stated plainly. This replaces the old numeric
- * "stats" strip: no counts, rankings or awards are shown anywhere.
- */
-export const CAPABILITIES: Capability[] = [
-  { icon: Sparkles, title: "Search in plain words", body: "Place, style, season and budget from one sentence" },
-  { icon: MessageSquare, title: "Talk to hosts directly", body: "Message before you request to book" },
-  { icon: CalendarRange, title: "Built for monthly stays", body: "Monthly prices and minimum stays up front" },
-  { icon: BadgeCheck, title: "Reviews from real stays", body: "Only completed bookings can leave a review" },
+const STATS = [
+  {
+    icon: CalendarDays,
+    title: "Monthly Stays",
+    description: "Search stays of 30 days or longer",
+  },
+  {
+    icon: Building2,
+    title: "Property Details",
+    description: "Compare prices, amenities and availability",
+  },
+  {
+    icon: MessageCircle,
+    title: "Direct Messaging",
+    description: "Discuss your stay with the owner",
+  },
+  {
+    icon: Bookmark,
+    title: "Saved Searches",
+    description: "Keep the criteria that matter to you",
+  },
 ];
 
-export default function StatsBar({ items = CAPABILITIES }: { items?: Capability[] }) {
+export default function StatsBar() {
   return (
-    <section aria-label="What you can do here" className="border-b border-border bg-background">
-      <ul className="mx-auto grid max-w-7xl grid-cols-1 gap-x-6 gap-y-5 px-4 py-8 min-[480px]:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
-        {items.map((c) => (
-          <li key={c.title} className="flex items-start gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
-              <c.icon className="h-4 w-4" aria-hidden />
-            </span>
-            <span>
-              <span className="block text-sm font-semibold text-foreground">{c.title}</span>
-              <span className="block text-sm text-muted-foreground">{c.body}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
+    <section className="bg-primary relative overflow-hidden">
+      {/* Subtle background texture */}
+      <div
+        className="absolute inset-0 opacity-[0.03]"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 25% 50%, white 1px, transparent 1px), radial-gradient(circle at 75% 50%, white 1px, transparent 1px)",
+          backgroundSize: "40px 40px",
+        }}
+      />
+
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
+          {STATS.map((stat) => {
+            const Icon = stat.icon;
+            return (
+              <div
+                key={stat.title}
+                className="flex flex-col items-center text-center gap-3 group"
+              >
+                {/* Icon container */}
+                <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center group-hover:bg-white/15 transition-colors flex-shrink-0">
+                  <Icon className="w-6 h-6 text-blue-200" />
+                </div>
+
+                {/* Text */}
+                <div>
+                  <p className="text-white font-semibold text-[17px] leading-tight mb-1">
+                    {stat.title}
+                  </p>
+                  <p className="text-blue-200/60 text-[14px] leading-snug">
+                    {stat.description}
+                  </p>
+                </div>
+
+                {/* Divider (hidden on last item on lg) */}
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </section>
   );
 }

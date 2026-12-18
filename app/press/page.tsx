@@ -1,64 +1,63 @@
-import { SiteShell } from "@/components/site-shell";
-import { Reveal } from "@/components/motion";
-import { PageHero, Section } from "@/components/marketing/page-hero";
-import { InboundForm } from "@/components/marketing/inbound-form";
-import { PRESS_FIELDS } from "@/components/marketing/form-configs";
-import { pageMetadata } from "@/components/marketing/seo";
-import { SITE } from "@/lib/site";
-
-export const metadata = pageMetadata({
-  path: "/press",
-  title: "Press",
-  description: `Press information and media contact for ${SITE.name}, a marketplace for furnished monthly rentals.`,
-});
-
-const FACTS: { term: string; detail: string }[] = [
-  { term: "Company", detail: SITE.legalEntity },
-  { term: "What we do", detail: "An online marketplace connecting hosts of furnished homes with guests for stays of 30 days or more." },
-  { term: "Who it serves", detail: "Travel nurses and other traveling professionals, people relocating, corporate travelers, remote workers, and the hosts who house them." },
-  { term: "How search works", detail: "Guests describe the stay they want in plain language; the search reads location, home type, budget, size, pets and style from the description and matches listings." },
-  { term: "Status", detail: "Early access. We are opening city by city through a waitlist." },
-];
-
+import { PublicFrame } from "@/components/public-page";
+import type { Metadata } from "next";
+import Link from "next/link";
+export const metadata: Metadata = {
+  title: "Press | globe",
+  description: "Product information and media inquiries for globe.",
+};
 export default function PressPage() {
   return (
-    <SiteShell>
-      <PageHero
-        eyebrow="Press"
-        title="Press and media"
-        description="Working on a story about housing for traveling professionals, relocation or mid-term rentals? We are happy to help with background, data from our platform where we have it, and interviews."
-      />
-      <Section>
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-          <Reveal>
-            <h2 className="text-2xl font-semibold tracking-tight text-foreground">Fact sheet</h2>
-            <dl className="mt-6 divide-y divide-border rounded-xl border border-border bg-card shadow-sm">
-              {FACTS.map((f) => (
-                <div key={f.term} className="grid gap-1 px-5 py-4 sm:grid-cols-[140px_1fr] sm:gap-4">
-                  <dt className="text-sm font-medium text-muted-foreground">{f.term}</dt>
-                  <dd className="text-sm text-foreground">{f.detail}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-6 text-sm text-muted-foreground">
-              Logos and product screenshots are available on request. Please do not alter the {SITE.name} name or logo, or imply an endorsement
-              without our written permission.
+    <PublicFrame>
+      <main className="min-h-screen bg-white">
+        <section className="bg-white text-primary py-16 px-4">
+          <div className="max-w-4xl mx-auto">
+            <Link href="/" className="text-primary underline">
+              Back to Home
+            </Link>
+            <h1 className="text-4xl font-semibold mt-6">Press resources</h1>
+            <p className="mt-3 text-muted-foreground text-lg">
+              Product information and media inquiries.
             </p>
-          </Reveal>
-          <Reveal index={1}>
-            <h2 className="text-2xl font-semibold tracking-tight text-foreground">Media inquiries</h2>
-            <p className="mt-2 text-muted-foreground">Tell us about your story and deadline and we will get back to you.</p>
-            <InboundForm
-              kind="press"
-              fields={PRESS_FIELDS}
-              submitLabel="Send inquiry"
-              successTitle="Inquiry received"
-              successBody="Thanks. We'll reply by email, and we'll keep your deadline in mind."
-              className="mt-6"
-            />
-          </Reveal>
-        </div>
-      </Section>
-    </SiteShell>
+          </div>
+        </section>
+        <section className="max-w-4xl mx-auto px-4 py-16 space-y-8">
+          <div className="border rounded-xl p-6">
+            <h2 className="text-2xl font-bold text-primary mb-3">
+              Published coverage
+            </h2>
+            <p className="text-slate-600">
+              No press coverage has been published here yet.
+            </p>
+          </div>
+          <div className="bg-gray-50 border rounded-xl p-6">
+            <h2 className="text-xl font-bold mb-3">About the product</h2>
+            <p className="text-slate-600">
+              globe supports monthly furnished-rental search, direct
+              owner conversations, saved searches and stay requests. Owners
+              manage listing details, availability and inquiries in their
+              dashboard.
+            </p>
+            <Link
+              href="/search"
+              className="inline-block underline mt-4 text-primary"
+            >
+              Explore current listings
+            </Link>
+          </div>
+          <div className="border rounded-xl p-6">
+            <h2 className="text-xl font-bold mb-3">
+              Media and brand inquiries
+            </h2>
+            <p className="text-slate-600 mb-4">
+              Use the contact form for product information or permission to use
+              brand materials.
+            </p>
+            <Link href="/contact" className="underline text-primary">
+              Contact us
+            </Link>
+          </div>
+        </section>
+      </main>
+    </PublicFrame>
   );
 }

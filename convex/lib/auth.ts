@@ -1,78 +1,43 @@
 import type { QueryCtx, MutationCtx } from "../_generated/server";
-import type { Doc, Id } from "../_generated/dataModel";
-
 type Ctx = QueryCtx | MutationCtx;
-
-/** The signed-in user's Convex row, or null when signed out / not yet synced. */
-export async function getCurrentUser(ctx: Ctx): Promise<Doc<"users"> | null> {
-  const identity = await ctx.auth.getUserIdentity();
-  if (!identity) return null;
-  return await ctx.db
+export async function subjectDeleted(ctx: Ctx, clerkId: string) {
+  const snapshots = await ctx.db
+    .query("clerkContactSnapshots")
+    .withIndex("by_clerk_mode", (q) => q.eq("clerkId", clerkId))
+    .take(2);
+  return snapshots.some((snapshot) => snapshot.deleted);
+}
+async function nativeUser(ctx: Ctx, clerkId: string) {
+  return ctx.db
     .query("users")
-    .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
+    .withIndex("by_clerk_id", (q) => q.eq("clerkId", clerkId))
     .unique();
 }
-
-export async function requireUser(ctx: Ctx): Promise<Doc<"users">> {
-  const user = await getCurrentUser(ctx);
-  if (!user) throw new Error("Not authenticated");
-  if (user.suspended) throw new Error("Account suspended");
+export async function findActiveUser(ctx: Ctx, clerkId: string) {
+  const user = await nativeUser(ctx, clerkId);
+  if (
+    !user ||
+    user.clerkDeletedAt !== undefined ||
+    (await subjectDeleted(ctx, clerkId))
+  )
+    return null;
   return user;
 }
-
-export async function requireAdmin(ctx: Ctx): Promise<Doc<"users">> {
-  const user = await requireUser(ctx);
-  if (user.role !== "admin") throw new Error("Admin access required");
+export async function assertSubjectActive(ctx: Ctx, clerkId: string) {
+  const user = await nativeUser(ctx, clerkId);
+  if (
+    user?.clerkDeletedAt !== undefined ||
+    (await subjectDeleted(ctx, clerkId))
+  )
+    throw new Error("This sign-in account is no longer available.");
+}
+export async function requireUser(ctx: Ctx) {
+  const identity = await ctx.auth.getUserIdentity();
+  if (!identity) throw new Error("Please sign in to continue.");
+  const user = await findActiveUser(ctx, identity.subject);
+  if (!user) {
+    await assertSubjectActive(ctx, identity.subject);
+    throw new Error("Complete your profile first.");
+  }
   return user;
-}
-
-export function isAdmin(user: Doc<"users"> | null | undefined): boolean {
-  return user?.role === "admin";
-}
-
-/** Listing owner or admin. Returns both caller and listing. */
-export async function requireListingOwner(ctx: Ctx, listingId: Id<"listings">) {
-  const user = await requireUser(ctx);
-  const listing = await ctx.db.get(listingId);
-  if (!listing) throw new Error("Listing not found");
-  if (listing.landlordId !== user._id && user.role !== "admin") throw new Error("Not authorized");
-  return { user, listing };
-}
-
-/** Fields safe to show to any visitor. Never includes email, phone or clerkId. */
-export function publicUser(user: Doc<"users"> | null) {
-  if (!user) return null;
-  return {
-    _id: user._id,
-    name: user.displayName || user.firstName || user.name.split(" ")[0] || "Member",
-    avatar: user.profilePhoto ?? user.avatar,
-    city: user.city,
-    state: user.state,
-    occupation: user.occupation,
-    bio: user.bio,
-    role: user.role,
-    createdAt: user.createdAt,
-    phoneVerified: user.phoneVerified ?? false,
-    identityVerified: user.identityVerified ?? false,
-    linkedinVerified: user.linkedinVerified ?? false,
-    responseRate: user.responseRate,
-    responseTimeHours: user.responseTimeHours,
-  };
-}
-
-export async function audit(
-  ctx: MutationCtx,
-  actorId: Id<"users"> | undefined,
-  action: string,
-  target: { table: string; id: string },
-  detail?: string
-) {
-  await ctx.db.insert("auditLog", {
-    actorId,
-    action,
-    targetTable: target.table,
-    targetId: target.id,
-    detail,
-    createdAt: Date.now(),
-  });
 }

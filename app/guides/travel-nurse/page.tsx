@@ -1,148 +1,259 @@
+import { PublicFrame } from "@/components/public-page";
+import { Metadata } from "next";
 import Link from "next/link";
-import { SiteShell } from "@/components/site-shell";
-import { GuideLayout, type GuideSection } from "@/components/marketing/guide-layout";
-import { pageMetadata } from "@/components/marketing/seo";
+import { CheckCircle } from "lucide-react";
 
-const PATH = "/guides/travel-nurse";
-const TITLE = "Travel nurse housing guide";
-const DESCRIPTION =
-  "How to find, evaluate and secure furnished housing for a travel nursing contract: what to look for, what to ask, how to avoid scams and what to pack.";
+export const metadata: Metadata = {
+  title: "Travel Nurse Housing Guide | globe",
+  description:
+    "The complete guide to finding furnished housing as a travel nurse. Learn what to look for, how to search, questions to ask landlords, and what to pack.",
+};
 
-export const metadata = pageMetadata({ path: PATH, title: TITLE, description: DESCRIPTION, type: "article" });
+const PACKING_LIST = [
+  "Scrubs and comfortable work shoes",
+  "Stethoscope and personal medical equipment",
+  "Laptop and chargers",
+  "Personal bedding (if allergies are a concern)",
+  "Favorite kitchen items (spices, coffee maker)",
+  "Workout clothes and equipment",
+  "Personal documents: license, certifications, insurance cards",
+  "Small toolkit (great for any minor move-in issues)",
+  "Power strip and extension cords",
+  "First aid kit with any prescription medications",
+];
 
-const sections: GuideSection[] = [
+const QUESTIONS_TO_ASK = [
   {
-    id: "why-furnished",
-    title: "Why furnished monthly rentals work for contracts",
-    content: (
-      <>
-        <p>
-          Travel contracts commonly run around 13 weeks, sometimes with extensions. That is too long to live comfortably in a hotel and too short
-          for a standard 12-month lease. A furnished monthly rental gives you a full kitchen, a real bed and space to rest between shifts, with
-          terms that match the length of your assignment.
-        </p>
-        <p>
-          Start looking as soon as your contract is signed. Homes near major hospitals can be in demand, and the best options usually go to people
-          who can confirm dates quickly.
-        </p>
-      </>
-    ),
+    q: "Is the lease truly month-to-month, or are there minimum stay requirements?",
+    a: "Many landlords on globe offer 30-day minimums, but it's important to confirm this and that the end date is flexible if your contract extends.",
   },
   {
-    id: "what-to-look-for",
-    title: "What to look for",
-    content: (
-      <ul>
-        <li><strong>Commute at shift times.</strong> Check the drive or transit time at your actual start and end times, including nights and weekends.</li>
-        <li><strong>Sleep conditions.</strong> If you work nights, ask about blackout curtains, street noise and neighbors&rsquo; schedules.</li>
-        <li><strong>Parking.</strong> Confirm whether parking is included, where it is, and whether it is safe to walk to at night.</li>
-        <li><strong>Laundry.</strong> In-unit or on-site laundry makes a big difference after long shifts.</li>
-        <li><strong>A real kitchen.</strong> Cooking for yourself saves money over a contract. Confirm cookware, utensils and appliances are included.</li>
-        <li><strong>Internet.</strong> If you need to complete training modules or video calls, ask for the provider and speed.</li>
-        <li><strong>Flexible end dates.</strong> Ask whether you can extend if your contract does, and what notice is needed to leave early.</li>
-      </ul>
-    ),
+    q: "Is high-speed internet included? What are the speeds?",
+    a: "As a nurse, you may need to complete online training, chart remotely, or do telehealth calls. Confirm the internet provider and ask for a speed test screenshot.",
   },
   {
-    id: "searching",
-    title: "Searching effectively",
-    content: (
-      <>
-        <p>
-          Describe what you need in plain language, for example{" "}
-          <Link href="/search?q=furnished%201%20bedroom%20near%20downtown%20pets%20ok%20under%20%242%2C500" className="font-medium text-primary underline underline-offset-2">
-            &ldquo;furnished 1 bedroom near downtown, pets ok, under $2,500&rdquo;
-          </Link>
-          . The search reads the location, budget, size and must-haves from your description, and you can refine with filters or switch to the map
-          to check distance to your facility.
-        </p>
-        <p>Save a search to get an email when new homes that match are listed.</p>
-      </>
-    ),
+    q: "What is included in the furniture package?",
+    a: "At minimum, verify: bed with mattress, linens, pillows, towels, full kitchen with cookware, and a workspace. Ask about a TV, washer/dryer, and parking.",
   },
   {
-    id: "questions",
-    title: "Questions to ask the host",
-    content: (
-      <ul>
-        <li>Is the total monthly cost the listed price, or are utilities, internet, parking or cleaning extra?</li>
-        <li>What is the security deposit, and when and how is it returned?</li>
-        <li>What is the cancellation policy, and what happens if my contract is cancelled or moved?</li>
-        <li>Can I extend if my contract is extended? How much notice do you need?</li>
-        <li>Will we sign a written rental agreement? Can I see it before I commit?</li>
-        <li>How do check-in and keys work if I arrive late at night?</li>
-        <li>Who do I contact for maintenance, and how quickly are issues handled?</li>
-      </ul>
-    ),
+    q: "What is the policy on early departure?",
+    a: "If your assignment is cut short or changes location, understand if there's a penalty for early departure and how much notice is required.",
   },
   {
-    id: "scams",
-    title: "Avoiding rental scams",
-    content: (
-      <>
-        <p>Scammers target traveling professionals because they often book housing remotely. Be cautious if a host:</p>
-        <ul>
-          <li>asks you to pay by wire transfer, gift card, cryptocurrency or a payment app before you have a signed agreement;</li>
-          <li>says they are out of the country and cannot show the home or verify ownership;</li>
-          <li>pressures you to pay quickly to &ldquo;hold&rdquo; a home, or the price is far below similar listings; or</li>
-          <li>asks you to continue the conversation on another app or send verification codes.</li>
-        </ul>
-        <p>
-          Keep your conversation and agreed terms in the platform&rsquo;s messages so there is a record, and report anything suspicious from the
-          listing or message.
-        </p>
-      </>
-    ),
-  },
-  {
-    id: "money",
-    title: "Budgeting and stipends",
-    content: (
-      <>
-        <p>
-          Compare the full monthly cost of each option: rent, utilities, internet, parking, cleaning fees and any deposit. A slightly higher rent
-          that includes utilities and parking can cost less overall.
-        </p>
-        <p>
-          If your pay package includes a housing stipend, keep copies of your rental agreement and receipts. The tax treatment of stipends depends
-          on your circumstances, including whether you maintain a tax home, so check with a tax professional who works with travel clinicians.
-        </p>
-      </>
-    ),
-  },
-  {
-    id: "packing",
-    title: "What to pack",
-    content: (
-      <ul>
-        <li>Scrubs, work shoes and any personal clinical equipment</li>
-        <li>Copies of your license, certifications, immunization records and contract</li>
-        <li>Pillow and a set of sheets if you have allergies or strong preferences</li>
-        <li>Laptop, chargers and a power strip</li>
-        <li>A small first-aid kit and a supply of any prescription medications</li>
-        <li>Blackout eye mask and earplugs for daytime sleep</li>
-        <li>A few kitchen basics you rely on, like a good knife or coffee setup</li>
-      </ul>
-    ),
+    q: "Are utilities included in the monthly price?",
+    a: "Some listings include all utilities (electricity, gas, water, internet); others quote rent only. Clarify this before signing to avoid unexpected bills.",
   },
 ];
 
 export default function TravelNurseGuidePage() {
   return (
-    <SiteShell>
-      <GuideLayout
-        path={PATH}
-        eyebrow="Travel nurses"
-        title={TITLE}
-        description={DESCRIPTION}
-        sections={sections}
-        cta={{
-          title: "Find a place for your next contract",
-          body: "Describe the stay you need and see matching furnished homes.",
-          primary: { label: "Search homes", href: "/search" },
-          secondary: { label: "Get early access", href: "/waitlist?source=guide-travel-nurse" },
-        }}
-      />
-    </SiteShell>
+    <PublicFrame>
+      <main className="min-h-screen bg-white">
+        {/* Hero */}
+        <section className="bg-white text-primary py-20 px-4">
+          <div className="max-w-4xl mx-auto">
+            <Link
+              href="/"
+              className="inline-flex items-center text-primary hover:text-primary text-sm mb-6 transition-colors"
+            >
+              &larr; Back to Home
+            </Link>
+            <p className="text-primary font-semibold uppercase tracking-widest text-sm mb-3">
+              Renter Guide
+            </p>
+            <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight">
+              The Complete Travel Nurse Housing Guide
+            </h1>
+            <p className="mt-4 text-muted-foreground text-lg max-w-2xl">
+              Everything you need to find, evaluate, and move into a furnished
+              rental for your next travel nursing contract — quickly and
+              confidently.
+            </p>
+          </div>
+        </section>
+
+        {/* Content */}
+        <section className="max-w-4xl mx-auto px-4 py-16 space-y-16">
+          {/* Section 1 */}
+          <div>
+            <h2 className="text-2xl font-bold text-primary mb-4">
+              Why Furnished Rentals Are Ideal for Travel Nurses
+            </h2>
+            <p className="text-slate-600 leading-relaxed mb-4">
+              Travel nurses face a housing challenge unlike almost any other
+              worker: they need a comfortable, fully equipped home — but only
+              for 13 weeks at a time. Hotel rooms are expensive and feel
+              impersonal after the first week. Signing a year-long lease is out
+              of the question when your next assignment could be across the
+              country.
+            </p>
+            <p className="text-slate-600 leading-relaxed mb-4">
+              Furnished monthly rentals hit the sweet spot. You get a real home
+              — your own kitchen, bedroom, and often a washer/dryer — at a
+              fraction of extended-stay hotel prices, with the flexibility to
+              leave when your contract ends. Many landlords on globe
+              specialize in travel nurse housing and understand your schedule.
+            </p>
+            <p className="text-slate-600 leading-relaxed">
+              The key advantage: <strong>no booking fees</strong>. Unlike
+              short-term rental platforms that add 15–20% service fees on top of
+              the advertised rent, globe connects you directly with
+              landlords. The price you see is the price you pay.
+            </p>
+          </div>
+
+          {/* Section 2 */}
+          <div>
+            <h2 className="text-2xl font-bold text-primary mb-6">
+              What to Look For in Travel Nurse Housing
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {[
+                {
+                  title: "Proximity to Hospital",
+                  desc: "Aim for within 15–20 minutes of your facility. Factor in shift hours — a 30-minute commute at 3am feels very different from rush hour.",
+                },
+                {
+                  title: "True Furnished Kitchen",
+                  desc: "Cooking your own meals saves hundreds per month. Verify the listing includes pots/pans, plates, utensils, and a coffee maker.",
+                },
+                {
+                  title: "In-Unit or On-Site Laundry",
+                  desc: "After 12-hour shifts, hauling laundry to a laundromat isn't realistic. In-unit washer/dryer is the gold standard.",
+                },
+                {
+                  title: "Fast, Reliable Internet",
+                  desc: "Required for online charting, telehealth, and your personal life. Ask for the provider and speeds before committing.",
+                },
+                {
+                  title: "Flexible Lease Terms",
+                  desc: "Look for month-to-month leases or exact 13-week options. Confirm the policy if your contract extends or ends early.",
+                },
+                {
+                  title: "Safety and Security",
+                  desc: "Check the neighborhood, building security features, and whether there's a secure parking option — especially for night shift workers.",
+                },
+              ].map((item) => (
+                <div
+                  key={item.title}
+                  className="bg-gray-50 border border-gray-200 rounded-xl p-5"
+                >
+                  <h3 className="font-bold text-slate-900 mb-1">
+                    {item.title}
+                  </h3>
+                  <p className="text-slate-500 text-sm leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Section 3 */}
+          <div>
+            <h2 className="text-2xl font-bold text-primary mb-4">
+              How to Search Effectively
+            </h2>
+            <p className="text-slate-600 leading-relaxed mb-6">
+              The best approach is to start your housing search as soon as you
+              accept your assignment — ideally 3–4 weeks out. Here's a proven
+              workflow:
+            </p>
+            <ol className="space-y-4">
+              {[
+                "Search by your hospital's address or neighborhood to find listings in the right radius.",
+                "Use filters to narrow by furnished, monthly lease, pet-friendly (if needed), and budget.",
+                "Save your search so you get alerts when new listings that match your criteria are posted.",
+                "Contact multiple landlords in parallel — don't put all your eggs in one basket until you have a signed lease.",
+                "Video-call or virtual tour the apartment before committing if you can't visit in person.",
+                "Review the lease carefully: confirm the start date, end date, utilities policy, and early departure terms.",
+              ].map((step, i) => (
+                <li key={i} className="flex items-start gap-4">
+                  <div className="shrink-0 h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white font-bold text-sm">
+                    {i + 1}
+                  </div>
+                  <p className="text-slate-600 leading-relaxed pt-1">{step}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          {/* Section 4 — Questions to Ask */}
+          <div>
+            <h2 className="text-2xl font-bold text-primary mb-6">
+              Questions to Ask Your Potential Landlord
+            </h2>
+            <div className="space-y-4">
+              {QUESTIONS_TO_ASK.map((item) => (
+                <div
+                  key={item.q}
+                  className="border border-gray-200 rounded-xl overflow-hidden"
+                >
+                  <div className="bg-primary/5 px-5 py-3 border-b border-gray-200">
+                    <p className="font-semibold text-slate-900 text-sm">
+                      {item.q}
+                    </p>
+                  </div>
+                  <div className="px-5 py-3">
+                    <p className="text-slate-600 text-sm leading-relaxed">
+                      {item.a}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Section 5 — Packing list */}
+          <div>
+            <h2 className="text-2xl font-bold text-primary mb-4">
+              Travel Nurse Packing List
+            </h2>
+            <p className="text-slate-600 leading-relaxed mb-6">
+              Furnished rentals provide the essentials, but you'll still want to
+              bring a few personal items. Here's what experienced travel nurses
+              recommend:
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {PACKING_LIST.map((item) => (
+                <div key={item} className="flex items-start gap-3">
+                  <CheckCircle className="h-5 w-5 text-green-600 shrink-0 mt-0.5" />
+                  <p className="text-slate-600 text-sm leading-relaxed">
+                    {item}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* CTA */}
+        <section className="bg-white py-16 px-4">
+          <div className="max-w-4xl mx-auto text-center">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-primary">
+              Find Housing Near Your Next Assignment
+            </h2>
+            <p className="mt-3 text-muted-foreground">
+              Search furnished rentals near any hospital — no booking fees,
+              direct landlord contact.
+            </p>
+            <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
+              <Link
+                href="/search"
+                className="inline-block bg-secondary hover:bg-muted text-primary font-bold px-8 py-3 rounded-lg transition-colors"
+              >
+                Search Near Hospitals
+              </Link>
+              <Link
+                href="/sign-up"
+                className="inline-block border border-input text-primary hover:bg-muted font-semibold px-8 py-3 rounded-lg transition-colors"
+              >
+                Create Free Account
+              </Link>
+            </div>
+          </div>
+        </section>
+      </main>
+    </PublicFrame>
   );
 }

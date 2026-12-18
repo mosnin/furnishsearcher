@@ -1,80 +1,152 @@
-import Link from "next/link";
-import { Menu } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { activeKey, type NavItem } from "./nav";
-import type { BadgeCounts } from "./sidebar";
+"use client";
 
-/**
- * Bottom tab bar for phones. Four primary destinations plus "More", which opens
- * the full navigation sheet. Items are keyed by `key`, never by href.
- */
-export function MobileNav({
-  items,
-  pathname,
-  badges = {},
-  onMore,
-  moreActive = false,
-}: {
-  items: NavItem[];
-  pathname: string;
-  badges?: BadgeCounts;
-  onMore: () => void;
-  moreActive?: boolean;
-}) {
-  const active = activeKey(items, pathname);
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard,
+  Search,
+  MessageCircle,
+  Heart,
+  User,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { useAuth } from "@clerk/nextjs";
+import { Id } from "@/convex/_generated/dataModel";
+
+type Role = "tenant" | "landlord" | "admin";
+
+type NavItem = {
+  label: string;
+  href: string;
+  icon: React.ElementType;
+  showBadge?: boolean;
+};
+
+function getNavItems(role: Role): NavItem[] {
+  return [
+    {
+      label: "Dashboard",
+      href:
+        role === "landlord"
+          ? "/dashboard/landlord"
+          : role === "admin"
+            ? "/dashboard/admin"
+            : "/dashboard/tenant",
+      icon: LayoutDashboard,
+    },
+    {
+      label: "Search",
+      href: "/search",
+      icon: Search,
+    },
+    {
+      label: "Messages",
+      href: "/dashboard/messages",
+      icon: MessageCircle,
+      showBadge: true,
+    },
+    {
+      label: "Saved",
+      href: "/dashboard/tenant/saved",
+      icon: Heart,
+    },
+    {
+      label: "Profile",
+      href: "/dashboard/profile",
+      icon: User,
+    },
+  ];
+}
+
+type ConversationSummary = {
+  tenantId: Id<"users">;
+  landlordId: Id<"users">;
+  tenantRead: boolean;
+  landlordRead: boolean;
+  blockedByMe?: boolean;
+  archived?: boolean;
+};
+
+function UnreadBadge() {
+  const { userId: clerkId } = useAuth();
+  const convexUser = useQuery(
+    api.users.getByClerkId,
+    clerkId ? { clerkId } : "skip",
+  ) as { _id: Id<"users"> } | null | undefined;
+
+  const inboxSummary = useQuery(
+    api.inbox.summary,
+    convexUser?._id ? {} : "skip",
+  );
+  const unreadCount = inboxSummary?.ready ? inboxSummary.unread : 0;
+  if (inboxSummary && !inboxSummary.ready)
+    return (
+      <span
+        aria-label="Inbox updating"
+        className="absolute -top-1 -right-1 text-xs"
+      >
+        …
+      </span>
+    );
+
+  if (unreadCount === 0) return null;
+
   return (
-    <nav
-      aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
-    >
-      <ul className="mx-auto grid max-w-md grid-cols-5">
-        {items.map((item) => {
-          const Icon = item.icon;
-          const isActive = item.key === active;
-          const count = item.badge ? badges[item.badge] ?? 0 : 0;
-          return (
-            <li key={item.key}>
-              <Link
-                href={item.href}
-                aria-current={isActive ? "page" : undefined}
-                className={cn(
-                  "press flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors duration-fast",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                  isActive ? "text-primary" : "text-muted-foreground"
-                )}
-              >
-                <span className="relative">
-                  <Icon className="h-5 w-5" aria-hidden />
-                  {count > 0 && (
-                    <span className="absolute -right-2.5 -top-1.5 min-w-[1.1rem] rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-[1.1rem] text-primary-foreground ring-2 ring-background">
-                      {count > 99 ? "99+" : count}
-                      <span className="sr-only"> {item.badge === "reservations" ? "pending" : "unread"}</span>
-                    </span>
-                  )}
-                </span>
-                {item.label}
-              </Link>
-            </li>
-          );
-        })}
-        <li>
-          <button
-            type="button"
-            onClick={onMore}
-            aria-haspopup="dialog"
-            className={cn(
-              "press flex min-h-[56px] w-full flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors duration-fast",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              moreActive ? "text-primary" : "text-muted-foreground"
-            )}
-          >
-            <Menu className="h-5 w-5" aria-hidden />
-            More
-          </button>
-        </li>
-      </ul>
-    </nav>
+    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 flex items-center justify-center bg-red-500 text-white text-[10px] font-bold rounded-full px-1 leading-none">
+      {unreadCount > 99 ? "99+" : unreadCount}
+    </span>
   );
 }
 
-export default MobileNav;
+export default function MobileNav({ role }: { role: Role }) {
+  const pathname = usePathname();
+  const navItems = getNavItems(role);
+
+  return (
+    <nav
+      aria-label="Mobile navigation"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-200"
+      style={{ boxShadow: "0 -2px 12px rgba(0,0,0,0.08)" }}
+    >
+      <div className="flex items-stretch h-16">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive =
+            item.label === "Dashboard"
+              ? item.href === pathname
+              : item.href === pathname || pathname.startsWith(`${item.href}/`);
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={isActive ? "page" : undefined}
+              className={cn(
+                "relative flex flex-1 flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors",
+                isActive
+                  ? "text-primary"
+                  : "text-slate-400 hover:text-slate-600",
+              )}
+            >
+              <div className="relative">
+                <Icon
+                  className={cn(
+                    "w-5 h-5 transition-colors",
+                    isActive ? "text-primary" : "text-slate-400",
+                  )}
+                />
+                {item.showBadge && <UnreadBadge />}
+              </div>
+              <span>{item.label}</span>
+              {isActive && (
+                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full bg-primary" />
+              )}
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
