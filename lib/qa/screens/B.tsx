@@ -8,6 +8,8 @@ import AvailabilityPage from "@/app/dashboard/landlord/listings/[id]/availabilit
 import LandlordRequestsPage from "@/app/dashboard/landlord/requests/page";
 import StaysPage from "@/app/account/stays/page";
 import StayRequestPage from "@/app/listings/[id]/request/page";
+import ListingDetailPage from "@/app/listings/[id]/page";
+import listingDetail from "@/tests/fixtures/qa/F2/listing-detail.json";
 import tenant from "@/tests/fixtures/qa/QA/account-tenant.json";
 import landlord from "@/tests/fixtures/qa/QA/account-landlord.json";
 import traveler2 from "@/tests/fixtures/qa/B/account-traveler2.json";
@@ -248,5 +250,30 @@ export const screens: QaScreen[] = [
         <StayRequestPage params={params(requestPage.listingId)} />
       </ListingLayout>
     ),
+  },
+  {
+    // The availability calendar is B's; the property page (F2) shows it read-only.
+    id: "b-public-availability",
+    title: "Availability calendar on the property page",
+    path: `/listings/${listingDetail.listingId}#availability`,
+    params: { id: listingDetail.listingId },
+    fixtures: [
+      tenant,
+      listingDetail,
+      {
+        results: {
+          "availability:getByListing":
+            availability.results["availability:getByListing"],
+        },
+      },
+    ],
+    render: () => {
+      pinClock(availability.clock);
+      return (
+        <ListingLayout>
+          <ListingDetailPage params={params(listingDetail.listingId)} />
+        </ListingLayout>
+      );
+    },
   },
 ];

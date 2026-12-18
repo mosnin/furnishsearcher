@@ -20,10 +20,9 @@ import { Modal } from "@/components/ui-system/primitives";
 import { DateRangeCalendar } from "@/components/public-experience/search-pill";
 import { usePublicAuth } from "@/components/public-experience/auth-context";
 import { parseDate } from "@/lib/search";
-import { DAY, validateStay } from "@/lib/stays";
+import { DAY, formatCents, validateStay } from "@/lib/stays";
 import { CANCELLATION_POLICIES } from "@/lib/listing-details";
 import styles from "@/components/booking.module.css";
-import { formatPrice } from "@/lib/utils";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 import { errorMessage } from "@/lib/errors";
 
@@ -410,7 +409,7 @@ function StayRequest({ id }: { id: string }) {
             </div>
             <div className="w-request-rent-row">
               <span>Monthly rent</span>
-              <strong>{formatPrice(listing.price)}</strong>
+              <strong>{formatCents(Math.round(listing.price * 100))}</strong>
             </div>
             {listing.details?.fees.map((fee, i) => (
               <div key={i} className="w-request-fee-row">
@@ -421,7 +420,7 @@ function StayRequest({ id }: { id: string }) {
                     {fee.refundable ? " · Refundable under rental terms" : ""}
                   </small>
                 </span>
-                <span>{formatPrice(fee.amount)}</span>
+                <span>{formatCents(Math.round(fee.amount * 100))}</span>
               </div>
             ))}
             <p className="w-request-price-note">

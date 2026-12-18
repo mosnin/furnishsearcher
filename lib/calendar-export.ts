@@ -36,11 +36,27 @@ const icsStamp = (ms: number) =>
 /** RFC 5545 TEXT escaping. */
 const icsText = (value: string) =>
   value.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-/** Folds content lines at 75 octets (ASCII content, so characters). */
-function fold(line: string) {
+const utf8 = new TextEncoder();
+/**
+ * Folds content lines at 75 octets (RFC 5545 3.1). Listing titles can hold
+ * any Unicode, so this counts UTF-8 bytes and never splits a code point; a
+ * continuation line's leading space counts toward its 75.
+ */
+export function fold(line: string) {
   const parts: string[] = [];
-  for (let i = 0; i < line.length; i += i === 0 ? 75 : 74)
-    parts.push((i === 0 ? "" : " ") + line.slice(i, i + (i === 0 ? 75 : 74)));
+  let current = "",
+    octets = 0;
+  for (const char of line) {
+    const size = utf8.encode(char).length;
+    if (octets + size > 75) {
+      parts.push(current);
+      current = " ";
+      octets = 1;
+    }
+    current += char;
+    octets += size;
+  }
+  parts.push(current);
   return parts.join("\r\n");
 }
 
@@ -66,7 +82,7 @@ export function buildIcs(input: {
     "PRODID:-//globe//Host calendar//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    `X-WR-CALNAME:${icsText(input.calendarName.slice(0, 120))}`,
+    `X-WR-CALNAME:${icsText(Array.from(input.calendarName).slice(0, 120).join(""))}`,
   ];
   for (const event of input.events) {
     if (event.endDate <= event.startDate) continue;

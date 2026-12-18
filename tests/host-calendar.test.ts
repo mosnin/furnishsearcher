@@ -259,4 +259,16 @@ describe("iCal export", () => {
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
     expect(ics.split("\r\n").every((line) => line.length <= 75)).toBe(true);
   });
+
+  it("folds non-ASCII titles by octets without splitting a character", () => {
+    const title = "Café près du lac 🏡 ".repeat(8);
+    const ics = buildIcs({ calendarName: title, events: [], now: clock });
+    const lines = ics.split("\r\n").filter(Boolean);
+    const bytes = new TextEncoder();
+    expect(lines.every((line) => bytes.encode(line).length <= 75)).toBe(true);
+    // No lone surrogate halves, and unfolding restores the exact name.
+    expect(lines.join("\n")).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+    const unfolded = ics.replace(/\r\n /g, "");
+    expect(unfolded).toContain(`X-WR-CALNAME:${Array.from(title).slice(0, 120).join("")}`);
+  });
 });
