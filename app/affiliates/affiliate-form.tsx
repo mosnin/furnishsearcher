@@ -1,17 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useMutation } from "convex/react";
+import { useAction } from "convex/react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import { errorMessage } from "@/lib/errors";
+import { Turnstile, turnstileEnabled } from "@/components/turnstile";
 
 export default function AffiliateForm() {
   const [form, setForm] = useState({ name: "", email: "", website: "", promotion: "" });
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState<string | null>(null);
-  const submitContact = useMutation(api.support.submitContact);
+  const submitContact = useAction(api.support.submitContactVerified);
+  const [token, setToken] = useState<string | null>(null);
+  const [resetKey, setResetKey] = useState(0);
+  const waitingForCheck = turnstileEnabled && !token;
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -23,6 +27,10 @@ export default function AffiliateForm() {
       toast.error("Fill in your name, email and partnership idea.");
       return;
     }
+    if (waitingForCheck) {
+      toast.error("Complete the security check, then try again.");
+      return;
+    }
     setSubmitting(true);
     try {
       const reference = await submitContact({
@@ -30,6 +38,7 @@ export default function AffiliateForm() {
         email: form.email.trim(),
         subject: "Partnership",
         message: `Partnership inquiry\nWebsite: ${form.website.trim() || "Not provided"}\n\n${form.promotion.trim()}`,
+        ...(token ? { turnstileToken: token } : {}),
       });
       setSubmitted(reference);
       toast.success("Your partnership inquiry has been saved.");
@@ -37,6 +46,8 @@ export default function AffiliateForm() {
       toast.error(errorMessage(error, "Could not save your inquiry. Please try again."));
     } finally {
       setSubmitting(false);
+      // A Turnstile token is single use.
+      if (turnstileEnabled) setResetKey((key) => key + 1);
     }
   }
 
@@ -77,7 +88,8 @@ export default function AffiliateForm() {
         <span>Your partnership idea</span>
         <textarea className="ds-input" name="promotion" minLength={10} maxLength={3800} disabled={submitting} required rows={5} value={form.promotion} onChange={handleChange} placeholder="Tell us about the collaboration you have in mind." />
       </label>
-      <button type="submit" disabled={submitting} className="w-black-button">
+      <Turnstile onToken={setToken} resetKey={resetKey} />
+      <button type="submit" disabled={submitting || waitingForCheck} className="w-black-button">
         {submitting ? "Sending…" : "Send partnership inquiry"}
       </button>
       <p className="w-form-hint">

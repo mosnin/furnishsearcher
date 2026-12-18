@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useMutation } from "convex/react";
+import { useAction } from "convex/react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import { errorMessage } from "@/lib/errors";
+import { Turnstile, turnstileEnabled } from "@/components/turnstile";
 
 /** Values the server accepts (convex/support.ts), with sentence-case labels. */
 const SUBJECTS = [
@@ -22,7 +23,10 @@ type Errors = Partial<Record<keyof FormState, string>>;
 const INITIAL_FORM: FormState = { name: "", email: "", subject: "", message: "" };
 
 export default function ContactForm() {
-  const sendContact = useMutation(api.support.submitContact);
+  const sendContact = useAction(api.support.submitContactVerified);
+  const [token, setToken] = useState<string | null>(null);
+  const [resetKey, setResetKey] = useState(0);
+  const waitingForCheck = turnstileEnabled && !token;
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -48,6 +52,10 @@ export default function ContactForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
+    if (waitingForCheck) {
+      toast.error("Complete the security check, then try again.");
+      return;
+    }
     setSubmitting(true);
     try {
       const caseId = await sendContact({
@@ -55,6 +63,7 @@ export default function ContactForm() {
         email: form.email.trim(),
         subject: form.subject,
         message: form.message.trim(),
+        ...(token ? { turnstileToken: token } : {}),
       });
       setSubmitted(caseId);
       toast.success("Your support case has been saved.");
@@ -62,6 +71,8 @@ export default function ContactForm() {
       toast.error(errorMessage(error, "Unable to save your case. Please try again."));
     } finally {
       setSubmitting(false);
+      // A Turnstile token is single use.
+      if (turnstileEnabled) setResetKey((key) => key + 1);
     }
   };
 
@@ -139,7 +150,8 @@ export default function ContactForm() {
         <textarea className="ds-input" maxLength={5000} rows={6} placeholder="Tell us how we can help" {...field("message")} />
         {error("message")}
       </label>
-      <button type="submit" disabled={submitting} className="w-black-button">
+      <Turnstile onToken={setToken} resetKey={resetKey} />
+      <button type="submit" disabled={submitting || waitingForCheck} className="w-black-button">
         {submitting ? "Sending…" : "Send message"}
       </button>
     </form>
