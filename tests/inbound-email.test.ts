@@ -377,6 +377,42 @@ it("rejects a reply over the per-account message limit without saving it", async
     await f.t.run((ctx) => ctx.db.query("notifications").collect()),
   ).toEqual([]);
 });
+it("a reply refused by the daily limit does not use up the hourly limit", async () => {
+  const f = await fixture();
+  const hourStart = Date.now() - (Date.now() % MESSAGE_LIMIT_WINDOWS.hour);
+  await f.t.run(async (ctx) => {
+    await ctx.db.insert("rateLimits", {
+      key: `msg:day:${f.ids.owner}`,
+      windowStart: Date.now() - (Date.now() % MESSAGE_LIMIT_WINDOWS.day),
+      count: MESSAGE_LIMITS.perDay,
+    });
+    await ctx.db.insert("rateLimits", {
+      key: `msg:hour:${f.ids.owner}`,
+      windowStart: hourStart,
+      count: 3,
+    });
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response(JSON.stringify(f.mail()))),
+  );
+  expect((await f.post()).status).toBe(202);
+  await f.t.action(internal.inboundEmailActions.receive, {
+    id: (await f.receipt())._id,
+  });
+  expect(await f.receipt()).toMatchObject({
+    state: "rejected",
+    reason: "rate_limited",
+  });
+  // finalize commits the rejection, so a counted-then-refused hour would stick.
+  const hour = await f.t.run((ctx) =>
+    ctx.db
+      .query("rateLimits")
+      .withIndex("by_key", (q) => q.eq("key", `msg:hour:${f.ids.owner}`))
+      .unique(),
+  );
+  expect(hour).toMatchObject({ windowStart: hourStart, count: 3 });
+});
 it("rejects a forged sender or forged authentication result without saving its content", async () => {
   for (const patch of [
     { from: "other@example.test" },

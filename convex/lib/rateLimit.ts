@@ -23,30 +23,42 @@ export async function rateLimit(
   key: string,
   options: { max: number; windowMs: number; message?: string },
 ): Promise<void> {
-  const { max, windowMs } = options;
-  if (
-    !key ||
-    !Number.isInteger(max) ||
-    max < 1 ||
-    !Number.isInteger(windowMs) ||
-    windowMs < 1000 ||
-    windowMs > MAX_RATE_LIMIT_WINDOW_MS
-  )
-    throw new Error("rateLimit needs a key, a whole max >= 1 and a window of 1 s to 24 h.");
+  await rateLimitAll(ctx, [{ key, ...options }]);
+}
+
+type Limit = { key: string; max: number; windowMs: number; message?: string };
+
+/**
+ * Several limits for one event, all or nothing: every window is checked
+ * before any is counted, so an event refused by one limit (say the daily cap)
+ * never uses up another (the hourly one). This matters to callers that catch
+ * the refusal and commit the transaction anyway, such as email replies
+ * (inboundEmails.finalize). Throws the message of the first limit reached.
+ */
+export async function rateLimitAll(ctx: MutationCtx, limits: Limit[]): Promise<void> {
   const now = Date.now();
-  const windowStart = now - (now % windowMs);
-  const row = await ctx.db
-    .query("rateLimits")
-    .withIndex("by_key", (q) => q.eq("key", key))
-    .unique();
-  if (!row) {
-    await ctx.db.insert("rateLimits", { key, windowStart, count: 1 });
-    return;
+  const checked = [];
+  for (const { key, max, windowMs, message } of limits) {
+    if (
+      !key ||
+      !Number.isInteger(max) ||
+      max < 1 ||
+      !Number.isInteger(windowMs) ||
+      windowMs < 1000 ||
+      windowMs > MAX_RATE_LIMIT_WINDOW_MS
+    )
+      throw new Error("rateLimit needs a key, a whole max >= 1 and a window of 1 s to 24 h.");
+    const windowStart = now - (now % windowMs);
+    const row = await ctx.db
+      .query("rateLimits")
+      .withIndex("by_key", (q) => q.eq("key", key))
+      .unique();
+    const current = row && row.windowStart === windowStart ? row.count : 0;
+    if (current >= max) throw userError(message ?? RATE_LIMITED);
+    checked.push({ key, windowStart, row, count: current + 1 });
   }
-  if (row.windowStart !== windowStart) {
-    await ctx.db.patch(row._id, { windowStart, count: 1 });
-    return;
+  for (const { key, windowStart, row, count } of checked) {
+    if (!row) await ctx.db.insert("rateLimits", { key, windowStart, count });
+    else await ctx.db.patch(row._id, { windowStart, count });
   }
-  if (row.count >= max) throw userError(options.message ?? RATE_LIMITED);
-  await ctx.db.patch(row._id, { count: row.count + 1 });
 }
