@@ -12,6 +12,7 @@ import {
 } from "@/components/ui-system/primitives";
 import { Textarea } from "@/components/admin/admin-ui";
 import { PublicationStatus } from "./publication-status";
+import { VideoPlayer } from "./listing-video";
 import { toast } from "sonner";
 import { errorMessage } from "@/lib/errors";
 export function StaffListingReview({ id }: { id: Id<"listings"> }) {
@@ -24,6 +25,11 @@ export function StaffListingReview({ id }: { id: Id<"listings"> }) {
     reject = useMutation(api.listings.rejectListing);
   const identity = useQuery(
     api.identity.forListing,
+    open ? { listingId: id } : "skip",
+  );
+  // Ready videos, shown to staff even while the listing is pending (D7).
+  const videos = useQuery(
+    api.media.forListing,
     open ? { listingId: id } : "skip",
   );
   const reviewIdentity = useMutation(api.identity.review);
@@ -143,6 +149,19 @@ export function StaffListingReview({ id }: { id: Id<"listings"> }) {
             <div className="ds-admin-note">
               <PublicationStatus state={state} />
             </div>
+          )}
+          {!!videos?.length && (
+            <section className="ds-admin-history">
+              <h3>Video tour</h3>
+              {videos.map((video) => (
+                <VideoPlayer
+                  key={video.playbackId}
+                  playbackId={video.playbackId}
+                  aspectRatio={video.aspectRatio}
+                  title="Video tour under review"
+                />
+              ))}
+            </section>
           )}
           {stale && (
             <p role="alert" className="ds-admin-alert">
