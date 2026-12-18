@@ -4,7 +4,7 @@ import {
 } from "convex/server";
 import { v } from "convex/values";
 import { query, mutation } from "./_generated/server";
-import { requireUser } from "./lib/auth";
+import { isOffboarded, requireUser } from "./lib/auth";
 import { applyAccountRole } from "./lib/accountRoles";
 import { queueNameSync } from "./lib/inbox";
 const role = v.union(
@@ -63,7 +63,7 @@ export const list = query({
           email: row.email,
           role: row.role,
           createdAt: row.createdAt,
-          offboarded: row.clerkDeletedAt !== undefined,
+          offboarded: isOffboarded(row),
         })),
     };
   },

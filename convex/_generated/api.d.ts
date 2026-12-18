@@ -11,13 +11,15 @@
 import type * as accountOffboarding from "../accountOffboarding.js";
 import type * as adminAccounts from "../adminAccounts.js";
 import type * as analytics from "../analytics.js";
+import type * as auth from "../auth.js";
+import type * as authDevCodes from "../authDevCodes.js";
+import type * as authEmails from "../authEmails.js";
+import type * as authMigration from "../authMigration.js";
 import type * as availability from "../availability.js";
 import type * as billingWebhook from "../billingWebhook.js";
 import type * as bookingEmails from "../bookingEmails.js";
 import type * as bookings from "../bookings.js";
 import type * as calendarFeeds from "../calendarFeeds.js";
-import type * as clerkContactWebhook from "../clerkContactWebhook.js";
-import type * as contactHttp from "../contactHttp.js";
 import type * as creem from "../creem.js";
 import type * as crons from "../crons.js";
 import type * as demoMigration from "../demoMigration.js";
@@ -42,6 +44,8 @@ import type * as leadOffers from "../leadOffers.js";
 import type * as lib_accountOffboarding from "../lib/accountOffboarding.js";
 import type * as lib_accountRoles from "../lib/accountRoles.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_authEmail from "../lib/authEmail.js";
+import type * as lib_authUsers from "../lib/authUsers.js";
 import type * as lib_billing from "../lib/billing.js";
 import type * as lib_bookings from "../lib/bookings.js";
 import type * as lib_calendarFeeds from "../lib/calendarFeeds.js";
@@ -64,7 +68,6 @@ import type * as lib_performance from "../lib/performance.js";
 import type * as lib_photoRetention from "../lib/photoRetention.js";
 import type * as lib_photos from "../lib/photos.js";
 import type * as lib_profileImages from "../lib/profileImages.js";
-import type * as lib_providerContacts from "../lib/providerContacts.js";
 import type * as lib_publicListingCard from "../lib/publicListingCard.js";
 import type * as lib_publicListingDetail from "../lib/publicListingDetail.js";
 import type * as lib_publication from "../lib/publication.js";
@@ -153,13 +156,15 @@ declare const fullApi: ApiFromModules<{
   accountOffboarding: typeof accountOffboarding;
   adminAccounts: typeof adminAccounts;
   analytics: typeof analytics;
+  auth: typeof auth;
+  authDevCodes: typeof authDevCodes;
+  authEmails: typeof authEmails;
+  authMigration: typeof authMigration;
   availability: typeof availability;
   billingWebhook: typeof billingWebhook;
   bookingEmails: typeof bookingEmails;
   bookings: typeof bookings;
   calendarFeeds: typeof calendarFeeds;
-  clerkContactWebhook: typeof clerkContactWebhook;
-  contactHttp: typeof contactHttp;
   creem: typeof creem;
   crons: typeof crons;
   demoMigration: typeof demoMigration;
@@ -184,6 +189,8 @@ declare const fullApi: ApiFromModules<{
   "lib/accountOffboarding": typeof lib_accountOffboarding;
   "lib/accountRoles": typeof lib_accountRoles;
   "lib/auth": typeof lib_auth;
+  "lib/authEmail": typeof lib_authEmail;
+  "lib/authUsers": typeof lib_authUsers;
   "lib/billing": typeof lib_billing;
   "lib/bookings": typeof lib_bookings;
   "lib/calendarFeeds": typeof lib_calendarFeeds;
@@ -206,7 +213,6 @@ declare const fullApi: ApiFromModules<{
   "lib/photoRetention": typeof lib_photoRetention;
   "lib/photos": typeof lib_photos;
   "lib/profileImages": typeof lib_profileImages;
-  "lib/providerContacts": typeof lib_providerContacts;
   "lib/publicListingCard": typeof lib_publicListingCard;
   "lib/publicListingDetail": typeof lib_publicListingDetail;
   "lib/publication": typeof lib_publication;
@@ -313,6 +319,7 @@ export declare const internal: FilterApi<
 >;
 
 export declare const components: {
+  betterAuth: import("@convex-dev/better-auth/_generated/component.js").ComponentApi<"betterAuth">;
   geospatial: import("geospatial-legacy/_generated/component.js").ComponentApi<"geospatial">;
   geospatialV2: import("@convex-dev/geospatial/_generated/component.js").ComponentApi<"geospatialV2">;
 };

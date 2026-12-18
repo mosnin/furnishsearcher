@@ -33,7 +33,7 @@ import {
   housingRequestDoc,
   leadResponse,
 } from "./validators/housing";
-import { requireUser } from "./lib/auth";
+import { isAccountBlocked, requireUser } from "./lib/auth";
 import {
   listingFits,
   classifyLead,
@@ -43,7 +43,7 @@ import {
 import { blockState, requireMessagingAllowed } from "./lib/messageAccess";
 import { sendListingMessage } from "./lib/messaging";
 import { DAY } from "../lib/stays";
-import { emailProofCurrent } from "../lib/email-contact";
+import { currentEmailProof as emailProofCurrent } from "./lib/emailContact";
 import { emailContactMode } from "./lib/emailContact";
 import { currentPhoneProof } from "./lib/contacts";
 
@@ -233,7 +233,7 @@ async function saveMatch(
   );
   if (delivery?.deletedAt !== undefined) return;
   const requester = await ctx.db.get(request.userId);
-  if (!requester || requester.clerkDeletedAt !== undefined) return;
+  if (!requester || isAccountBlocked(requester)) return;
   const existing = await ctx.db
     .query("housingRequestMatches")
     .withIndex("by_requestId_and_listingId", (q) =>

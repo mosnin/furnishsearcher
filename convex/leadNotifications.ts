@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { query, mutation, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { requireUser } from "./lib/auth";
-import { emailProofCurrent } from "../lib/email-contact";
+import { currentEmailProof as emailProofCurrent } from "./lib/emailContact";
 import { emailContactMode } from "./lib/emailContact";
 import {
   leadEmailPreference,

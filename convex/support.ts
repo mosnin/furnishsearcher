@@ -16,7 +16,7 @@ import {
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { requireUser, subjectDeleted } from "./lib/auth";
+import { isOffboarded, isRemoved, requireUser } from "./lib/auth";
 import {
   caseStatus,
   deliveryStatus,
@@ -102,6 +102,11 @@ async function insert(
   });
   await ctx.scheduler.runAfter(0, internal.supportEmails.notifyStaff, { id });
   return id;
+}
+
+async function offboardedId(ctx: QueryCtx, userId: Id<"users">) {
+  const user = await ctx.db.get(userId);
+  return !!user && isOffboarded(user);
 }
 
 export const submitContact = mutation({
@@ -357,8 +362,7 @@ export const get = query({
             name: target.displayName ?? target.name,
             canReview:
               target.role !== "admin" &&
-              target.clerkDeletedAt === undefined &&
-              !(await subjectDeleted(ctx, target.clerkId)),
+              !(await isRemoved(ctx, target)),
             restricted: await contactReviewActive(ctx, target._id),
             caseRestricted: !!hold?.active,
             revision: hold?.revision ?? 0,
@@ -484,8 +488,7 @@ export const review = mutation({
       if (
         !target ||
         target.role === "admin" ||
-        target.clerkDeletedAt !== undefined ||
-        (await subjectDeleted(ctx, target.clerkId)) ||
+        (await isRemoved(ctx, target)) ||
         target._id === actor._id
       )
         throw new Error("This case has no reviewable reported account.");
@@ -599,7 +602,7 @@ export const emailDetails = internalQuery({
       if (
         reply.staff &&
         ticket?.userId &&
-        (await ctx.db.get(ticket.userId))?.clerkDeletedAt !== undefined
+        (await offboardedId(ctx, ticket.userId))
       )
         return null;
       return ticket

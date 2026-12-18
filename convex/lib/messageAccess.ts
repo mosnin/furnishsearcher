@@ -1,7 +1,7 @@
 import { participantSearchName } from "../../lib/message-search";
 import type { Id, Doc } from "../_generated/dataModel";
 import type { QueryCtx, MutationCtx } from "../_generated/server";
-import { requireUser, subjectDeleted } from "./auth";
+import { isActiveDoc, isOffboarded, requireUser } from "./auth";
 import { listingPhotos } from "./photos";
 import { profileImage } from "./profileImages";
 import { contactReviewActive } from "./contactReview";
@@ -37,10 +37,8 @@ export async function blockState(
       !!theirs ||
       !first ||
       !second ||
-      first.clerkDeletedAt !== undefined ||
-      second.clerkDeletedAt !== undefined ||
-      (await subjectDeleted(ctx, first.clerkId)) ||
-      (await subjectDeleted(ctx, second.clerkId)),
+      !(await isActiveDoc(ctx, first)) ||
+      !(await isActiveDoc(ctx, second)),
   };
 }
 export async function requireMessagingAllowed(
@@ -117,11 +115,11 @@ export async function enrichConversation(
       ? {
           _id: other._id,
           name:
-            other.clerkDeletedAt !== undefined
+            isOffboarded(other)
               ? "Account removed"
               : participantSearchName(other),
           avatar:
-            other.clerkDeletedAt !== undefined
+            isOffboarded(other)
               ? undefined
               : ((await profileImage(ctx, other, "profile")) ?? undefined),
         }

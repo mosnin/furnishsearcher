@@ -4,7 +4,7 @@ import {
 } from "convex/server";
 import { v } from "convex/values";
 import { query } from "./_generated/server";
-import { requireUser } from "./lib/auth";
+import { isOffboarded, requireUser } from "./lib/auth";
 import { bookingBlock } from "./lib/bookings";
 import { buildSearchUrl, criteriaOnly } from "../lib/search";
 import { DAY } from "../lib/stays";
@@ -179,7 +179,7 @@ export const stays = query({
             ? listing.title
             : "Property reference needs review",
         ownerName:
-          owner?.clerkDeletedAt !== undefined
+          owner && isOffboarded(owner)
             ? "Owner unavailable"
             : (owner?.displayName ?? owner?.name ?? "Owner unavailable"),
         moveIn: inquiry.moveIn,

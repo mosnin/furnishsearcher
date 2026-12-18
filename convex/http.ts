@@ -1,8 +1,4 @@
-import { receive as receiveClerkContacts } from "./clerkContactWebhook";
-import {
-  confirm as confirmContact,
-  options as contactOptions,
-} from "./contactHttp";
+import { authComponent, createAuth } from "./auth";
 import {
   upload as uploadDocument,
   download as downloadDocument,
@@ -111,11 +107,9 @@ const webhook = httpAction(async (ctx, request) => {
   }
 });
 const http = httpRouter();
-http.route({
-  path: "/webhooks/clerk-contacts",
-  method: "POST",
-  handler: receiveClerkContacts,
-});
+// Better Auth on /api/auth/*. Lazy: createAuth runs per request, never at import,
+// so this module loads without any auth environment (00-plan A2).
+authComponent.registerRoutesLazy(http, createAuth);
 http.route({
   path: "/webhooks/resend-replies",
   method: "POST",
@@ -157,15 +151,5 @@ http.route({
   path: "/profile-images/upload",
   method: "OPTIONS",
   handler: profileImageOptions,
-});
-http.route({
-  path: "/contacts/confirm",
-  method: "POST",
-  handler: confirmContact,
-});
-http.route({
-  path: "/contacts/confirm",
-  method: "OPTIONS",
-  handler: contactOptions,
 });
 export default http;

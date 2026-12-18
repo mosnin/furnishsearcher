@@ -175,19 +175,6 @@ export const patchSubscriptionStatus = internalMutation({
 });
 
 /**
- * Internal helper used by webhook to look up user by Clerk id.
- */
-export const findUserByClerkId = internalQuery({
-  args: { clerkId: v.string() },
-  handler: async (ctx, args) => {
-    return await ctx.db
-      .query("users")
-      .withIndex("by_clerk_id", (q) => q.eq("clerkId", args.clerkId))
-      .first();
-  },
-});
-
-/**
  * Lookup a payment by checkout id (used when webhook needs to find the user).
  */
 export const findPaymentByCheckoutId = internalQuery({
@@ -199,20 +186,6 @@ export const findPaymentByCheckoutId = internalQuery({
         q.eq("creemCheckoutId", args.creemCheckoutId),
       )
       .first();
-  },
-});
-
-/**
- * Resolve a user's id by either Convex id or Clerk id. Used by the checkout
- * action so the client doesn't need to pre-resolve.
- */
-export const resolveUserId = query({
-  args: { clerkId: v.string() },
-  handler: async (ctx, args): Promise<Id<"users"> | null> => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (identity?.subject !== args.clerkId) return null;
-    const user = await findActiveUser(ctx, args.clerkId);
-    return user?._id ?? null;
   },
 });
 

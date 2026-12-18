@@ -1,6 +1,7 @@
-import { findActiveUser } from "./lib/auth";
+import { findActiveUser, isActiveDoc } from "./lib/auth";
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type MutationCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 
 function deriveCode(userId: string): string {
   let hash = 5381;
@@ -45,40 +46,41 @@ export const getOrCreateCode = mutation({
   },
 });
 
-export const applyReferralCode = mutation({
-  args: {
-    code: v.string(),
-    newUserId: v.id("users"),
-  },
-  handler: async (ctx, args) => {
-    const referrer = await ctx.db
-      .query("users")
-      .withIndex("by_referral_code", (q) => q.eq("referralCode", args.code))
-      .first();
-
-    if (!referrer) throw new Error("Invalid referral code");
-    if (referrer._id === args.newUserId) {
-      throw new Error("You cannot use your own referral code");
-    }
-
-    // Check not already referred
-    const alreadyReferred = await ctx.db
-      .query("referrals")
-      .withIndex("by_referred_user", (q) =>
-        q.eq("referredUserId", args.newUserId),
-      )
-      .first();
-    if (alreadyReferred) return;
-
-    await ctx.db.insert("referrals", {
-      referrerId: referrer._id,
-      referralCode: args.code,
-      referredUserId: args.newUserId,
-      status: "signed_up",
-      createdAt: Date.now(),
-    });
-  },
-});
+/**
+ * Attributes a new account to a referrer. Called only by users.ensureCurrent for the
+ * signed-in caller's own row, within `windowMs` of its creation. There is no public
+ * entry point that takes another user's id (04-backend-audit M2). Invalid, self or
+ * repeated codes are ignored so sign-in never fails because of a referral link.
+ */
+export async function applySignupReferral(
+  ctx: MutationCtx,
+  user: Doc<"users">,
+  rawCode: string,
+  windowMs: number,
+) {
+  const code = rawCode.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4,16}$/.test(code)) return false;
+  if (Date.now() - user.createdAt > windowMs) return false;
+  const referrer = await ctx.db
+    .query("users")
+    .withIndex("by_referral_code", (q) => q.eq("referralCode", code))
+    .first();
+  if (!referrer || referrer._id === user._id || !(await isActiveDoc(ctx, referrer)))
+    return false;
+  const alreadyReferred = await ctx.db
+    .query("referrals")
+    .withIndex("by_referred_user", (q) => q.eq("referredUserId", user._id))
+    .first();
+  if (alreadyReferred) return false;
+  await ctx.db.insert("referrals", {
+    referrerId: referrer._id,
+    referralCode: code,
+    referredUserId: user._id,
+    status: "signed_up",
+    createdAt: Date.now(),
+  });
+  return true;
+}
 
 export const markConverted = mutation({
   args: { referredUserId: v.id("users") },

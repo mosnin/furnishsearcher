@@ -9,7 +9,8 @@ import {
 import { internal } from "./_generated/api";
 import { requireUser } from "./lib/auth";
 import { canonicalEmail } from "../lib/email-contact";
-import { contactHash } from "../lib/clerk-contact-event";
+import { contactHash } from "../lib/contact-hash";
+import { currentAuthUser } from "./lib/authUsers";
 import { emailContactMode } from "./lib/emailContact";
 import { blockState } from "./lib/messageAccess";
 import {
@@ -48,11 +49,10 @@ export const request = mutation({
     if (!reference || reference.length > 100)
       throw new Error("Enter a property number or listing ID.");
     const email = canonicalEmail(args.email),
-      identity = await ctx.auth.getUserIdentity();
+      authUser = await currentAuthUser(ctx);
     if (
-      identity?.emailVerified !== true ||
-      typeof identity.email !== "string" ||
-      (await verifiedEmailAccount(ctx, canonicalEmail(identity.email)))?._id !==
+      authUser?.emailVerified !== true ||
+      (await verifiedEmailAccount(ctx, canonicalEmail(authUser.email)))?._id !==
         sender._id
     )
       throw new Error(

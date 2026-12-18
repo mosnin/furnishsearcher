@@ -463,8 +463,17 @@ export default defineSchema({
     responseRateResetAt: v.optional(v.number()),
     identityCheckId: v.optional(v.id("identityChecks")),
     identityHold: v.optional(v.boolean()),
-    clerkId: v.string(),
+    // Better Auth component user _id. Set once by users.ensureCurrent, never reassigned.
+    authUserId: v.optional(v.string()),
+    // Legacy (pre Better Auth) identity fields. Read only by convex/authMigration.ts
+    // and the legacy tombstone check in convex/lib/auth.ts; dropped at M3.
+    clerkId: v.optional(v.string()),
     clerkDeletedAt: v.optional(v.number()),
+    // Canonical email the legacy provider had verified, imported at M1. Linking key.
+    legacyVerifiedEmail: v.optional(v.string()),
+    offboardedAt: v.optional(v.number()),
+    suspendedAt: v.optional(v.number()),
+    suspendedReason: v.optional(v.string()),
     name: v.string(),
     email: v.string(),
     avatar: v.optional(v.string()),
@@ -495,7 +504,10 @@ export default defineSchema({
     housingLeadEmailsEnabled: v.optional(v.boolean()),
     phone: v.optional(v.string()),
     phoneVerified: v.optional(v.boolean()),
-    phoneVerificationSource: v.optional(v.literal("clerk")),
+    phoneVerificationSource: v.optional(
+      // "clerk" is a legacy proof, honored until its natural expiry (decision D2).
+      v.union(v.literal("clerk"), v.literal("betterAuth")),
+    ),
     phoneVerificationMode: v.optional(
       v.union(v.literal("test"), v.literal("prod")),
     ),
@@ -526,7 +538,9 @@ export default defineSchema({
     // Referral system
     referralCode: v.optional(v.string()),
   })
+    .index("by_auth_user_id", ["authUserId"])
     .index("by_clerk_id", ["clerkId"])
+    .index("by_legacy_verified_email", ["legacyVerifiedEmail"])
     .index("by_role_created", ["role", "createdAt"])
     .index("by_referral_code", ["referralCode"]),
 
@@ -1224,4 +1238,28 @@ export default defineSchema({
     .index("by_referrer", ["referrerId"])
     .index("by_code", ["referralCode"])
     .index("by_referred_user", ["referredUserId"]),
+  // Sign-ins whose legacy account match needs a human decision (admin or ambiguous).
+  authLinkReviews: defineTable({
+    authUserId: v.string(),
+    email: v.string(),
+    candidateIds: v.array(v.id("users")),
+    reason: v.union(v.literal("admin_account"), v.literal("ambiguous")),
+    createdAt: v.number(),
+    resolvedAt: v.optional(v.number()),
+    resolution: v.optional(
+      v.union(v.literal("linked"), v.literal("dismissed")),
+    ),
+    linkedUserId: v.optional(v.id("users")),
+  })
+    .index("by_auth_user_id", ["authUserId"])
+    .index("by_resolved", ["resolvedAt"]),
+  // Local-only sign-in code capture (convex/authEmails.ts). Refused unless every
+  // local guard holds; never written on a cloud deployment.
+  devAuthCodes: defineTable({
+    email: v.string(),
+    code: v.string(),
+    type: v.string(),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+  }).index("by_email", ["email"]),
 });

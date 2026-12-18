@@ -1,6 +1,6 @@
 import type { MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
-import { subjectDeleted } from "./auth";
+import { isRemoved } from "./auth";
 export async function applyAccountRole(
   ctx: MutationCtx,
   caller: Doc<"users">,
@@ -10,8 +10,7 @@ export async function applyAccountRole(
   const target = await ctx.db.get(userId);
   if (
     !target ||
-    target.clerkDeletedAt !== undefined ||
-    (await subjectDeleted(ctx, target.clerkId))
+    (await isRemoved(ctx, target))
   )
     throw new Error("This account is no longer available.");
   if (

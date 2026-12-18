@@ -1,6 +1,7 @@
 import { getServiceToken } from "convex/server";
 import { v } from "convex/values";
-import { action, internalMutation } from "./_generated/server";
+import { action, internalMutation, internalQuery } from "./_generated/server";
+import { findActiveUser } from "./lib/auth";
 import { internal } from "./_generated/api";
 import { normalizeSearch } from "../lib/search";
 import {
@@ -123,6 +124,14 @@ export const cleanup = internalMutation({
     return null;
   },
 });
+export const activeCaller = internalQuery({
+  args: {},
+  returns: v.boolean(),
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    return Boolean(identity && (await findActiveUser(ctx, identity.subject)));
+  },
+});
 export const interpret = action({
   args: {
     description: v.string(),
@@ -161,6 +170,16 @@ export const interpret = action({
       throw new Error(
         "AI search is not enabled. You can still use all standard search filters.",
       );
+    // Signed-in accounts only (decision D8, 04-backend-audit M5): anonymous page IDs
+    // could otherwise rotate past the per-actor limit and use up the global cap.
+    const identity = await ctx.auth.getUserIdentity();
+    if (
+      !identity ||
+      !(await ctx.runQuery(internal.guidedSearch.activeCaller, {}))
+    )
+      throw new Error(
+        "Log in to use AI search. Standard search works without an account.",
+      );
     let token: string;
     try {
       token = await getServiceToken("ai-gateway");
@@ -169,10 +188,7 @@ export const interpret = action({
         "AI search is unavailable for this deployment. Please use standard search.",
       );
     }
-    const identity = await ctx.auth.getUserIdentity();
-    const actorSource = identity
-      ? `${identity.issuer}|${identity.subject}`
-      : `page:${args.clientId}`;
+    const actorSource = `${identity.issuer}|${identity.subject}`;
     const actor = Array.from(
       new Uint8Array(
         await crypto.subtle.digest(

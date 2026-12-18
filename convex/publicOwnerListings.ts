@@ -8,7 +8,7 @@ import {
   publicListingCardValidator,
 } from "./lib/publicListingCard";
 import { query } from "./_generated/server";
-import { subjectDeleted } from "./lib/auth";
+import { isActiveDoc } from "./lib/auth";
 import { publiclyVisible } from "./lib/publication";
 export const list = query({
   args: { landlordId: v.id("users"), paginationOpts: paginationOptsValidator },
@@ -18,8 +18,7 @@ export const list = query({
     if (
       !owner ||
       owner.role !== "landlord" ||
-      owner.clerkDeletedAt !== undefined ||
-      (await subjectDeleted(ctx, owner.clerkId))
+      !(await isActiveDoc(ctx, owner))
     )
       return { page: [], isDone: true, continueCursor: "" };
     const result = await ctx.db

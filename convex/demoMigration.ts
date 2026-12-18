@@ -5,10 +5,11 @@ import data from "./demoSeedData.json";
 export const seed = internalMutation({args:{},handler:async(ctx)=>{
  if(process.env.CONVEX_CLOUD_URL!=="https://cheerful-ferret-182.convex.cloud")throw new Error("This fixture is restricted to the authorized development demo.");
  const db=ctx.db as any;
- const prior=await db.query("users").withIndex("by_clerk_id",(q:any)=>q.eq("clerkId","qa-owner-search")).first();
+ const source:any=data;
+ // The seeded owner keeps the source createdAt, which marks a previous run.
+ const prior=await db.query("users").withIndex("by_role_created",(q:any)=>q.eq("role","landlord").eq("createdAt",source.users[0].createdAt)).first();
  if(prior) throw new Error("Demo owner already exists; refuse duplicate seed.");
  const clean=(row:any)=>{const {_id,_creationTime,...rest}=row;return rest};
- const source:any=data;
  if(source.listings.length!==36||!source.listings.every((l:any)=>l.title.startsWith("[DEMO]")&&l.description.includes("No rental is offered")))throw new Error("Invalid demo source");
  const u=clean(source.users[0]); delete u.identityCheckId;u.name="globe Demo Properties";
  const owner=await db.insert("users",u);

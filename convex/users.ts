@@ -1,8 +1,11 @@
 import {applyAccountRole} from "./lib/accountRoles";
-import { assertSubjectActive, subjectDeleted } from "./lib/auth";
-import { findActiveUser } from "./lib/auth";
-import { assertProviderContact } from "./lib/providerContacts";
-import type { MutationCtx } from "./_generated/server";
+import { assertSubjectActive, findActiveUser, isActiveDoc } from "./lib/auth";
+import { currentAuthUser } from "./lib/authUsers";
+import { legacyLinkCandidates, withoutLegacyFields } from "./authMigration";
+import { applySignupReferral } from "./referrals";
+import { canonicalEmail } from "../lib/email-contact";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import { billingMode } from "../lib/billing";
 import { identityPassed } from "./lib/publication";
 import { v } from "convex/values";
@@ -18,56 +21,100 @@ import { queueNameSync } from "./lib/inbox";
 import { profileView } from "./lib/profileImages";
 import { canReadTraveler } from "./lib/reviews";
 
-export const getOrCreate = mutation({
-  args: {
-    clerkId: v.string(),
-    name: v.string(),
-    email: v.string(),
-    avatar: v.optional(v.string()),
-  },
+const REFERRAL_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+const accountStatus = (user: Doc<"users">) =>
+  user.accountTypePending === true ? ("pending_type" as const) : ("ready" as const);
+
+/** The signed-in account as the app shows it. Legacy and linking fields stay server-side. */
+async function accountView(ctx: QueryCtx | MutationCtx, user: Doc<"users">) {
+  const view = withoutLegacyFields(await profileView(ctx, user));
+  return { ...view, phoneVerified: currentPhoneProof(user) };
+}
+
+function displayName(name: string, email: string) {
+  return name.trim() || email.split("@")[0] || "globe member";
+}
+
+/**
+ * Called after every sign-in. Finds or creates the caller's app account, deriving
+ * name and email from the Better Auth user server-side (never from client input).
+ * Links a legacy account only through its imported, provider-verified email, and
+ * never auto-links or creates an admin (02 section 6, M2).
+ */
+export const ensureCurrent = mutation({
+  args: { referralCode: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity || identity.subject !== args.clerkId)
-      throw new Error("Not authorized");
-    await assertSubjectActive(ctx, args.clerkId);
-    const existing = await findActiveUser(ctx, args.clerkId);
-
+    if (!identity) throw new Error("Please sign in to continue.");
+    const authUser = await currentAuthUser(ctx);
+    if (!authUser || authUser._id !== identity.subject)
+      throw new Error("Your sign-in expired. Log in again.");
+    const existing = await assertSubjectActive(ctx, authUser._id);
     if (existing) {
-      await ctx.db.patch(existing._id, {
-        name: args.name,
-        email: args.email,
-        avatar: args.avatar,
-      });
-      if (args.name !== existing.name) await queueNameSync(ctx, existing._id);
-      return await ctx.db.get(existing._id);
+      if (args.referralCode)
+        await applySignupReferral(ctx, existing, args.referralCode, REFERRAL_WINDOW_MS);
+      return { status: accountStatus(existing), user: await accountView(ctx, existing) };
     }
+    if (authUser.emailVerified !== true)
+      throw new Error("Confirm your email first.");
+    let email: string;
+    try {
+      email = canonicalEmail(authUser.email);
+    } catch {
+      throw new Error("A verified account email is required.");
+    }
+    const openReview = await ctx.db
+      .query("authLinkReviews")
+      .withIndex("by_auth_user_id", (q) => q.eq("authUserId", authUser._id))
+      .filter((q) => q.eq(q.field("resolvedAt"), undefined))
+      .first();
+    if (openReview) return { status: "link_review" as const, user: null };
 
-    const userId = await ctx.db.insert("users", {
-      clerkId: args.clerkId,
-      name: args.name,
-      email: args.email,
-      avatar: args.avatar,
-      role: "tenant",
-      accountTypePending: true,
-      createdAt: Date.now(),
-    });
-
-    return await ctx.db.get(userId);
+    const candidates = await legacyLinkCandidates(ctx, email);
+    if (candidates.length > 1 || candidates[0]?.role === "admin") {
+      await ctx.db.insert("authLinkReviews", {
+        authUserId: authUser._id,
+        email,
+        candidateIds: candidates.map((c) => c._id),
+        reason: candidates.length > 1 ? "ambiguous" : "admin_account",
+        createdAt: Date.now(),
+      });
+      return { status: "link_review" as const, user: null };
+    }
+    const name = displayName(authUser.name, email);
+    let userId;
+    if (candidates.length === 1) {
+      // The legacy account keeps its ID, role, listings, threads and billing.
+      const legacy = candidates[0];
+      userId = legacy._id;
+      await ctx.db.patch(legacy._id, { authUserId: authUser._id, email });
+    } else {
+      userId = await ctx.db.insert("users", {
+        authUserId: authUser._id,
+        name,
+        email,
+        avatar: authUser.image ?? undefined,
+        role: "tenant",
+        accountTypePending: true,
+        createdAt: Date.now(),
+      });
+    }
+    const user = (await ctx.db.get(userId))!;
+    if (args.referralCode)
+      await applySignupReferral(ctx, user, args.referralCode, REFERRAL_WINDOW_MS);
+    return { status: accountStatus(user), user: await accountView(ctx, user) };
   },
 });
 
-export const getByClerkId = query({
-  args: { clerkId: v.string() },
-  handler: async (ctx, args) => {
+/** The signed-in account, or null when signed out or not set up yet. */
+export const current = query({
+  args: {},
+  handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity || identity.subject !== args.clerkId) return null;
-    const user = await findActiveUser(ctx, args.clerkId);
-    return user
-      ? {
-          ...(await profileView(ctx, user)),
-          phoneVerified: currentPhoneProof(user),
-        }
-      : null;
+    if (!identity) return null;
+    const user = await findActiveUser(ctx, identity.subject);
+    return user ? await accountView(ctx, user) : null;
   },
 });
 
@@ -172,75 +219,46 @@ export const updateProfile = mutation({
   },
 });
 
+/**
+ * Records a phone proof only when the signed-in Better Auth user has verified this
+ * exact number (SMS OTP through the phoneNumber plugin), read server-side with a live
+ * session. No SMS provider is configured yet (decision D2), so this refuses until one is.
+ */
 export const confirmPhone = mutation({
   args: { phone: v.string() },
   returns: v.object({ phone: v.string(), expiresAt: v.number() }),
-  handler: async (ctx, args) =>
-    confirmPhoneProof(ctx, args.phone, (await ctx.auth.getUserIdentity())?.iat),
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const authUser = await currentAuthUser(ctx);
+    const phone = canonicalPhone(args.phone),
+      now = Date.now();
+    if (
+      !authUser ||
+      authUser._id !== user.authUserId ||
+      authUser.phoneNumberVerified !== true ||
+      authUser.phoneNumber !== phone
+    )
+      throw new Error(
+        "Your sign-in account has not confirmed this number. Verify it and try again. Contact support if confirmation is unavailable.",
+      );
+    const mode = contactMode();
+    const expiresAt = now + PHONE_PROOF_LIFETIME;
+    await ctx.db.patch(user._id, {
+      phone,
+      phoneVerified: true,
+      phoneVerificationSource: "betterAuth",
+      phoneVerificationMode: mode,
+      phoneVerifiedAt: now,
+      phoneVerificationExpiresAt: expiresAt,
+      phoneRevision: (user.phoneRevision ?? 0) + (user.phone === phone ? 0 : 1),
+    });
+    await ctx.scheduler.runAt(expiresAt, internal.users.expirePhone, {
+      userId: user._id,
+      expiresAt,
+    });
+    return { phone, expiresAt };
+  },
 });
-
-export const confirmPhoneFromHttp = internalMutation({
-  args: { phone: v.string(), clerkId: v.string(), issuedAt: v.number() },
-  returns: v.object({ phone: v.string(), expiresAt: v.number() }),
-  handler: (ctx, args) =>
-    confirmPhoneProof(ctx, args.phone, args.issuedAt, args.clerkId),
-});
-async function confirmPhoneProof(
-  ctx: MutationCtx,
-  number: string,
-  issued: unknown,
-  clerkId?: string,
-) {
-  const user = await requireUser(ctx),
-    identity = (await ctx.auth.getUserIdentity())!;
-  if (clerkId !== undefined && user.clerkId !== clerkId)
-    throw new Error("Your account changed. Reload and try again.");
-  const phone = canonicalPhone(number),
-    now = Date.now();
-  if (
-    identity.phoneNumberVerified !== true ||
-    identity.phoneNumber !== phone ||
-    typeof issued !== "number" ||
-    !Number.isFinite(issued) ||
-    issued * 1000 > now ||
-    issued * 1000 < now - 120000 ||
-    issued < (user.phoneProofAfter ?? 0)
-  )
-    throw new Error(
-      "Your sign-in account has not confirmed this number. Verify it and refresh your account confirmation. Contact support if confirmation is unavailable.",
-    );
-  const mode = contactMode();
-  if (
-    mode === "prod" &&
-    new URL(identity.issuer).hostname.endsWith(".clerk.accounts.dev")
-  )
-    throw new Error(
-      "Development sign-in accounts cannot establish production phone confirmation.",
-    );
-  await assertProviderContact(
-    ctx,
-    user.clerkId,
-    mode,
-    "phone",
-    phone,
-    issued as number,
-  );
-  const expiresAt = now + PHONE_PROOF_LIFETIME;
-  await ctx.db.patch(user._id, {
-    phone,
-    phoneVerified: true,
-    phoneVerificationSource: "clerk",
-    phoneVerificationMode: mode,
-    phoneVerifiedAt: now,
-    phoneVerificationExpiresAt: expiresAt,
-    phoneRevision: (user.phoneRevision ?? 0) + (user.phone === phone ? 0 : 1),
-  });
-  await ctx.scheduler.runAt(expiresAt, internal.users.expirePhone, {
-    userId: user._id,
-    expiresAt,
-  });
-  return { phone, expiresAt };
-}
 
 export const expirePhone = internalMutation({
   args: { userId: v.id("users"), expiresAt: v.number() },
@@ -295,12 +313,7 @@ export const getPublicProfile = query({
   args: { userId: v.id("users") },
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
-    if (
-      !user ||
-      user.clerkDeletedAt !== undefined ||
-      (await subjectDeleted(ctx, user.clerkId))
-    )
-      return null;
+    if (!user || !(await isActiveDoc(ctx, user))) return null;
     if (user.role !== "landlord" && !(await canReadTraveler(ctx, user._id)))
       return null;
     const visible = await profileView(ctx, user);

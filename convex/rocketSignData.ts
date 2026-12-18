@@ -1,4 +1,5 @@
 import { findActiveUser } from "./lib/auth";
+import { currentAuthUser } from "./lib/authUsers";
 import { v } from "convex/values";
 import {
   query,
@@ -46,7 +47,7 @@ export const consent = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const { doc, user, inquiry } = await requireDocument(ctx, args.documentId),
-      identity = await ctx.auth.getUserIdentity();
+      authUser = await currentAuthUser(ctx);
     requireDocumentWork(inquiry.status);
     if (
       !args.agreed ||
@@ -61,9 +62,8 @@ export const consent = mutation({
         "Review the current owner-shared lease or addendum and confirm permission for Rocket Lawyer signing.",
       );
     if (
-      identity?.emailVerified !== true ||
-      typeof identity.email !== "string" ||
-      !/^\S+@\S+\.\S+$/.test(identity.email)
+      authUser?.emailVerified !== true ||
+      !/^\S+@\S+\.\S+$/.test(authUser.email)
     )
       throw new Error(
         "Electronic signing requires a verified email from your sign-in account. Verify your email or contact support.",
@@ -83,7 +83,7 @@ export const consent = mutation({
         versionId: args.versionId,
         userId: user._id,
         legalName,
-        email: identity.email.toLowerCase(),
+        email: authUser.email.toLowerCase(),
         verifiedAt: Date.now(),
         expiresAt: Date.now() + 24 * 3600000,
       };

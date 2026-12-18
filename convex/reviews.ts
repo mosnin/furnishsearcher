@@ -1,6 +1,6 @@
 import { requireReviewInvitation } from "./lib/reviewInvitations";
 import { canResubmitReview } from "../lib/review-policy";
-import { findActiveUser } from "./lib/auth";
+import { findActiveUser, isActiveDoc } from "./lib/auth";
 import { profileView } from "./lib/profileImages";
 import { reviewableBooking, reviewEnd } from "./lib/bookings";
 import { v } from "convex/values";
@@ -61,9 +61,8 @@ async function privateProjection(
 ) {
   const listing = await ctx.db.get(r.listingId);
   const subject = await ctx.db.get(r.subjectId ?? r.landlordId);
-  const activeSubject = subject
-    ? await findActiveUser(ctx, subject.clerkId)
-    : null;
+  const activeSubject =
+    subject && (await isActiveDoc(ctx, subject)) ? subject : null;
   return {
     ...(await publicProjection(ctx, r)),
     listingId: r.listingId,
@@ -177,7 +176,7 @@ export const create = mutation({
         "Only this property's owner can review a traveler with an established inquiry or conversation.",
       );
     const subject = await ctx.db.get(subjectId);
-    if (!subject || !(await findActiveUser(ctx, subject.clerkId)))
+    if (!subject || !(await isActiveDoc(ctx, subject)))
       throw new Error(
         "Review subject is unavailable. Contact support about the prior stay.",
       );

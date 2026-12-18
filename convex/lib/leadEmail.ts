@@ -1,7 +1,7 @@
 import type { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
-import { emailProofCurrent } from "../../lib/email-contact";
+import { currentEmailProof as emailProofCurrent } from "./emailContact";
 import { emailContactMode } from "./emailContact";
 import { blockState } from "./messageAccess";
 import { classifyLead } from "./housing";

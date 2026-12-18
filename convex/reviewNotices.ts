@@ -9,7 +9,7 @@ import {
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { blockState, requireMessagingAllowed } from "./lib/messageAccess";
-import { requireUser } from "./lib/auth";
+import { isAccountBlocked, requireUser } from "./lib/auth";
 import { deliveryStatus } from "./validators/support";
 import { pageMetadata } from "./validators/reviews";
 export const requestReview = mutation({
@@ -140,7 +140,7 @@ export const emailDetails = internalQuery({
     )
       return null;
     const user = await ctx.db.get(n.recipientId);
-    if (!user || user.clerkDeletedAt !== undefined) return null;
+    if (!user || isAccountBlocked(user)) return null;
     return {
       email: user.email,
       body: n.body,
