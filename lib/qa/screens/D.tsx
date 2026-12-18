@@ -3,6 +3,7 @@ import LandlordHome from "@/app/dashboard/landlord/page";
 import NotificationsPage from "@/app/dashboard/notifications/page";
 import SettingsPage from "@/app/dashboard/settings/page";
 import DashboardError from "@/app/dashboard/error";
+import HomePage from "@/app/page";
 import ListingLayout from "@/app/listings/layout";
 import ListingDetailPage from "@/app/listings/[id]/page";
 import landlord from "@/tests/fixtures/qa/QA/account-landlord.json";
@@ -14,6 +15,7 @@ import tenantNotes from "@/tests/fixtures/qa/D/notifications-tenant.json";
 import emptyNotes from "@/tests/fixtures/qa/D/notifications-empty.json";
 import settings from "@/tests/fixtures/qa/D/settings-landlord.json";
 import detail from "@/tests/fixtures/qa/F2/listing-detail.json";
+import { ConvexError } from "convex/values";
 import type { QaScreen } from "./types";
 
 const listingId = detail.listingId;
@@ -21,6 +23,8 @@ const listingId = detail.listingId;
 const listingParams = Promise.resolve({ id: listingId });
 // What a render bug looks like to the boundary; its text must not be shown.
 const renderBug = new TypeError("Cannot read properties of undefined (reading 'title')");
+// A `userError` from Convex: its text is person-facing and is shown.
+const userFacing = new ConvexError("This listing was removed by its owner.");
 const noop = () => {};
 
 /** Area D - notifications and the dashboard shell. */
@@ -76,7 +80,18 @@ export const screens: QaScreen[] = [
     fixtures: [landlord, landlordNotes],
     render: () => (
       <DashboardLayout>
-        <DashboardError error={renderBug} reset={noop} />
+        <DashboardError error={renderBug} retry={noop} reset={noop} />
+      </DashboardLayout>
+    ),
+  },
+  {
+    id: "d-dashboard-error-user",
+    title: "Dashboard error boundary showing a Convex user error",
+    path: "/dashboard/landlord/listings",
+    fixtures: [landlord, landlordNotes],
+    render: () => (
+      <DashboardLayout>
+        <DashboardError error={userFacing} retry={noop} reset={noop} />
       </DashboardLayout>
     ),
   },
@@ -91,5 +106,12 @@ export const screens: QaScreen[] = [
         <ListingDetailPage params={listingParams} />
       </ListingLayout>
     ),
+  },
+  {
+    id: "d-public-bell-home",
+    title: "Public header bell over the home hero, signed-in traveler",
+    path: "/",
+    fixtures: [tenant, tenantNotes],
+    render: () => <HomePage />,
   },
 ];

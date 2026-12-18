@@ -298,7 +298,9 @@ a.notification-main:hover {
 .notification-page-list a.notification-main:hover strong {
   text-decoration: underline;
 }
-.notification-page-list .notification-copy {
+/* The copy fills the row so the unread dot sits beside the mark-read
+   button; only the text lines keep a readable measure. */
+.notification-page-list .notification-copy > * {
   max-width: 720px;
 }
 .notification-page-list .notification-copy strong {
