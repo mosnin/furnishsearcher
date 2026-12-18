@@ -2,12 +2,19 @@ import { userError } from "../convex/lib/errors";
 export const DAY = 86_400_000;
 
 export function validateStay(start: number, end: number, minimumDays = 30) {
-  if (!Number.isFinite(start) || !Number.isFinite(end) ||
-      start % DAY !== 0 || end % DAY !== 0 || end <= start) {
+  if (
+    !Number.isFinite(start) ||
+    !Number.isFinite(end) ||
+    start % DAY !== 0 ||
+    end % DAY !== 0 ||
+    end <= start
+  ) {
     throw userError("Choose valid move-in and move-out dates.");
   }
   if ((end - start) / DAY < minimumDays) {
-    throw userError(`This property requires a stay of at least ${minimumDays} days.`);
+    throw userError(
+      `This property requires a stay of at least ${minimumDays} days.`,
+    );
   }
 }
 
@@ -17,27 +24,47 @@ export function overlaps(a: number, b: number, c: number, d: number) {
 }
 
 export function isAvailable(
-  listing: { availableFrom: number; minStay: number; calendarSyncThrough?: number },
+  listing: {
+    availableFrom: number;
+    minStay: number;
+    calendarSyncThrough?: number;
+  },
   blocks: { startDate: number; endDate: number }[],
   start: number,
   end: number,
 ) {
-  return (listing.calendarSyncThrough === undefined || end <= listing.calendarSyncThrough) &&
+  return (
+    (listing.calendarSyncThrough === undefined ||
+      end <= listing.calendarSyncThrough) &&
     start >= listing.availableFrom &&
     end - start >= Math.max(1, listing.minStay) * 30 * DAY &&
-    !blocks.some(block => overlaps(start, end, block.startDate, block.endDate));
+    !blocks.some((block) =>
+      overlaps(start, end, block.startDate, block.endDate),
+    )
+  );
 }
 
 export function searchDateRange(value: string, now = new Date()) {
   if (!value || value === "flexible") return {};
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const today = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
   let start: number;
   if (value === "this-month") start = today;
-  else if (value === "next-month") start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1);
-  else if (/^\d{4}-\d{2}(-\d{2})?$/.test(value)) start = Date.parse(value.length === 7 ? `${value}-01` : value);
+  else if (value === "next-month")
+    start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1);
+  else if (/^\d{4}-\d{2}(-\d{2})?$/.test(value))
+    start = Date.parse(value.length === 7 ? `${value}-01` : value);
   else return {};
   if (!Number.isFinite(start)) return {};
-  if (/^\d{4}-\d{2}(-\d{2})?$/.test(value) && new Date(start).toISOString().slice(0, 10) !== (value.length === 7 ? `${value}-01` : value)) return {};
+  if (
+    /^\d{4}-\d{2}(-\d{2})?$/.test(value) &&
+    new Date(start).toISOString().slice(0, 10) !==
+      (value.length === 7 ? `${value}-01` : value)
+  )
+    return {};
   return { moveIn: start, moveOut: start + 30 * DAY };
 }
 
@@ -95,7 +122,12 @@ export type StayEstimate = {
   months: number;
   monthlyRateCents: number;
   rentCents: number;
-  fees: { name: string; cents: number; refundable: boolean; frequency: "once" | "monthly" }[];
+  fees: {
+    name: string;
+    cents: number;
+    refundable: boolean;
+    frequency: "once" | "monthly";
+  }[];
   totalCents: number;
   refundableCents: number;
 };
@@ -119,7 +151,8 @@ export function stayEstimate(input: {
   )
     return null;
   const months = days / 30;
-  const rentCents = Math.round(input.monthlyRateCents * months);
+  // Prorated rent is an estimate: whole dollars read as one.
+  const rentCents = Math.round((input.monthlyRateCents * months) / 100) * 100;
   const fees = (input.fees ?? []).map((fee) => {
     const base = Math.round(fee.amount * 100);
     return {
@@ -182,12 +215,17 @@ export const CLOSED_STATUSES: readonly InquiryStatus[] = [
   "cancelled",
   "expired",
 ];
-export function statusLabel(status: InquiryStatus, origin?: "offer") {
+/** The viewer matters only while a request or offer waits for an answer. */
+export function statusLabel(
+  status: InquiryStatus,
+  origin?: "offer",
+  viewer: "owner" | "traveler" = "traveler",
+) {
   switch (status) {
     case "pending":
-      return "Awaiting owner";
+      return viewer === "owner" ? "Needs your answer" : "Awaiting owner";
     case "offered":
-      return "Special offer";
+      return viewer === "owner" ? "Offer sent" : "Special offer";
     case "accepted":
       return "Confirmed";
     case "declined":
@@ -284,5 +322,58 @@ export function bookingEventTitle(
       return "A document was received";
     case "document_unshared":
       return "A document is no longer shared";
+  }
+}
+
+/** The same events written for the person who took the action. */
+export function bookingEventActorTitle(
+  action: BookingEventAction,
+  origin?: "offer",
+) {
+  switch (action) {
+    case "inquiry_created":
+      return "You sent a stay request";
+    case "offer_sent":
+      return "You sent a special offer";
+    case "offer_accepted":
+      return "You accepted the special offer";
+    case "offer_declined":
+      return "You declined the special offer";
+    case "confirmed":
+      return "You confirmed this stay";
+    case "declined":
+      return "You declined this stay request";
+    case "withdrawn":
+      return origin === "offer"
+        ? "You withdrew the special offer"
+        : "You withdrew your stay request";
+    case "expired":
+      return origin === "offer"
+        ? "The special offer expired before you answered"
+        : "The stay request expired before you answered";
+    case "change_requested":
+      return "You requested a change";
+    case "change_declined":
+      return "You declined a change request";
+    case "change_withdrawn":
+      return "You withdrew your change request";
+    case "dates_changed":
+      return "You changed the stay dates";
+    case "cancelled":
+      return "You cancelled the stay";
+    case "calendar_repaired":
+      return "You repaired the calendar entry";
+    case "rental_tool_requested":
+      return "You requested a rental setup step";
+    case "rental_tool_received":
+      return "You completed a rental setup step";
+    case "rental_tool_owner_update":
+      return "You updated a rental setup step";
+    case "document_shared":
+      return "You shared a document";
+    case "document_received":
+      return "You uploaded a document";
+    case "document_unshared":
+      return "You stopped sharing a document";
   }
 }
