@@ -33,7 +33,8 @@ import {
  *   deployment. The browser uploads straight to Mux; it never sends the file
  *   through Convex. The upload URL is limited to the app origin (APP_URL).
  * - POST /mux/webhook (signed with MUX_WEBHOOK_SECRET) moves a video through
- *   waiting_upload -> processing -> ready or errored.
+ *   waiting_upload -> processing -> ready or errored; an asset deleted at Mux
+ *   (video.asset.deleted) also ends errored.
  * - Only the listing owner or an admin may upload, see unpublished videos or
  *   delete (`listing.landlordId === user._id || admin`).
  * - Decision D7: a video becoming ready, or a ready video being removed, is a
@@ -481,6 +482,9 @@ async function dropOrphan(
 
 const matched = v.object({ matched: v.boolean() });
 
+/** Stored when Mux reports the asset deleted outside this app. */
+const ASSET_DELETED = "This video was removed from the video service. Upload it again.";
+
 /** video.upload.asset_created */
 export const applyAssetCreated = internalMutation({
   args: {
@@ -602,6 +606,32 @@ export const applyErrored = internalMutation({
   },
 });
 
+/**
+ * video.asset.deleted: the asset is gone at Mux (deleted from the Mux
+ * dashboard or API, not through this app, which removes its row first).
+ * The row stays as a failed upload so the owner sees why and can upload
+ * again; a ready video disappearing is a visible change (D7), exactly as in
+ * applyErrored. An already failed row keeps its original reason.
+ */
+export const applyDeleted = internalMutation({
+  args: { assetId: v.string() },
+  returns: matched,
+  handler: async (ctx, args) => {
+    const video = await findVideo(ctx, { assetId: args.assetId });
+    if (!video) return { matched: false };
+    if (video.status === "errored") return { matched: true };
+    const wasReady = video.status === "ready";
+    await ctx.db.patch(video._id, {
+      status: "errored",
+      playbackId: undefined,
+      error: ASSET_DELETED,
+      updatedAt: Date.now(),
+    });
+    if (wasReady) await requireReapproval(ctx, video.listingId);
+    return { matched: true };
+  },
+});
+
 // ---------------------------------------------------------------------------
 // Webhook
 // ---------------------------------------------------------------------------
@@ -642,9 +672,12 @@ export const muxWebhook = httpAction(async (ctx, request) => {
   const length = Number(request.headers.get("content-length") ?? 0);
   if (length > MUX_WEBHOOK_MAX_BYTES)
     return json(413, { error: "Payload too large" });
-  const rawBody = await request.text();
-  if (rawBody.length > MUX_WEBHOOK_MAX_BYTES)
+  // The limit is in bytes: a string length counts UTF-16 units, which
+  // undercounts any non-ASCII body.
+  const bytes = await request.arrayBuffer();
+  if (bytes.byteLength > MUX_WEBHOOK_MAX_BYTES)
     return json(413, { error: "Payload too large" });
+  const rawBody = new TextDecoder().decode(bytes);
   if (
     !(await verifyMuxSignature(
       rawBody,
@@ -698,6 +731,10 @@ export const muxWebhook = httpAction(async (ctx, request) => {
           error: PROCESSING_FAILED,
         });
       }
+      break;
+    case "video.asset.deleted":
+      if (data.id)
+        await ctx.runMutation(internal.media.applyDeleted, { assetId: data.id });
       break;
     case "video.upload.errored":
     case "video.upload.cancelled":
