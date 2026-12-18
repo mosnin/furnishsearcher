@@ -10,6 +10,7 @@ import {
 } from "../../lib/search";
 import { DAY } from "../../lib/stays";
 import { listingPhotos } from "./photos";
+import { userError } from "./errors";
 export async function matchSearch(
   ctx: QueryCtx | MutationCtx,
   listing: Doc<"listings">,
@@ -41,7 +42,7 @@ export async function matchSearch(
       .filter((q) => q.gt(q.field("endDate"), earliest))
       .take(4001);
     if (blocks.length > 4000)
-      throw new Error(
+      throw userError(
         "A property's calendar needs review before dates can be confirmed.",
       );
     stay = availableSearchStay(listing, blocks, filters);

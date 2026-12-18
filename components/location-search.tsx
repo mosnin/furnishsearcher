@@ -6,6 +6,7 @@ import type { SearchFilters } from "@/lib/search";
 import type { PlaceCandidate } from "@/lib/geo";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { errorMessage } from "@/lib/errors";
 export function LocationSearch({
   filters,
   onChange,
@@ -43,7 +44,7 @@ export function LocationSearch({
             : "No location matched. Include a city or a full address.",
         );
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Location lookup failed.");
+      setMessage(errorMessage(e, "Location lookup failed."));
     } finally {
       setBusy(false);
     }

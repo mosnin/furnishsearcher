@@ -19,6 +19,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 const iso = (n: number) => new Date(n).toISOString().slice(0, 10);
 const date = (n: number) =>
   new Date(n).toLocaleDateString("en-US", { timeZone: "UTC" });
@@ -61,7 +62,7 @@ function ChangeForm({ booking, owner }: { booking: Booking; owner: boolean }) {
           : "Change request saved; current dates remain reserved until accepted",
       );
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save change.");
+      toast.error(errorMessage(e, "Could not save change."));
     } finally {
       setBusy(false);
     }
@@ -214,7 +215,7 @@ export default function BookingPage({
       await fn();
       toast.success(success);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not update booking.");
+      toast.error(errorMessage(e, "Could not update booking."));
     } finally {
       setBusy(false);
     }

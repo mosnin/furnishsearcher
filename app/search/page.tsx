@@ -52,6 +52,7 @@ import { useSearchAppearance } from "@/components/use-listing-observation";
 import { AppliedSearchSummary } from "@/components/applied-search-summary";
 import { DAY } from "@/lib/stays";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 type Listing = FunctionReturnType<typeof api.search.listings>["page"][number];
 type ViewMode = "list" | "map" | "split";
 const date = (value?: number) =>
@@ -71,7 +72,7 @@ function SearchPageInner() {
     } catch (error) {
       return {
         filters: {} as SearchFilters,
-        error: error instanceof Error ? error.message : "Invalid search.",
+        error: errorMessage(error, "Invalid search."),
       };
     }
   }, [query]);
@@ -161,7 +162,7 @@ function SearchPageInner() {
       setShowFilters(false);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Check your search fields.",
+        errorMessage(err, "Check your search fields."),
       );
     }
   }
@@ -425,7 +426,7 @@ function SearchPageInner() {
                 toast.success("Search saved");
               } catch (err) {
                 toast.error(
-                  err instanceof Error ? err.message : "Unable to save search.",
+                  errorMessage(err, "Unable to save search."),
                 );
               } finally {
                 setSaving(false);

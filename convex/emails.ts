@@ -3,6 +3,7 @@ import { internalAction, action } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import { v } from "convex/values";
 import { Resend } from "resend";
+import { userError } from "./lib/errors";
 
 const resend = {
   get emails() {
@@ -67,7 +68,7 @@ export const sendWelcomeEmail = action({
   returns: v.null(),
   handler: async (ctx, _args) => {
     if (!(await ctx.auth.getUserIdentity()))
-      throw new Error("Please sign in to continue.");
+      throw userError("Please sign in to continue.");
     if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) return null;
     const recipient = await ctx.runMutation(
       internal.emailContacts.claimWelcome,

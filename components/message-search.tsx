@@ -7,6 +7,7 @@ import { prepareMessageSearch } from "@/lib/message-search";
 import { formatDate } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { errorMessage } from "@/lib/errors";
 type Folder = "all" | "unread" | "archived" | "blocked";
 export function MessageSearch({
   folder,
@@ -69,7 +70,7 @@ export function MessageSearch({
             setError("");
             onActiveChange(true);
           } catch (e) {
-            setError(e instanceof Error ? e.message : "Enter a search query.");
+            setError(errorMessage(e, "Enter a search query."));
           }
         }}
       >

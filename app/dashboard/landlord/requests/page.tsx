@@ -25,6 +25,7 @@ import { formatPrice } from "@/lib/utils";
 import { DAY } from "@/lib/stays";
 import { Home, MessageSquare } from "lucide-react";
 import { useAuthState } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 
 type InboxItem = FunctionReturnType<
   typeof api.housingRequests.inbox
@@ -107,7 +108,7 @@ function RequestCard({ item }: { item: InboxItem }) {
       });
       router.push(`/dashboard/messages?conv=${id}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to send your reply.");
+      setError(errorMessage(e, "Unable to send your reply."));
     } finally {
       setBusy(false);
     }
@@ -434,9 +435,7 @@ function AccountRequests() {
       await savePreferences(change);
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Could not save lead preferences.",
+        errorMessage(error, "Could not save lead preferences."),
       );
     } finally {
       setSavingPreferences(false);

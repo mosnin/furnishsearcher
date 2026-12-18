@@ -11,6 +11,7 @@ import type { MutationCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import { requireUser } from "./auth";
 import { conversationKey, requireMessagingAllowed } from "./messageAccess";
+import { userError } from "./errors";
 
 export async function sendListingMessage(
   ctx: MutationCtx,
@@ -26,16 +27,16 @@ export async function sendListingMessage(
   },
 ) {
   const sender = await requireUser(ctx);
-  if (sender._id !== args.senderId) throw new Error("Not authorized");
+  if (sender._id !== args.senderId) throw userError("Not authorized");
   if (args.senderId === args.receiverId)
-    throw new Error("You cannot message yourself.");
+    throw userError("You cannot message yourself.");
   if (args.origin === "housing_request" && !args.housingRequestId)
-    throw new Error(
+    throw userError(
       "Housing-request messages require their native request binding.",
     );
   const content = args.content.trim();
   if (!content || content.length > 2000)
-    throw new Error("Enter a message of up to 2,000 characters.");
+    throw userError("Enter a message of up to 2,000 characters.");
   const inquiry = args.rentalInquiryId
     ? await ctx.db.get(args.rentalInquiryId)
     : null;
@@ -47,7 +48,7 @@ export async function sendListingMessage(
       ![inquiry.tenantId, inquiry.landlordId].includes(args.receiverId) ||
       args.receiverId === sender._id)
   )
-    throw new Error(
+    throw userError(
       "This inquiry does not belong to these conversation participants and property.",
     );
   if (args.clientRequestId) {
@@ -56,7 +57,7 @@ export async function sendListingMessage(
         args.clientRequestId,
       )
     )
-      throw new Error("Invalid send reference.");
+      throw userError("Invalid send reference.");
     const previous = await ctx.db
       .query("messages")
       .withIndex("by_sender_request", (q) =>
@@ -76,7 +77,7 @@ export async function sendListingMessage(
           previous.rentalInquiryId !== undefined) &&
           previous.rentalInquiryId !== args.rentalInquiryId)
       )
-        throw new Error("Send reference already used for another message.");
+        throw userError("Send reference already used for another message.");
       return {
         messageId: previous._id,
         conversationId: previous.conversationDocId,
@@ -89,9 +90,9 @@ export async function sendListingMessage(
     ctx.db.get(args.listingId),
   ]);
   if (!receiver || !listing)
-    throw new Error("Property or recipient not found.");
+    throw userError("Property or recipient not found.");
   if (listing.landlordId !== sender._id && listing.landlordId !== receiver._id)
-    throw new Error("Messages must include the property owner.");
+    throw userError("Messages must include the property owner.");
   const senderIsLandlord = sender._id === listing.landlordId;
   const tenantId = senderIsLandlord ? receiver._id : sender._id;
   const existing = await ctx.db
@@ -108,7 +109,7 @@ export async function sendListingMessage(
       inquiry.landlordId !== listing.landlordId ||
       inquiry.tenantId !== tenantId
     )
-      throw new Error("This property is not accepting new messages.");
+      throw userError("This property is not accepting new messages.");
   }
   if (args.housingRequestId) {
     const request = await ctx.db.get(args.housingRequestId);
@@ -117,7 +118,7 @@ export async function sendListingMessage(
       request.userId !== receiver._id ||
       listing.landlordId !== sender._id
     )
-      throw new Error(
+      throw userError(
         "This housing request does not belong to these offer participants.",
       );
   }
@@ -175,7 +176,7 @@ export async function sendListingMessage(
       inquiry.tenantId !== tenantId ||
       (inquiry.conversationId && inquiry.conversationId !== conversationId)
     )
-      throw new Error("The inquiry conversation association needs review.");
+      throw userError("The inquiry conversation association needs review.");
     if (!inquiry.conversationId)
       await ctx.db.patch(inquiry._id, { conversationId });
   }

@@ -16,6 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 
 const date = (value: number) =>
   new Date(value).toLocaleDateString("en-US", { timeZone: "UTC" });
@@ -42,7 +43,7 @@ export default function InquiriesPage() {
       await respond({ id, decision });
       toast.success(`Inquiry ${decision}`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Unable to update inquiry.");
+      toast.error(errorMessage(e, "Unable to update inquiry."));
     } finally {
       setBusy(null);
     }
@@ -168,9 +169,7 @@ export default function InquiriesPage() {
                       );
                     } catch (e) {
                       toast.error(
-                        e instanceof Error
-                          ? e.message
-                          : "Could not request review.",
+                        errorMessage(e, "Could not request review."),
                       );
                     }
                   }}

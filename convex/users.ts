@@ -25,6 +25,7 @@ import { requireUser } from "./lib/auth";
 import { queueNameSync } from "./lib/inbox";
 import { profileView } from "./lib/profileImages";
 import { canReadTraveler } from "./lib/reviews";
+import { userError } from "./lib/errors";
 
 const REFERRAL_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -51,10 +52,10 @@ export const ensureCurrent = mutation({
   args: { referralCode: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Please sign in to continue.");
+    if (!identity) throw userError("Please sign in to continue.");
     const authUser = await currentAuthUser(ctx);
     if (!authUser || authUser._id !== identity.subject)
-      throw new Error("Your sign-in expired. Log in again.");
+      throw userError("Your sign-in expired. Log in again.");
     const existing = await assertSubjectActive(ctx, authUser._id);
     if (existing) {
       if (args.referralCode)
@@ -62,16 +63,16 @@ export const ensureCurrent = mutation({
       return { status: accountStatus(existing), user: await accountView(ctx, existing) };
     }
     if (authUser.emailVerified !== true)
-      throw new Error("Confirm your email first.");
+      throw userError("Confirm your email first.");
     let email: string;
     try {
       email = canonicalEmail(authUser.email);
     } catch {
-      throw new Error("A verified account email is required.");
+      throw userError("A verified account email is required.");
     }
     const { candidates, suspended } = await legacyLinkMatches(ctx, email);
     // A suspended legacy account with this email is not escaped by signing in again.
-    if (suspended) throw new Error(ACCOUNT_SUSPENDED);
+    if (suspended) throw userError(ACCOUNT_SUSPENDED);
     const reviews = await ctx.db
       .query("authLinkReviews")
       .withIndex("by_auth_user_id", (q) => q.eq("authUserId", authUser._id))
@@ -179,30 +180,30 @@ export const updateProfile = mutation({
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller) throw new Error("User not found");
+    if (!caller) throw userError("User not found");
 
     // Only allow editing own profile (admins can edit any)
     if (caller.role !== "admin" && caller._id !== args.userId) {
-      throw new Error("Not authorized to edit this profile");
+      throw userError("Not authorized to edit this profile");
     }
 
     if (args.linkedinVerified === true)
-      throw new Error(
+      throw userError(
         "A LinkedIn badge requires a verified provider connection.",
       );
     const { userId, ...fields } = args;
     const user = await ctx.db.get(userId);
-    if (!user) throw new Error(`User ${userId} not found`);
+    if (!user) throw userError(`User ${userId} not found`);
 
     if (
       (args.profilePhoto !== undefined &&
         args.profilePhoto !== user.profilePhoto) ||
       (args.petPhoto !== undefined && args.petPhoto !== user.petPhoto)
     )
-      throw new Error(
+      throw userError(
         "Use the profile photo editor to upload, replace or remove photos.",
       );
     const patch: Record<string, unknown> = {};
@@ -249,7 +250,7 @@ export const confirmPhone = mutation({
       authUser.phoneNumberVerified !== true ||
       authUser.phoneNumber !== phone
     )
-      throw new Error(
+      throw userError(
         "Your sign-in account has not confirmed this number. Verify it and try again. Contact support if confirmation is unavailable.",
       );
     const mode = contactMode();

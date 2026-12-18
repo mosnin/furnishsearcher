@@ -30,6 +30,7 @@ import {
   documentKeys,
   MAX_DOCUMENT_BYTES,
 } from "./lib/documentCrypto";
+import { userError } from "./lib/errors";
 export const capabilities = query({
   args: {},
   returns: v.object({ privateFiles: v.boolean(), maxBytes: v.number() }),
@@ -146,7 +147,7 @@ export const reserveUpload = mutation({
       title.length > 120 ||
       !/^[a-zA-Z0-9_-]{16,100}$/.test(args.requestId)
     )
-      throw new Error(
+      throw userError(
         "Enter a document title of 3–120 characters and a valid upload reference.",
       );
     const old = await ctx.db
@@ -164,7 +165,7 @@ export const reserveUpload = mutation({
         old.kind !== args.kind ||
         old.filename !== filename
       )
-        throw new Error("Upload reference already used for another file.");
+        throw userError("Upload reference already used for another file.");
       return old._id;
     }
     if (args.documentId) {
@@ -177,22 +178,22 @@ export const reserveUpload = mutation({
         doc.title !== title ||
         doc.signingSessionId
       )
-        throw new Error(
+        throw userError(
           "Review the current document before adding a version. Signing documents are immutable; create an addendum or new document.",
         );
       if (doc.versionCount >= 20)
-        throw new Error(
+        throw userError(
           "This document has 20 versions. Create a new document.",
         );
     } else {
       if (args.expectedVersionId)
-        throw new Error("Choose the existing document for this version.");
+        throw userError("Choose the existing document for this version.");
       const docs = await ctx.db
         .query("rentalDocuments")
         .withIndex("by_inquiry", (q) => q.eq("inquiryId", inquiry._id))
         .take(51);
       if (docs.length >= 50)
-        throw new Error(
+        throw userError(
           "This stay has 50 documents. Remove unshared drafts before uploading more.",
         );
     }
@@ -203,7 +204,7 @@ export const reserveUpload = mutation({
       )
       .take(21);
     if (recent.length >= 20)
-      throw new Error(
+      throw userError(
         "Document upload allowance reached. Try again in an hour.",
       );
     return ctx.db.insert("rentalDocumentUploads", {
@@ -230,7 +231,7 @@ export const uploadInfo = internalQuery({
       r.creatorId !== u._id ||
       (r.state !== "completed" && r.createdAt < Date.now() - 15 * 60000)
     )
-      throw new Error("Upload reservation expired or unavailable.");
+      throw userError("Upload reservation expired or unavailable.");
     const { inquiry } = await requireBooking(ctx, r.inquiryId);
     if (r.state !== "completed") requireDocumentWork(inquiry.status);
     const version = r.versionId ? await ctx.db.get(r.versionId) : null;
@@ -257,12 +258,12 @@ export const completeUpload = internalMutation({
       r.creatorId !== u._id ||
       (r.state !== "completed" && r.createdAt < Date.now() - 15 * 60000)
     )
-      throw new Error("Upload reservation expired or unavailable.");
+      throw userError("Upload reservation expired or unavailable.");
     const { inquiry } = await requireBooking(ctx, r.inquiryId);
     if (r.state === "completed") {
       const prior = r.versionId ? await ctx.db.get(r.versionId) : null;
       if (!prior || prior.sha256 !== args.sha256)
-        throw new Error("Upload reference already used for different content.");
+        throw userError("Upload reference already used for different content.");
       return { versionId: prior._id, reused: true };
     }
     requireDocumentWork(inquiry.status);
@@ -290,7 +291,7 @@ export const completeUpload = internalMutation({
         doc.signingSessionId ||
         doc.versionCount >= 20
       )
-        throw new Error(
+        throw userError(
           "The document changed during upload. Start a new version upload.",
         );
       count = doc.versionCount;
@@ -300,7 +301,7 @@ export const completeUpload = internalMutation({
         .withIndex("by_inquiry", (q) => q.eq("inquiryId", r.inquiryId))
         .take(51);
       if (docs.length >= 50)
-        throw new Error("This stay has reached its document allowance.");
+        throw userError("This stay has reached its document allowance.");
       documentId = await ctx.db.insert("rentalDocuments", {
         inquiryId: r.inquiryId,
         creatorId: u._id,
@@ -353,7 +354,7 @@ export const share = mutation({
       doc.latestVersionId !== args.versionId ||
       doc.signingSessionId
     )
-      throw new Error(
+      throw userError(
         "Only the uploader can share the current document version; active signing copies are locked.",
       );
     if (!(doc.state === "shared" && doc.sharedVersionId === args.versionId))
@@ -383,7 +384,7 @@ export const unshare = mutation({
   handler: async (ctx, args) => {
     const { doc, user, inquiry } = await requireDocument(ctx, args.documentId);
     if (doc.creatorId !== user._id || doc.signingSessionId)
-      throw new Error(
+      throw userError(
         "Only the uploader can revoke a shared draft; signing copies retain their signed history.",
       );
     if (!doc.sharedVersionId) return null;
@@ -416,7 +417,7 @@ export const acknowledge = mutation({
       doc.sharedVersionId !== version._id ||
       doc.state !== "shared"
     )
-      throw new Error("Acknowledge the version shared with you.");
+      throw userError("Acknowledge the version shared with you.");
     if (version.acknowledgedBy === user._id) return null;
     await ctx.db.patch(version._id, {
       acknowledgedBy: user._id,
@@ -443,12 +444,12 @@ export const removeDraft = mutation({
       doc.sharedVersionId ||
       doc.signingSessionId
     )
-      throw new Error(
+      throw userError(
         "Only the uploader can remove an unshared draft without signing history.",
       );
     const { versions, removable } = await draftVersions(ctx, doc._id);
     if (!removable)
-      throw new Error(
+      throw userError(
         "This copy has receipt or signing history. Contact support for controlled deletion.",
       );
     await docAudit(ctx, doc, user._id, "draft_deleted");

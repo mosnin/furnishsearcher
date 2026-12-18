@@ -34,6 +34,7 @@ import {
   type ListingDetails,
 } from "@/lib/listing-details";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 
 interface FormData {
   details: ListingDetails;
@@ -244,9 +245,7 @@ function NewListingForm() {
         validateListingDetails(form.details);
       } catch (error) {
         toast.error(
-          error instanceof Error
-            ? error.message
-            : "Review the property details.",
+          errorMessage(error, "Review the property details."),
         );
         return false;
       }
@@ -325,9 +324,7 @@ function NewListingForm() {
       );
     } catch (err) {
       toast.error(
-        err instanceof Error
-          ? err.message
-          : "Failed to create listing. Please try again.",
+        errorMessage(err, "Failed to create listing. Please try again."),
       );
     } finally {
       setSubmitting(false);

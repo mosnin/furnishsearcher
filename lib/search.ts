@@ -9,6 +9,7 @@ import {
 import { DAY, validateStay, searchDateRange } from "./stays";
 import { normalizeCity, normalizeState, US_STATES } from "./locations";
 import { AMENITIES, PROPERTY_TYPES, SORT_OPTIONS } from "./search-options";
+import { userError } from "../convex/lib/errors";
 export type SearchFilters = {
   mapBounds?: Bounds;
   nearLatitude?: number;
@@ -65,13 +66,13 @@ export const SEARCH_KEYS = [
 ] as const;
 export function parseDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value))
-    throw new Error("Use a valid calendar date.");
+    throw userError("Use a valid calendar date.");
   const date = Date.parse(value);
   if (
     !Number.isFinite(date) ||
     new Date(date).toISOString().slice(0, 10) !== value
   )
-    throw new Error("Use a valid calendar date.");
+    throw userError("Use a valid calendar date.");
   return date;
 }
 export function normalizeSearch(input: SearchFilters): SearchFilters {
@@ -88,7 +89,7 @@ export function normalizeSearch(input: SearchFilters): SearchFilters {
       input.nearLongitude === undefined ||
       input.radiusMiles === undefined
     )
-      throw new Error("Choose a reference location and distance together.");
+      throw userError("Choose a reference location and distance together.");
     validatePoint({
       latitude: input.nearLatitude,
       longitude: input.nearLongitude,
@@ -98,13 +99,13 @@ export function normalizeSearch(input: SearchFilters): SearchFilters {
       input.radiusMiles < 0.5 ||
       input.radiusMiles > 100
     )
-      throw new Error("Choose a distance from 0.5 to 100 miles.");
+      throw userError("Choose a distance from 0.5 to 100 miles.");
     result.nearLatitude = input.nearLatitude;
     result.nearLongitude = input.nearLongitude;
     result.radiusMiles = input.radiusMiles;
     if (input.nearLabel) {
       if (input.nearLabel.length > 200)
-        throw new Error("Reference location label is too long.");
+        throw userError("Reference location label is too long.");
       result.nearLabel = input.nearLabel.trim();
     }
   }
@@ -118,7 +119,7 @@ export function normalizeSearch(input: SearchFilters): SearchFilters {
   ] as const) {
     const value = input[key]?.trim().replace(/\s+/g, " ");
     if (value && value.length > (key === "location" ? 200 : 128))
-      throw new Error("Search location or property ID is too long.");
+      throw userError("Search location or property ID is too long.");
     if (value) result[key] = value;
   }
   if (result.state) result.state = normalizeState(result.state);
@@ -160,7 +161,7 @@ export function normalizeSearch(input: SearchFilters): SearchFilters {
         key !== "bathrooms" &&
         !Number.isInteger(value))
     )
-      throw new Error("Enter a valid price, room count or occupancy.");
+      throw userError("Enter a valid price, room count or occupancy.");
     result[key] = value;
   }
   if (
@@ -168,18 +169,18 @@ export function normalizeSearch(input: SearchFilters): SearchFilters {
     result.maxPrice !== undefined &&
     result.minPrice > result.maxPrice
   )
-    throw new Error("Minimum rent cannot exceed maximum rent.");
+    throw userError("Minimum rent cannot exceed maximum rent.");
   const types =
     input.propertyTypes ?? (input.propertyType ? [input.propertyType] : []);
   if (types.length > 10 || (input.amenities?.length ?? 0) > 40)
-    throw new Error("Too many search filters.");
+    throw userError("Too many search filters.");
   const normalizedTypes = [
     ...new Set(
       types.map((value) => {
         const type = PROPERTY_TYPES.find(
           (t) => t.toLowerCase() === value.trim().toLowerCase(),
         );
-        if (!type) throw new Error("Unknown property type.");
+        if (!type) throw userError("Unknown property type.");
         return type;
       }),
     ),
@@ -191,7 +192,7 @@ export function normalizeSearch(input: SearchFilters): SearchFilters {
         const amenity = AMENITIES.find(
           (a) => a.toLowerCase() === value.trim().toLowerCase(),
         );
-        if (!amenity) throw new Error("Unknown amenity.");
+        if (!amenity) throw userError("Unknown amenity.");
         return amenity;
       }),
     ),
@@ -210,7 +211,7 @@ export function normalizeSearch(input: SearchFilters): SearchFilters {
   ] as const) {
     if (result.amenities?.includes(label)) {
       if (result[key] === false)
-        throw new Error("Conflicting amenity filters.");
+        throw userError("Conflicting amenity filters.");
       result[key] = true;
       result.amenities = result.amenities.filter((a) => a !== label);
     }
@@ -220,28 +221,28 @@ export function normalizeSearch(input: SearchFilters): SearchFilters {
     input.flexibleDays !== undefined &&
     ![0, 7, 14, 30].includes(input.flexibleDays)
   )
-    throw new Error("Choose exact dates or flexibility of 7, 14 or 30 days.");
+    throw userError("Choose exact dates or flexibility of 7, 14 or 30 days.");
   if (input.moveIn !== undefined || input.moveOut !== undefined) {
     if (input.moveIn === undefined || input.moveOut === undefined)
-      throw new Error("Choose both stay dates.");
+      throw userError("Choose both stay dates.");
     validateStay(input.moveIn, input.moveOut);
     if (Math.abs(input.moveIn) > 8.64e15 || Math.abs(input.moveOut) > 8.64e15)
-      throw new Error("Choose valid stay dates.");
+      throw userError("Choose valid stay dates.");
     if (
       ![input.moveIn, input.moveOut].every((value) =>
         /^\d{4}-/.test(new Date(value).toISOString()),
       )
     )
-      throw new Error("Choose dates with a four-digit year.");
+      throw userError("Choose dates with a four-digit year.");
     result.moveIn = input.moveIn;
     result.moveOut = input.moveOut;
     if (![0, 7, 14, 30].includes(input.flexibleDays ?? 0))
-      throw new Error("Choose exact dates or flexibility of 7, 14 or 30 days.");
+      throw userError("Choose exact dates or flexibility of 7, 14 or 30 days.");
     if (input.flexibleDays) result.flexibleDays = input.flexibleDays;
   } else if (input.flexibleDays)
-    throw new Error("Choose dates before adding flexibility.");
+    throw userError("Choose dates before adding flexibility.");
   if (input.sort && !SORT_OPTIONS.includes(input.sort))
-    throw new Error("Choose a supported sort order.");
+    throw userError("Choose a supported sort order.");
   result.sort = input.sort ?? "newest";
   return result;
 }
@@ -253,7 +254,7 @@ export function parseSearchParams(
   const bounds = params.get("bounds");
   if (bounds) {
     const values = bounds.split(",").map(Number);
-    if (values.length !== 4) throw new Error("Choose valid map bounds.");
+    if (values.length !== 4) throw userError("Choose valid map bounds.");
     input.mapBounds = {
       south: values[0],
       west: values[1],
@@ -300,7 +301,7 @@ export function parseSearchParams(
     const value = params.get(key);
     if (value === null || value === "") continue;
     if (!["true", "false", "1", "0"].includes(value))
-      throw new Error("Invalid filter value.");
+      throw userError("Invalid filter value.");
     input[key] = value === "true" || value === "1";
   }
   input.propertyTypes = params.getAll("propertyType").filter(Boolean);
@@ -308,7 +309,7 @@ export function parseSearchParams(
   const start = params.get("moveIn"),
     end = params.get("moveOut");
   if (start || end) {
-    if (!start || !end) throw new Error("Choose both stay dates.");
+    if (!start || !end) throw userError("Choose both stay dates.");
     input.moveIn = parseDate(start);
     input.moveOut = parseDate(end);
   } else if (params.get("date"))

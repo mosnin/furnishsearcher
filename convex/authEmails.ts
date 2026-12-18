@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { Resend } from "resend";
 import { internalAction } from "./_generated/server";
 import { authEmailSender, renderAuthEmail } from "./lib/authEmail";
+import { userError } from "./lib/errors";
 
 const otpType = v.union(
   v.literal("sign-in"),
@@ -32,7 +33,7 @@ export const deliver = internalAction({
   handler: async (_ctx, { message }) => {
     const from = authEmailSender(process.env);
     if (!process.env.RESEND_API_KEY || !from)
-      throw new Error("Email delivery is not configured.");
+      throw userError("Email delivery is not configured.");
     const { subject, text, html } = renderAuthEmail(message);
     const result = await new Resend(process.env.RESEND_API_KEY).emails.send({
       from,
@@ -41,7 +42,7 @@ export const deliver = internalAction({
       text,
       html,
     });
-    if (result.error) throw new Error("We could not send the email. Try again.");
+    if (result.error) throw userError("We could not send the email. Try again.");
     return null;
   },
 });

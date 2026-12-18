@@ -1,6 +1,7 @@
 import type { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc } from "../_generated/dataModel";
 import { components } from "../_generated/api";
+import { userError } from "./errors";
 type Ctx = QueryCtx | MutationCtx;
 
 /**
@@ -67,16 +68,16 @@ export async function assertSubjectActive(ctx: Ctx, authUserId: string) {
   const user = await linkedUser(ctx, authUserId);
   if (!user) return null;
   if (user.suspendedAt !== undefined && !isOffboarded(user))
-    throw new Error(ACCOUNT_SUSPENDED);
-  if (!(await isActiveDoc(ctx, user))) throw new Error(ACCOUNT_UNAVAILABLE);
+    throw userError(ACCOUNT_SUSPENDED);
+  if (!(await isActiveDoc(ctx, user))) throw userError(ACCOUNT_UNAVAILABLE);
   return user;
 }
 
 export async function requireUser(ctx: Ctx) {
   const identity = await ctx.auth.getUserIdentity();
-  if (!identity) throw new Error("Please sign in to continue.");
+  if (!identity) throw userError("Please sign in to continue.");
   const user = await assertSubjectActive(ctx, identity.subject);
-  if (!user) throw new Error("Complete your profile first.");
+  if (!user) throw userError("Complete your profile first.");
   return user;
 }
 

@@ -9,6 +9,7 @@ import { ChevronLeft, ChevronRight, Trash2, Plus, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Doc } from "@/convex/_generated/dataModel";
+import { errorMessage } from "@/lib/errors";
 
 type AvailabilityBlock = Doc<"availabilityBlocks">;
 
@@ -152,7 +153,7 @@ export function AvailabilityCalendar({
       setTitle("");
       setNote("");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save event.");
+      toast.error(errorMessage(e, "Could not save event."));
     } finally {
       setBusy(false);
     }
@@ -572,9 +573,7 @@ function CalendarEventEditor({
               });
             } catch (e) {
               toast.error(
-                e instanceof Error
-                  ? e.message
-                  : "Could not save calendar event.",
+                errorMessage(e, "Could not save calendar event."),
               );
             } finally {
               setBusy(false);

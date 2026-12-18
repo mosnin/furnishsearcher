@@ -5,6 +5,7 @@ import { requireUser } from "./auth";
 import { DAY, isAvailable, validateStay } from "../../lib/stays";
 import type { Infer } from "convex/values";
 import { eventAction } from "../validators/bookings";
+import { userError } from "./errors";
 export async function requireBooking(
   ctx: QueryCtx | MutationCtx,
   id: Id<"bookingInquiries">,
@@ -12,7 +13,7 @@ export async function requireBooking(
   const user = await requireUser(ctx),
     inquiry = await ctx.db.get(id);
   if (!inquiry || ![inquiry.tenantId, inquiry.landlordId].includes(user._id))
-    throw new Error("This booking is private.");
+    throw userError("This booking is private.");
   return { user, inquiry };
 }
 export const bookingRevision = (i: Doc<"bookingInquiries">) =>
@@ -23,13 +24,13 @@ export function requireCurrentBooking(
   allowEnded = false,
 ) {
   if (i.status !== "accepted")
-    throw new Error("Only a confirmed booking can be changed.");
+    throw userError("Only a confirmed booking can be changed.");
   if (bookingRevision(i) !== revision)
-    throw new Error(
+    throw userError(
       "This booking changed. Review its current dates and try again.",
     );
   if (!allowEnded && i.moveOut <= Math.floor(Date.now() / DAY) * DAY)
-    throw new Error(
+    throw userError(
       "This stay has ended. Ask the owner to record any agreed correction.",
     );
 }
@@ -49,7 +50,7 @@ export async function bookingBlock(
     b.endDate !== i.moveOut ||
     b.type !== "booked"
   )
-    throw new Error(
+    throw userError(
       "The booking calendar needs repair before changing the stay.",
     );
   return b;
@@ -64,7 +65,7 @@ export async function requireFreeDates(
 ) {
   const l = await ctx.db.get(i.listingId);
   if (!l || l.landlordId !== i.landlordId)
-    throw new Error("Property ownership needs review.");
+    throw userError("Property ownership needs review.");
   const minimumDays =
     i.minimumStayDaysAtConfirmation ??
     Math.max(
@@ -74,13 +75,13 @@ export async function requireFreeDates(
   validateStay(start, end, minimumDays);
   const today = Math.floor(Date.now() / DAY) * DAY;
   if (!allowPast && i.moveIn < today && start !== i.moveIn)
-    throw new Error(
+    throw userError(
       "Check-in has already occurred; keep the original move-in date.",
     );
   if (!allowPast && i.moveIn >= today && start < today)
-    throw new Error("Move-in cannot be in the past.");
+    throw userError("Move-in cannot be in the past.");
   if (!allowPast && end <= today)
-    throw new Error("Choose a future checkout date.");
+    throw userError("Choose a future checkout date.");
   const blocks = await ctx.db
     .query("availabilityBlocks")
     .withIndex("by_listing_end", (q) =>
@@ -88,7 +89,7 @@ export async function requireFreeDates(
     )
     .take(4001);
   if (blocks.length > 4000)
-    throw new Error(
+    throw userError(
       "This calendar needs review before availability can be confirmed.",
     );
   // Current occupancy remains valid after owner rules change; new dates still require calendar coverage and the agreed unit.
@@ -109,7 +110,7 @@ export async function requireFreeDates(
       end,
     )
   )
-    throw new Error("The proposed dates are no longer available.");
+    throw userError("The proposed dates are no longer available.");
 }
 export async function recordBookingEvent(
   ctx: MutationCtx,
@@ -175,7 +176,7 @@ export async function applyChange(
   await supersedePending(ctx, i, actor);
   if (change.kind === "dates") {
     if (change.moveIn === undefined || change.moveOut === undefined)
-      throw new Error("Missing proposed dates.");
+      throw userError("Missing proposed dates.");
     await requireFreeDates(
       ctx,
       i,

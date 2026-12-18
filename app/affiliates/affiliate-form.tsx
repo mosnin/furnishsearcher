@@ -5,6 +5,7 @@ import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useState } from "react";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 
 export default function AffiliateForm() {
   const [form, setForm] = useState({
@@ -41,9 +42,7 @@ export default function AffiliateForm() {
       toast.success("Your partnership inquiry has been saved.");
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Could not save your inquiry. Please try again.",
+        errorMessage(error, "Could not save your inquiry. Please try again."),
       );
     } finally {
       setSubmitting(false);

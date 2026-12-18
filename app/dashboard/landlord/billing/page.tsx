@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CreditCard, Star, Receipt, Calendar } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 
 type Subscription = Doc<"subscriptions"> & { paidAccessGranted: boolean };
 type Payment = Doc<"payments">;
@@ -77,9 +78,7 @@ export default function LandlordBillingPage() {
       window.location.assign(await portal({}));
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to open billing portal",
+        errorMessage(error, "Unable to open billing portal"),
       );
     } finally {
       setOpeningPortal(false);

@@ -12,6 +12,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { errorMessage } from "@/lib/errors";
 
 export function LeadEmailPreferences() {
   const { isAuthenticated } = useConvexAuth();
@@ -62,7 +63,7 @@ export function LeadEmailPreferences() {
       );
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Could not save email settings.",
+        errorMessage(e, "Could not save email settings."),
       );
     } finally {
       setBusy(false);

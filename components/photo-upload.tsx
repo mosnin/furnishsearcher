@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Camera, Upload, ImageIcon, X, Loader2 } from "lucide-react";
 import { convexToken } from "@/lib/auth-client";
+import { errorMessage } from "@/lib/errors";
 
 type Variant = "avatar" | "cover" | "listing";
 
@@ -85,9 +86,7 @@ export function PhotoUpload({
     } catch (err) {
       console.error(err);
       toast.error(
-        err instanceof Error
-          ? err.message
-          : "Failed to upload photo. Please try again.",
+        errorMessage(err, "Failed to upload photo. Please try again."),
       );
       setPreview(currentUrl ?? null);
     } finally {

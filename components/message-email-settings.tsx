@@ -7,6 +7,7 @@ import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { useAuthState } from "@/components/auth/use-account";
 import { authClient } from "@/lib/auth-client";
+import { errorMessage } from "@/lib/errors";
 import { Turnstile, captchaHeaders, turnstileEnabled } from "@/components/turnstile";
 
 export function MessageEmailSettings() {
@@ -36,7 +37,7 @@ function AccountEmailSettings() {
     try {
       await action();
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : failure);
+      setError(errorMessage(err, failure));
     } finally {
       setBusy(false);
     }

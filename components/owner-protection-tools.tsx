@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 
 function InsuranceEstimate() {
   const available = useQuery(api.insurance.availability);
@@ -128,9 +129,7 @@ function InsuranceEstimate() {
                 setResult({ ...response, key, id: property.id });
               } catch (e) {
                 setError(
-                  e instanceof Error
-                    ? e.message
-                    : "The estimate could not be confirmed. Check with Steadily before retrying.",
+                  errorMessage(e, "The estimate could not be confirmed. Check with Steadily before retrying."),
                 );
               } finally {
                 setBusy(false);

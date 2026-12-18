@@ -28,6 +28,7 @@ import {
   stats,
   audit,
 } from "./lib/reviews";
+import { userError } from "./lib/errors";
 const privateReview = v.object({
   ...publicReview.fields,
   listingId: v.id("listings"),
@@ -141,14 +142,14 @@ export const create = mutation({
   returns: v.id("reviews"),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
-    if (user._id !== args.reviewerId) throw new Error("Not authorized.");
+    if (user._id !== args.reviewerId) throw userError("Not authorized.");
     const listing = await ctx.db.get(args.listingId);
     if (!listing || listing.landlordId !== args.landlordId)
-      throw new Error("Property owner does not match.");
+      throw userError("Property owner does not match.");
     const kind = args.kind ?? "property",
       subjectId = kind === "property" ? listing.landlordId : args.subjectId;
     if (!subjectId || subjectId === user._id)
-      throw new Error("You cannot review yourself.");
+      throw userError("You cannot review yourself.");
     const existing = await existingReview(
       ctx,
       user._id,
@@ -172,27 +173,27 @@ export const create = mutation({
       (user._id !== listing.landlordId ||
         (!existing && !invitation && !(await canReadTraveler(ctx, subjectId))))
     )
-      throw new Error(
+      throw userError(
         "Only this property's owner can review a traveler with an established inquiry or conversation.",
       );
     const subject = await ctx.db.get(subjectId);
     if (!subject || !(await isActiveDoc(ctx, subject)))
-      throw new Error(
+      throw userError(
         "Review subject is unavailable. Contact support about the prior stay.",
       );
     const details = validateReview(args);
     await checkStay(ctx, { ...args, ...details, kind, subjectId });
 
     if (existing && !canResubmitReview(existing.status))
-      throw new Error(
+      throw userError(
         "You have already submitted this review. Contact support for removal.",
       );
     if (existing && args.expectedRevision !== (existing.revision ?? 0))
-      throw new Error(
+      throw userError(
         "The review changed. Reopen the current submission before resubmitting.",
       );
     if (!existing && args.expectedRevision !== undefined)
-      throw new Error("The prior review is unavailable. Refresh its status.");
+      throw userError("The prior review is unavailable. Refresh its status.");
     const recent = await ctx.db
       .query("reviews")
       .withIndex("by_reviewer", (q) => q.eq("reviewerId", user._id))
@@ -202,7 +203,7 @@ export const create = mutation({
       !existing &&
       recent.filter((r) => r.createdAt > Date.now() - 86400000).length >= 10
     )
-      throw new Error("Daily review limit reached.");
+      throw userError("Daily review limit reached.");
     const fields = {
       ...details,
       kind,
@@ -276,7 +277,7 @@ export const context = query({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx),
       listing = await ctx.db.get(args.listingId);
-    if (!listing) throw new Error("Property not found.");
+    if (!listing) throw userError("Property not found.");
     const kind = args.kind ?? "property",
       subjectId = kind === "property" ? listing.landlordId : args.subjectId;
     const existing = await existingReview(
@@ -310,7 +311,7 @@ export const context = query({
         )
         .first();
       if (!history)
-        throw new Error(
+        throw userError(
           "Property is unavailable. Contact support about a past stay.",
         );
     }
@@ -398,9 +399,9 @@ export const listPublic = query({
       [args.listingId, args.landlordId, args.travelerId].filter(Boolean)
         .length !== 1
     )
-      throw new Error("Choose one review subject.");
+      throw userError("Choose one review subject.");
     if (args.travelerId && !(await canReadTraveler(ctx, args.travelerId)))
-      throw new Error(
+      throw userError(
         "Traveler reviews are private to the traveler and established counterparties.",
       );
     const q = args.listingId
@@ -460,7 +461,7 @@ export const getByReviewer = query({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     if (user._id !== args.reviewerId && user.role !== "admin")
-      throw new Error("Not authorized.");
+      throw userError("Not authorized.");
     return Promise.all(
       (
         await ctx.db
@@ -531,14 +532,14 @@ export const respond = mutation({
       (r.subjectId ?? r.landlordId) !== user._id ||
       r.status !== "approved"
     )
-      throw new Error(
+      throw userError(
         "Only the reviewed party can respond to an approved review.",
       );
     const body = args.body.trim();
     if (body.length < 3 || body.length > 1000)
-      throw new Error("Enter a response of 3–1000 characters.");
+      throw userError("Enter a response of 3–1000 characters.");
     if (r.responseStatus && r.responseStatus !== "rejected")
-      throw new Error(
+      throw userError(
         "A response is already submitted. Contact support to change it.",
       );
     await audit(
@@ -566,15 +567,15 @@ export const flag = mutation({
       r = await ctx.db.get(args.id),
       reason = args.reason.trim();
     if (!r || (r.status !== "approved" && r.reviewerId !== user._id))
-      throw new Error("Review not found.");
+      throw userError("Review not found.");
     if (
       r.kind === "traveler" &&
       r.reviewerId !== user._id &&
       !(await canReadTraveler(ctx, r.subjectId!))
     )
-      throw new Error("Not authorized.");
+      throw userError("Not authorized.");
     if (reason.length < 10 || reason.length > 1000)
-      throw new Error("Explain the concern in 10–1000 characters.");
+      throw userError("Explain the concern in 10–1000 characters.");
     if (r.removalRequested) return null;
     await ctx.db.patch(r._id, {
       removalRequested: true,
@@ -657,19 +658,19 @@ export const moderate = mutation({
     const staff = await requireReviewStaff(ctx),
       r = await ctx.db.get(args.id),
       note = args.note.trim();
-    if (!r) throw new Error("Review not found.");
+    if (!r) throw userError("Review not found.");
     if (note.length < 3 || note.length > 2000)
-      throw new Error("Enter a moderation note of 3–2000 characters.");
+      throw userError("Enter a moderation note of 3–2000 characters.");
     if (
       args.expectedRevision !==
       (args.part === "review" ? (r.revision ?? 0) : (r.responseRevision ?? 0))
     )
-      throw new Error("The revision changed. Inspect the current submission.");
+      throw userError("The revision changed. Inspect the current submission.");
     if (args.part === "response") {
       if (!r.response || !r.responseStatus)
-        throw new Error("Response not found.");
+        throw userError("Response not found.");
       if (args.decision === "approved" && r.status !== "approved")
-        throw new Error("Approve the parent review first.");
+        throw userError("Approve the parent review first.");
       if (r.responseStatus === args.decision) return null;
       await ctx.db.patch(r._id, {
         responseStatus: args.decision,
@@ -681,11 +682,11 @@ export const moderate = mutation({
         validateReview(r);
         await checkStay(ctx, r);
         if (!args.experienceChecked)
-          throw new Error(
+          throw userError(
             "Confirm that you checked the stay context and content standards.",
           );
         if (!r.kind || !r.subjectId)
-          throw new Error(
+          throw userError(
             "The author must resubmit this legacy review with stay details.",
           );
       }
@@ -722,9 +723,9 @@ export const resolveFlag = mutation({
     const staff = await requireReviewStaff(ctx),
       r = await ctx.db.get(args.id),
       note = args.note.trim();
-    if (!r || !r.removalRequested) throw new Error("No open report.");
+    if (!r || !r.removalRequested) throw userError("No open report.");
     if (note.length < 3 || note.length > 2000)
-      throw new Error("Enter a moderation note of 3–2000 characters.");
+      throw userError("Enter a moderation note of 3–2000 characters.");
     await ctx.db.patch(r._id, { removalRequested: false });
     await audit(ctx, r, staff._id, "report_resolved", note);
     return null;
@@ -822,7 +823,7 @@ export const invitationContext = query({
     const user = await requireUser(ctx),
       i = await ctx.db.get(args.inquiryId);
     if (!i || ![i.tenantId, i.landlordId].includes(user._id))
-      throw new Error("This stay is private.");
+      throw userError("This stay is private.");
     return {
       id: i._id,
       listingId: i.listingId,

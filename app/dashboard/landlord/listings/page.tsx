@@ -33,6 +33,7 @@ import {
 import { ListingStatus } from "@/components/dashboard/home-widgets";
 import { toast } from "sonner";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 type ManagedListing = FunctionReturnType<
   typeof api.ownerDirectory.list
 >["page"][number];
@@ -82,7 +83,7 @@ export default function LandlordListingsPage() {
       }
     } catch (e) {
       toast.error(
-        e instanceof Error ? e.message : "Could not update publication",
+        errorMessage(e, "Could not update publication"),
       );
     }
   };

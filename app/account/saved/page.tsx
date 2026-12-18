@@ -13,6 +13,7 @@ import {
   AccountRoleBoundary,
   AccountLoading,
 } from "@/components/public-experience/account-state";
+import { errorMessage } from "@/lib/errors";
 export default function WishlistPage() {
   const { account, loading, signedIn } = usePublicAccount();
   const { results, status, loadMore } = usePaginatedQuery(
@@ -108,9 +109,7 @@ export default function WishlistPage() {
             .then(() => setPending(null))
             .catch((e) =>
               setError(
-                e instanceof Error
-                  ? e.message
-                  : "Could not update your wishlist.",
+                errorMessage(e, "Could not update your wishlist."),
               ),
             )
             .finally(() => setBusy(false));

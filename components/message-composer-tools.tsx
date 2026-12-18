@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 export function MessageComposerTools({
   draft,
   setDraft,
@@ -44,7 +45,7 @@ export function MessageComposerTools({
       await action();
       toast.success(success);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Unable to save.");
+      toast.error(errorMessage(err, "Unable to save."));
     } finally {
       setBusy(false);
     }

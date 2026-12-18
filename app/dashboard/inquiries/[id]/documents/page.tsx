@@ -23,6 +23,7 @@ import {
 } from "@/lib/rental-document-policy";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 import { convexToken } from "@/lib/auth-client";
+import { errorMessage } from "@/lib/errors";
 type Row = FunctionReturnType<typeof api.rentalDocs.list>["page"][number];
 type Kind = "lease" | "addendum" | "signed_copy" | "inventory" | "notice";
 function site() {
@@ -83,7 +84,7 @@ function DocumentCard({
       toast.success(message);
     } catch (e) {
       toast.error(
-        e instanceof Error ? e.message : "Could not update document.",
+        errorMessage(e, "Could not update document."),
       );
     } finally {
       setBusy(false);
@@ -580,7 +581,7 @@ export default function DocumentsPage({
       );
     } catch (e) {
       setRetry(true);
-      toast.error(e instanceof Error ? e.message : "Document upload failed.");
+      toast.error(errorMessage(e, "Document upload failed."));
     } finally {
       setBusy(false);
       inFlight.current = false;
@@ -628,7 +629,7 @@ export default function DocumentsPage({
       anchor.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not download file.");
+      toast.error(errorMessage(e, "Could not download file."));
     }
   }
   if (!booking || !me)

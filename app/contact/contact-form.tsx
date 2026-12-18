@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { CheckCircle2, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { errorMessage } from "@/lib/errors";
 
 const SUBJECTS = [
   "General Inquiry",
@@ -90,9 +91,7 @@ export default function ContactForm() {
       toast.success("Your support case has been saved.");
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to save your case. Please try again.",
+        errorMessage(error, "Unable to save your case. Please try again."),
       );
     } finally {
       setSubmitting(false);

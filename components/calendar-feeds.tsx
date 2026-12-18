@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 
 const name = (provider: CalendarProvider) =>
   provider === "airbnb" ? "Airbnb" : "Vrbo";
@@ -44,7 +45,7 @@ export function CalendarFeeds({ listingId }: { listingId: Id<"listings"> }) {
       setUrl("");
       toast.success("Calendar linked. Checking availability…");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to link calendar.");
+      setError(errorMessage(e, "Unable to link calendar."));
     } finally {
       setBusy(null);
     }
@@ -56,7 +57,7 @@ export function CalendarFeeds({ listingId }: { listingId: Id<"listings"> }) {
       toast.success("Refresh requested");
     } catch (e) {
       toast.error(
-        e instanceof Error ? e.message : "Unable to refresh calendar.",
+        errorMessage(e, "Unable to refresh calendar."),
       );
     } finally {
       setBusy(null);
@@ -71,7 +72,7 @@ export function CalendarFeeds({ listingId }: { listingId: Id<"listings"> }) {
       toast.success("Calendar unlinked");
     } catch (e) {
       toast.error(
-        e instanceof Error ? e.message : "Unable to unlink calendar.",
+        errorMessage(e, "Unable to unlink calendar."),
       );
     } finally {
       setBusy(null);

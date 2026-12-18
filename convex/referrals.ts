@@ -2,6 +2,7 @@ import { findActiveUser, isActiveDoc } from "./lib/auth";
 import { v } from "convex/values";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
+import { userError } from "./lib/errors";
 
 function deriveCode(userId: string): string {
   let hash = 5381;
@@ -23,11 +24,11 @@ export const getOrCreateCode = mutation({
   args: { userId: v.id("users") },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const caller = await findActiveUser(ctx, identity.subject);
     if (!caller || caller._id !== args.userId)
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
 
     if (caller.referralCode) return caller.referralCode;
 
@@ -86,10 +87,10 @@ export const markConverted = mutation({
   args: { referredUserId: v.id("users") },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller || caller.role !== "admin") throw new Error("Not authorized");
+    if (!caller || caller.role !== "admin") throw userError("Not authorized");
 
     const referral = await ctx.db
       .query("referrals")
@@ -97,7 +98,7 @@ export const markConverted = mutation({
         q.eq("referredUserId", args.referredUserId),
       )
       .first();
-    if (!referral) throw new Error("Referral not found");
+    if (!referral) throw userError("Referral not found");
     if (referral.status === "converted") return;
 
     await ctx.db.patch(referral._id, {

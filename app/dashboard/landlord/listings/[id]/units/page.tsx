@@ -12,6 +12,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 export default function PropertyUnits({
   params,
 }: {
@@ -47,7 +48,7 @@ export default function PropertyUnits({
       await fn();
       toast.success(message);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not update unit.");
+      toast.error(errorMessage(e, "Could not update unit."));
     } finally {
       setBusy(false);
     }

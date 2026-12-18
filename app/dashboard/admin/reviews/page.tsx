@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 type View =
   | "pending"
   | "approved"
@@ -84,7 +85,7 @@ function ModerationCard({ r, view }: { r: Row; view: View }) {
       setNote("");
     } catch (e) {
       toast.error(
-        e instanceof Error ? e.message : "Could not save moderation.",
+        errorMessage(e, "Could not save moderation."),
       );
     } finally {
       setBusy(false);

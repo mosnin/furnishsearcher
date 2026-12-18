@@ -8,6 +8,7 @@ import { Input } from "./ui/input";
 import { Card, CardContent } from "./ui/card";
 import { ReviewForm } from "./review-form";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 export function ReviewEmailRequests({
   enabled,
   reviewerId,
@@ -57,7 +58,7 @@ export function ReviewEmailRequests({
       toast.success(message);
     } catch (e) {
       toast.error(
-        e instanceof Error ? e.message : "Could not update review request.",
+        errorMessage(e, "Could not update review request."),
       );
     } finally {
       setBusy(false);
@@ -95,7 +96,7 @@ export function ReviewEmailRequests({
         setAgreed(false);
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not request review.");
+      toast.error(errorMessage(e, "Could not request review."));
     } finally {
       setBusy(false);
     }

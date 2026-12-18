@@ -31,6 +31,7 @@ import {
   messageOrigin,
   messageEmailStatus,
 } from "./validators/messaging";
+import { userError } from "./lib/errors";
 
 export const sendMessage = mutation({
   args: {
@@ -174,7 +175,7 @@ export const markRead = mutation({
     const user = await requireUser(ctx);
     const conv = await findConversationByKey(ctx, args.conversationId);
     if (user._id !== args.userId || !conv || !isParticipant(conv, user._id))
-      throw new Error("Conversation not found.");
+      throw userError("Conversation not found.");
     const latest = args.throughMessageId
       ? await ctx.db.get(args.throughMessageId)
       : await ctx.db
@@ -185,9 +186,9 @@ export const markRead = mutation({
           .order("desc")
           .first();
     if (args.throughMessageId && !latest)
-      throw new Error("Message is unavailable.");
+      throw userError("Message is unavailable.");
     if (latest && latest.conversationId !== args.conversationId)
-      throw new Error("Message does not belong to this conversation.");
+      throw userError("Message does not belong to this conversation.");
     const field =
       conv.tenantId === user._id
         ? "tenantReadGeneration"

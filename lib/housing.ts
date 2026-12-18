@@ -4,6 +4,7 @@ import type { Doc } from "../convex/_generated/dataModel";
 import { housingCriteria } from "../convex/validators/housing";
 import { DAY, isAvailable, validateStay } from "./stays";
 import { normalizeCity, normalizeState, US_STATES } from "./locations";
+import { userError } from "../convex/lib/errors";
 
 const criteria = v.object(housingCriteria);
 export type HousingCriteria = Infer<typeof criteria>;
@@ -13,42 +14,42 @@ export function prepareCriteria(input: HousingCriteria) {
     input.moveOutDate ?? input.moveInDate + input.duration * 30 * DAY;
   validateStay(input.moveInDate, moveOutDate);
   if (input.moveInDate < Math.floor(Date.now() / DAY) * DAY)
-    throw new Error("Move-in cannot be in the past.");
+    throw userError("Move-in cannot be in the past.");
   const city = input.city.trim().replace(/\s+/g, " "),
     state = normalizeState(input.state);
   if (!city || city.length > 100 || !US_STATES[state])
-    throw new Error("Enter a city and a U.S. state.");
+    throw userError("Enter a city and a U.S. state.");
   if (
     !Number.isInteger(input.duration) ||
     input.duration < 1 ||
     input.duration > 36
   )
-    throw new Error("Choose a duration of 1–36 months.");
+    throw userError("Choose a duration of 1–36 months.");
   if (
     !Number.isFinite(input.maxBudget) ||
     input.maxBudget <= 0 ||
     input.maxBudget > 1000000
   )
-    throw new Error("Enter a valid monthly budget.");
+    throw userError("Enter a valid monthly budget.");
   if (
     !Number.isInteger(input.bedrooms) ||
     input.bedrooms < 0 ||
     input.bedrooms > 30
   )
-    throw new Error("Enter 0–30 bedrooms.");
+    throw userError("Enter 0–30 bedrooms.");
   if (
     input.occupants !== undefined &&
     (!Number.isInteger(input.occupants) ||
       input.occupants < 1 ||
       input.occupants > 30)
   )
-    throw new Error("Enter 1–30 occupants.");
+    throw userError("Enter 1–30 occupants.");
   if (
     input.description.length > 2000 ||
     (input.workplace?.length ?? 0) > 200 ||
     (input.propertyType?.length ?? 0) > 80
   )
-    throw new Error("Please shorten your request details.");
+    throw userError("Please shorten your request details.");
   const nearbyCities = [
     ...new Map(
       (input.nearbyCities ?? []).map((c) => [
@@ -58,13 +59,13 @@ export function prepareCriteria(input: HousingCriteria) {
     ).values(),
   ].filter((c) => normalizeCity(c) !== normalizeCity(city));
   if (nearbyCities.length > 5 || nearbyCities.some((c) => !c || c.length > 100))
-    throw new Error("Include up to five nearby cities.");
+    throw userError("Include up to five nearby cities.");
   const amenities = [...new Set(input.amenities ?? [])];
   if (
     amenities.length > 30 ||
     amenities.some((a) => a.length > 80 || !a.trim())
   )
-    throw new Error("Choose up to 30 amenities.");
+    throw userError("Choose up to 30 amenities.");
   return {
     ...input,
     allowUnmatched: input.allowUnmatched === true,

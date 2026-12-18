@@ -12,6 +12,7 @@ import {
 } from "./lib/leadEmail";
 import { orderedOffers } from "./lib/leadOffers";
 import { classifyLead } from "./lib/housing";
+import { userError } from "./lib/errors";
 export const preferences = query({
   args: { listingId: v.id("listings") },
   returns: v.object({
@@ -26,7 +27,7 @@ export const preferences = query({
     const owner = await requireUser(ctx),
       listing = await ctx.db.get(args.listingId);
     if (!listing || listing.landlordId !== owner._id)
-      throw new Error(
+      throw userError(
         "Not authorized to view these rental notification settings.",
       );
     const preference = await leadEmailPreference(ctx, owner, listing);
@@ -53,14 +54,14 @@ export const setPreference = mutation({
       !listing ||
       listing.landlordId !== owner._id
     )
-      throw new Error(
+      throw userError(
         "Not authorized to change these rental notification settings.",
       );
     if (
       args.emailEnabled === true &&
       !emailProofCurrent(owner, emailContactMode())
     )
-      throw new Error(
+      throw userError(
         "Confirm your account email in your profile before enabling lead email.",
       );
     const existing = await ctx.db

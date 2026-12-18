@@ -25,6 +25,7 @@ import {
   AccountEmpty,
   AccountLoading,
 } from "@/components/public-experience/account-state";
+import { errorMessage } from "@/lib/errors";
 export default function AccountPage() {
   const { account, loading, signedIn } = usePublicAccount(),
     router = useRouter();
@@ -169,7 +170,7 @@ export default function AccountPage() {
               setOpen(false);
             } catch (e) {
               setError(
-                e instanceof Error ? e.message : "Could not save your name.",
+                errorMessage(e, "Could not save your name."),
               );
             } finally {
               setBusy(false);

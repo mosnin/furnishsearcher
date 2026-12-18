@@ -15,6 +15,7 @@ import { mutation, query } from "./_generated/server";
 import { requireMessagingAllowed } from "./lib/messageAccess";
 import { requireUser } from "./lib/auth";
 import { DAY, isAvailable, validateStay } from "../lib/stays";
+import { userError } from "./lib/errors";
 
 const status = inquiryStatus;
 const summary = v.object({
@@ -50,14 +51,14 @@ export const create = mutation({
   returns: v.id("bookingInquiries"),
   handler: async (ctx, args) => {
     const tenant = await requireUser(ctx);
-    if (tenant.role !== "tenant") throw new Error("A traveler account is required to request a stay.");
+    if (tenant.role !== "tenant") throw userError("A traveler account is required to request a stay.");
     if (args.clientRequestId !== undefined) {
       if (
         !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(
           args.clientRequestId,
         )
       )
-        throw new Error("Invalid inquiry send reference.");
+        throw userError("Invalid inquiry send reference.");
       const previous = await ctx.db
         .query("bookingInquiries")
         .withIndex("by_tenant_request", (q) =>
@@ -77,7 +78,7 @@ export const create = mutation({
           original.pets !== args.pets ||
           original.message !== args.message.trim()
         )
-          throw new Error(
+          throw userError(
             "Inquiry send reference already used for another request.",
           );
         // Recover the original acknowledgement, without creating work or reapplying
@@ -87,29 +88,29 @@ export const create = mutation({
     }
     const listing = await ctx.db.get(args.listingId);
     if (!listing || !(await publiclyVisible(ctx, listing)))
-      throw new Error("This listing is unavailable.");
+      throw userError("This listing is unavailable.");
     if (tenant._id === listing.landlordId)
-      throw new Error("You cannot inquire about your own property.");
+      throw userError("You cannot inquire about your own property.");
     await requireMessagingAllowed(ctx, tenant._id, listing.landlordId);
     validateStay(args.moveIn, args.moveOut, Math.max(1, listing.minStay) * 30);
     if (args.moveIn < Math.floor(Date.now() / DAY) * DAY)
-      throw new Error("Move-in cannot be in the past.");
+      throw userError("Move-in cannot be in the past.");
     if (
       !Number.isInteger(args.occupants) ||
       args.occupants < 1 ||
       args.occupants > 30
     )
-      throw new Error("Enter 1–30 occupants.");
+      throw userError("Enter 1–30 occupants.");
     if (
       listing.maxOccupancy !== undefined &&
       args.occupants > listing.maxOccupancy
     )
-      throw new Error("This party exceeds the maximum occupancy.");
+      throw userError("This party exceeds the maximum occupancy.");
     if (args.pets && !listing.petFriendly)
-      throw new Error("This property does not allow pets.");
+      throw userError("This property does not allow pets.");
     const message = args.message.trim();
     if (!message || message.length > 2000)
-      throw new Error("Enter a message of up to 2,000 characters.");
+      throw userError("Enter a message of up to 2,000 characters.");
     const blocks = await ctx.db
       .query("availabilityBlocks")
       .withIndex("by_listing_end", (q) =>
@@ -117,9 +118,9 @@ export const create = mutation({
       )
       .take(4001);
     if (blocks.length > 4000)
-      throw new Error("Please contact the owner to confirm availability.");
+      throw userError("Please contact the owner to confirm availability.");
     if (!isAvailable(listing, blocks, args.moveIn, args.moveOut))
-      throw new Error("These dates are unavailable.");
+      throw userError("These dates are unavailable.");
     const pending = await ctx.db
       .query("bookingInquiries")
       .withIndex("by_listing_tenant_status_dates", (q) =>
@@ -132,7 +133,7 @@ export const create = mutation({
       )
       .first();
     if (pending)
-      throw new Error("You have already sent an inquiry for these dates.");
+      throw userError("You have already sent an inquiry for these dates.");
     await recordDemand(
       ctx,
       "inquiry",
@@ -261,31 +262,31 @@ export const respond = mutation({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const inquiry = await ctx.db.get(args.id);
-    if (!inquiry) throw new Error("Inquiry not found.");
+    if (!inquiry) throw userError("Inquiry not found.");
     if (
       args.decision === "withdrawn"
         ? user._id !== inquiry.tenantId
         : user._id !== inquiry.landlordId
     ) {
-      throw new Error("You cannot change this inquiry.");
+      throw userError("You cannot change this inquiry.");
     }
     if (inquiry.status !== "pending")
-      throw new Error("This inquiry has already been resolved.");
+      throw userError("This inquiry has already been resolved.");
     if (args.decision === "accepted") {
       await requireMessagingAllowed(ctx, inquiry.tenantId, inquiry.landlordId);
       if (inquiry.moveIn < Math.floor(Date.now() / DAY) * DAY)
-        throw new Error(
+        throw userError(
           "This inquiry’s move-in date has passed. Request current dates before confirming.",
         );
       const listing = await ctx.db.get(inquiry.listingId);
       if (!listing || !(await publiclyVisible(ctx, listing)))
-        throw new Error("This property is unavailable.");
+        throw userError("This property is unavailable.");
       if (
         (inquiry.pets && !listing.petFriendly) ||
         (listing.maxOccupancy !== undefined &&
           inquiry.occupants > listing.maxOccupancy)
       )
-        throw new Error("The party no longer meets the property rules.");
+        throw userError("The party no longer meets the property rules.");
       const blocks = await ctx.db
         .query("availabilityBlocks")
         .withIndex("by_listing_end", (q) =>
@@ -296,7 +297,7 @@ export const respond = mutation({
         blocks.length > 4000 ||
         !isAvailable(listing, blocks, inquiry.moveIn, inquiry.moveOut)
       ) {
-        throw new Error("These dates are no longer available.");
+        throw userError("These dates are no longer available.");
       }
       // The conflict check and block write share a Convex transaction: concurrent accepts cannot double-book.
       const availabilityBlockId = await ctx.db.insert("availabilityBlocks", {

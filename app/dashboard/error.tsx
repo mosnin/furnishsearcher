@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { errorMessage } from "@/lib/errors";
 import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -17,7 +18,7 @@ export default function DashboardError({ error, reset }: ErrorProps) {
         Something went wrong
       </h1>
       <p className="mt-3 max-w-sm text-center text-gray-500">
-        {error.message || "An unexpected error occurred"}
+        {errorMessage(error, "An unexpected error occurred")}
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Button

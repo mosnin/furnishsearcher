@@ -1,6 +1,7 @@
 import { AMENITIES, PROPERTY_TYPES } from "./search-options";
 import { normalizeSearch, parseDate, type SearchFilters } from "./search";
 import { DAY } from "./stays";
+import { userError } from "../convex/lib/errors";
 
 const nullable = (type: string) => ({ type: [type, "null"] });
 const properties = {
@@ -46,7 +47,7 @@ export function validateDescription(text: string) {
     clean.length > 2000 ||
     /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(clean)
   )
-    throw new Error("Describe your stay in 10 to 2,000 characters.");
+    throw userError("Describe your stay in 10 to 2,000 characters.");
   return clean;
 }
 export function guidedInstructions(
@@ -180,9 +181,9 @@ export function interpretGuided(
                 DAY;
       const end = raw.moveOut ? parseDate(raw.moveOut as string) : computed!;
       if (computed !== undefined && computed !== end)
-        throw new Error("Conflicting stay dates and duration. Please clarify.");
+        throw userError("Conflicting stay dates and duration. Please clarify.");
       if (start < Math.floor(now / DAY) * DAY || end - start < 30 * DAY)
-        throw new Error("Choose future dates for a stay of at least 30 days.");
+        throw userError("Choose future dates for a stay of at least 30 days.");
       filters.moveIn = start;
       filters.moveOut = end;
       if (raw.flexibleDays) filters.flexibleDays = raw.flexibleDays as number;

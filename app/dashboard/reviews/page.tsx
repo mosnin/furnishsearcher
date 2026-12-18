@@ -15,6 +15,7 @@ import { ReviewForm } from "@/components/review-form";
 import { ReviewCard } from "@/components/review-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { errorMessage } from "@/lib/errors";
 function ReviewHistory() {
   const { isAuthenticated } = useConvexAuth(),
     { authUserId: userId } = useAuthState(),
@@ -241,7 +242,7 @@ function ReviewInbox({ enabled }: { enabled: boolean }) {
                     toast.success("Email retry requested.");
                   } catch (e) {
                     toast.error(
-                      e instanceof Error ? e.message : "Could not retry.",
+                      errorMessage(e, "Could not retry."),
                     );
                   }
                 }}

@@ -9,6 +9,7 @@ import { Textarea } from "./ui/textarea";
 import { Card, CardContent } from "./ui/card";
 import { toast } from "sonner";
 import Link from "next/link";
+import { errorMessage } from "@/lib/errors";
 export function RentalSteps({
   inquiryId,
   owner,
@@ -36,7 +37,7 @@ export function RentalSteps({
       toast.success(message);
     } catch (e) {
       toast.error(
-        e instanceof Error ? e.message : "Could not update rental step.",
+        errorMessage(e, "Could not update rental step."),
       );
     } finally {
       setBusy(false);

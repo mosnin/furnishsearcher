@@ -15,6 +15,7 @@ import {
 } from "@/lib/market-insights";
 import { US_STATES } from "@/lib/locations";
 import { buildSearchUrl } from "@/lib/search";
+import { errorMessage } from "@/lib/errors";
 const labels: Record<string, string> = {
   search: "Recorded searches",
   inquiry: "Stay inquiries",
@@ -119,7 +120,7 @@ export default function MarketInsightsPage() {
       setState(nextState);
       setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Choose a city and state.");
+      setError(errorMessage(err, "Choose a city and state."));
     }
   }
   return (

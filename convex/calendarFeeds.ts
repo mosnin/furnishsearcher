@@ -14,6 +14,7 @@ import { MAX_IMPORTED_BLOCKS } from "../lib/calendar/limits";
 import { requireUser } from "./lib/auth";
 import { refreshCoverage, removeFeed } from "./lib/calendarFeeds";
 import { DAY } from "../lib/stays";
+import { userError } from "./lib/errors";
 
 const HOUR = 3600000;
 async function ownedListing(
@@ -23,7 +24,7 @@ async function ownedListing(
   const user = await requireUser(ctx),
     listing = await ctx.db.get(listingId);
   if (!listing || (listing.landlordId !== user._id && user.role !== "admin"))
-    throw new Error("Not authorized to manage these calendars.");
+    throw userError("Not authorized to manage these calendars.");
   return listing;
 }
 
@@ -83,7 +84,7 @@ export const link = mutation({
       )
       .unique();
     if (existing?.url === url && Date.now() - existing.lastAttemptAt < 60000)
-      throw new Error("Please wait a minute between refreshes.");
+      throw userError("Please wait a minute between refreshes.");
     const generation = (existing?.generation ?? 0) + 1,
       now = Date.now();
     const update = {
@@ -120,10 +121,10 @@ export const refresh = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const feed = await ctx.db.get(args.feedId);
-    if (!feed) throw new Error("Calendar link not found.");
+    if (!feed) throw userError("Calendar link not found.");
     await ownedListing(ctx, feed.listingId);
     if (Date.now() - feed.lastAttemptAt < 60000)
-      throw new Error("Please wait a minute between refreshes.");
+      throw userError("Please wait a minute between refreshes.");
     const generation = feed.generation + 1;
     await ctx.db.patch(feed._id, {
       generation,
@@ -145,7 +146,7 @@ export const unlink = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const feed = await ctx.db.get(args.feedId);
-    if (!feed) throw new Error("Calendar link not found.");
+    if (!feed) throw userError("Calendar link not found.");
     await ownedListing(ctx, feed.listingId);
     await removeFeed(ctx, feed);
     await refreshCoverage(ctx, feed.listingId);
@@ -202,14 +203,14 @@ export const apply = internalMutation({
           b.endDate <= b.startDate,
       )
     ) {
-      throw new Error("The calendar import contains invalid dates.");
+      throw userError("The calendar import contains invalid dates.");
     }
     const old = await ctx.db
       .query("availabilityBlocks")
       .withIndex("by_calendarFeedId", (q) => q.eq("calendarFeedId", feed._id))
       .take(MAX_IMPORTED_BLOCKS + 1);
     if (old.length > MAX_IMPORTED_BLOCKS)
-      throw new Error("This calendar's imported dates require review.");
+      throw userError("This calendar's imported dates require review.");
     // Replace a single provider's intervals atomically. Manual dates and the other provider stay independent.
     for (const block of old) await ctx.db.delete(block._id);
     for (const block of args.blocks)

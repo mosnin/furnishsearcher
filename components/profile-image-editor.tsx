@@ -8,6 +8,7 @@ import { PHOTO_TYPES, convexSiteUrl } from "@/lib/photos";
 import { PhotoAdjustDialog } from "./photo-adjust-dialog";
 import { Button } from "./ui/button";
 import { convexToken } from "@/lib/auth-client";
+import { errorMessage } from "@/lib/errors";
 
 export function ProfileImageEditor({ kind }: { kind: "profile" | "pet" }) {
   const { isAuthenticated } = useConvexAuth();
@@ -120,7 +121,7 @@ export function ProfileImageEditor({ kind }: { kind: "profile" | "pet" }) {
       toast.success(`${label} removed.`);
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not remove the photo.",
+        errorMessage(error, "Could not remove the photo."),
       );
     } finally {
       setBusy(false);

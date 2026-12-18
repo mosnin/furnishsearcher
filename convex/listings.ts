@@ -43,6 +43,7 @@ import {
 import { billingMode } from "../lib/billing";
 import { photoAsset } from "./validators/photos";
 import { listingPhotos, validatePhotoAssets } from "./lib/photos";
+import { userError } from "./lib/errors";
 
 export const create = mutation({
   args: {
@@ -74,16 +75,16 @@ export const create = mutation({
   returns: v.id("listings"),
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller) throw new Error("User not found");
+    if (!caller) throw userError("User not found");
     if (caller.role !== "admin" && caller._id !== args.landlordId) {
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
     }
 
     const landlord = await ctx.db.get(args.landlordId);
-    if (!landlord) throw new Error(`Landlord ${args.landlordId} not found`);
+    if (!landlord) throw userError(`Landlord ${args.landlordId} not found`);
 
     if (
       args.maxOccupancy !== undefined &&
@@ -91,9 +92,9 @@ export const create = mutation({
         args.maxOccupancy < 1 ||
         args.maxOccupancy > 30)
     )
-      throw new Error("Maximum occupancy must be 1–30.");
+      throw userError("Maximum occupancy must be 1–30.");
     if (args.photos.length)
-      throw new Error("Upload new photos using the photo editor.");
+      throw userError("Upload new photos using the photo editor.");
     const photoAssets = args.photoAssets
       ? await validatePhotoAssets(ctx, args.landlordId, args.photoAssets, [])
       : undefined;
@@ -106,7 +107,7 @@ export const create = mutation({
         parent.landlordId !== args.landlordId ||
         !args.independentSpace
       )
-        throw new Error(
+        throw userError(
           "Choose your own property and confirm this is a separate rentable space.",
         );
       const current = parent.propertyGroupId
@@ -115,11 +116,11 @@ export const create = mutation({
       const root = current
         ? await ctx.db.get(current.primaryListingId)
         : parent;
-      if (!root) throw new Error("Main rental space is missing.");
+      if (!root) throw userError("Main rental space is missing.");
       const issues = await setupIssues(ctx, root, current);
-      if (issues.length) throw new Error(issues.join(" "));
+      if (issues.length) throw userError(issues.join(" "));
       if (addressKey(current ?? root) !== addressKey(args))
-        throw new Error("A unit must use the same property address.");
+        throw userError("A unit must use the same property address.");
       group = await createPropertyGroup(ctx, root, caller._id);
       unitFields = {
         ...(await validateUnitName(ctx, group._id, args.unitName ?? "")),
@@ -225,18 +226,18 @@ export const update = mutation({
       maxOccupancy !== null &&
       (!Number.isInteger(maxOccupancy) || maxOccupancy < 1 || maxOccupancy > 30)
     )
-      throw new Error("Maximum occupancy must be 1–30.");
+      throw userError("Maximum occupancy must be 1–30.");
 
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const listing = await ctx.db.get(id);
-    if (!listing) throw new Error(`Listing ${id} not found`);
+    if (!listing) throw userError(`Listing ${id} not found`);
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller) throw new Error("User not found");
+    if (!caller) throw userError("User not found");
     if (caller.role !== "admin" && caller._id !== listing.landlordId) {
-      throw new Error("Not authorized to edit this listing");
+      throw userError("Not authorized to edit this listing");
     }
 
     const assets = photoAssets
@@ -253,13 +254,13 @@ export const update = mutation({
       (photos.length > 30 ||
         photos.some((url) => !listing.photos.includes(url)))
     )
-      throw new Error("Upload new photos using the photo editor.");
+      throw userError("Upload new photos using the photo editor.");
     const updates = Object.fromEntries(
       Object.entries(fields).filter(([, val]) => val !== undefined),
     );
 
     if (unitName !== undefined && !listing.propertyGroupId)
-      throw new Error("Only grouped property spaces have unit names.");
+      throw userError("Only grouped property spaces have unit names.");
     const names =
       unitName !== undefined
         ? await validateUnitName(
@@ -294,7 +295,7 @@ export const update = mutation({
       locationChanged &&
       (listing.firstPublishedAt || listing.propertyGroupId)
     )
-      throw new Error(
+      throw userError(
         "A published property's address is locked. Contact support for a minor correction; use a new listing for a different property.",
       );
     if (locationChanged) {
@@ -360,19 +361,19 @@ export const publish = mutation({
   returns: readinessValidator,
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const listing = await ctx.db.get(args.id);
-    if (!listing) throw new Error(`Listing ${args.id} not found`);
+    if (!listing) throw userError(`Listing ${args.id} not found`);
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller) throw new Error("User not found");
+    if (!caller) throw userError("User not found");
     if (caller.role !== "admin" && caller._id !== listing.landlordId) {
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
     }
 
     if (listing.moderationHold)
-      throw new Error(
+      throw userError(
         "This listing is under staff review. Contact support before publishing.",
       );
     const approvalStatus =
@@ -395,15 +396,15 @@ export const unpublish = mutation({
   args: { id: v.id("listings") },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const listing = await ctx.db.get(args.id);
-    if (!listing) throw new Error(`Listing ${args.id} not found`);
+    if (!listing) throw userError(`Listing ${args.id} not found`);
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller) throw new Error("User not found");
+    if (!caller) throw userError("User not found");
     if (caller.role !== "admin" && caller._id !== listing.landlordId) {
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
     }
 
     await ctx.db.patch(args.id, {
@@ -422,15 +423,15 @@ export const deleteListing = mutation({
   args: { id: v.id("listings") },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const listing = await ctx.db.get(args.id);
-    if (!listing) throw new Error(`Listing ${args.id} not found`);
+    if (!listing) throw userError(`Listing ${args.id} not found`);
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller) throw new Error("User not found");
+    if (!caller) throw userError("User not found");
     if (caller.role !== "admin" && caller._id !== listing.landlordId) {
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
     }
 
     await unitDeleteGuard(ctx, listing, caller._id);
@@ -444,7 +445,7 @@ export const deleteListing = mutation({
       .withIndex("by_listingId_and_provider", (q) => q.eq("listingId", args.id))
       .take(3);
     if (feeds.length > 2)
-      throw new Error("This property's calendar links require review.");
+      throw userError("This property's calendar links require review.");
     for (const feed of feeds) await removeFeed(ctx, feed);
     await Promise.all(savedEntries.map((s) => ctx.db.delete(s._id)));
     await removeGeo(ctx, listing);
@@ -527,7 +528,7 @@ export const search = query({
     ).take(501);
 
     if (listings.length === 501)
-      throw new Error("Please narrow your search by city.");
+      throw userError("Please narrow your search by city.");
     if (args.location && !args.city) {
       const terms = args.location.toLowerCase().split(/[ ,]+/).filter(Boolean);
       listings = listings.filter((l) =>
@@ -574,7 +575,7 @@ export const search = query({
       );
     if (args.moveIn !== undefined || args.moveOut !== undefined) {
       if (args.moveIn === undefined || args.moveOut === undefined)
-        throw new Error("Select both stay dates.");
+        throw userError("Select both stay dates.");
       const start = args.moveIn,
         end = args.moveOut;
       validateStay(start, end);
@@ -747,33 +748,33 @@ export const approveListing = mutation({
   returns: readinessValidator,
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller || caller.role !== "admin") throw new Error("Not authorized");
+    if (!caller || caller.role !== "admin") throw userError("Not authorized");
 
     const listing = await ctx.db.get(args.id);
-    if (!listing) throw new Error(`Listing ${args.id} not found`);
+    if (!listing) throw userError(`Listing ${args.id} not found`);
 
     const landlord = await ctx.db.get(listing.landlordId);
-    if (!landlord) throw new Error("Landlord not found");
+    if (!landlord) throw userError("Landlord not found");
 
     if (listing.moderationHold)
-      throw new Error(
+      throw userError(
         "This listing is under staff review. Contact support before publishing.",
       );
     if (
       args.expectedRevision === undefined ||
       args.expectedRevision !== (listing.revision ?? 0)
     )
-      throw new Error(
+      throw userError(
         "The listing revision changed. Review the current revision before deciding.",
       );
     const reviewNote = args.note?.trim() || "Listing content reviewed";
     if (reviewNote.length > 2000)
-      throw new Error("Review note must be at most 2000 characters.");
+      throw userError("Review note must be at most 2000 characters.");
     const missing = await contentIssues(ctx, listing);
-    if (missing.length) throw new Error(missing.join(" "));
+    if (missing.length) throw userError(missing.join(" "));
     if (listing.propertyGroupId) {
       const p = await ctx.db.get(listing.propertyGroupId);
       if (
@@ -820,24 +821,24 @@ export const rejectListing = mutation({
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller || caller.role !== "admin") throw new Error("Not authorized");
+    if (!caller || caller.role !== "admin") throw userError("Not authorized");
 
     const listing = await ctx.db.get(args.id);
-    if (!listing) throw new Error(`Listing ${args.id} not found`);
+    if (!listing) throw userError(`Listing ${args.id} not found`);
 
     if (
       args.expectedRevision === undefined ||
       args.expectedRevision !== (listing.revision ?? 0)
     )
-      throw new Error(
+      throw userError(
         "The listing revision changed. Review the current revision before deciding.",
       );
     const reviewNote = args.note?.trim() || "Listing content reviewed";
     if (reviewNote.length > 2000)
-      throw new Error("Review note must be at most 2000 characters.");
+      throw userError("Review note must be at most 2000 characters.");
     const landlord = await ctx.db.get(listing.landlordId);
 
     await ctx.db.insert("listingReviews", {

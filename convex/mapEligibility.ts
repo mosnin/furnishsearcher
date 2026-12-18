@@ -8,6 +8,7 @@ import { recordMapEligibility } from "./lib/mapEligibility";
 import { performanceWindow } from "../lib/listing-performance";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { userError } from "./lib/errors";
 async function scope(ctx: QueryCtx | MutationCtx, listingId?: Id<"listings">) {
   const me = await requireUser(ctx),
     listing = listingId ? await ctx.db.get(listingId) : null;
@@ -15,7 +16,7 @@ async function scope(ctx: QueryCtx | MutationCtx, listingId?: Id<"listings">) {
     listingId &&
     (!listing || (listing.landlordId !== me._id && me.role !== "admin"))
   )
-    throw new Error("Not authorized to view this map eligibility history.");
+    throw userError("Not authorized to view this map eligibility history.");
   return { me, listing };
 }
 export const report = query({

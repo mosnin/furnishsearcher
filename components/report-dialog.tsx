@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuthState } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 
 const reasons = [
   "Misleading or fraudulent listing",
@@ -94,7 +95,7 @@ export function ReportDialog({
                 );
               } catch (err) {
                 setError(
-                  err instanceof Error ? err.message : "Unable to save report.",
+                  errorMessage(err, "Unable to save report."),
                 );
               } finally {
                 setBusy(false);

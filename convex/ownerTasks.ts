@@ -9,6 +9,7 @@ import { requireUser } from "./lib/auth";
 import { contentIssues, identityPassed, readiness } from "./lib/publication";
 import { activePaidSubscription } from "./lib/billing";
 import { propertyIssues } from "./lib/units";
+import { userError } from "./lib/errors";
 
 const task = v.object({
   id: v.string(),
@@ -25,7 +26,7 @@ const task = v.object({
 async function owner(ctx: QueryCtx) {
   const user = await requireUser(ctx);
   if (user.role !== "landlord")
-    throw new Error("Only property owners can view these tasks.");
+    throw userError("Only property owners can view these tasks.");
   return user;
 }
 type Task = {

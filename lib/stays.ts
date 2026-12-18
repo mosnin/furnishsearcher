@@ -1,12 +1,13 @@
+import { userError } from "../convex/lib/errors";
 export const DAY = 86_400_000;
 
 export function validateStay(start: number, end: number, minimumDays = 30) {
   if (!Number.isFinite(start) || !Number.isFinite(end) ||
       start % DAY !== 0 || end % DAY !== 0 || end <= start) {
-    throw new Error("Choose valid move-in and move-out dates.");
+    throw userError("Choose valid move-in and move-out dates.");
   }
   if ((end - start) / DAY < minimumDays) {
-    throw new Error(`This property requires a stay of at least ${minimumDays} days.`);
+    throw userError(`This property requires a stay of at least ${minimumDays} days.`);
   }
 }
 

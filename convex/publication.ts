@@ -3,6 +3,7 @@ import { internalMutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { requireUser } from "./lib/auth";
 import { readiness, ownerReadiness, reconcileListing } from "./lib/publication";
+import { userError } from "./lib/errors";
 export const readinessValidator = v.object({
   eligible: v.boolean(),
   requested: v.boolean(),
@@ -23,7 +24,7 @@ export const getReadiness = query({
     const user = await requireUser(ctx),
       listing = await ctx.db.get(args.id);
     if (!listing || (listing.landlordId !== user._id && user.role !== "admin"))
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
     return ownerReadiness(ctx, listing);
   },
 });

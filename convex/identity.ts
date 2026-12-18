@@ -16,6 +16,7 @@ import {
   hostedIdentityUrl,
   identityDecision,
 } from "../lib/identity";
+import { userError } from "./lib/errors";
 export const mine = query({
   args: {},
   handler: async (ctx) => {
@@ -54,7 +55,7 @@ export const begin = internalMutation({
         ? await ctx.db.get(user.identityCheckId)
         : null;
     if (user.identityHold)
-      throw new Error("Your identity verification needs staff review.");
+      throw userError("Your identity verification needs staff review.");
     if (previous && previous.mode === args.mode) {
       if (
         previous.status === "passed" ||
@@ -65,7 +66,7 @@ export const begin = internalMutation({
       )
         return { check: previous, fresh: false };
       if (previous.createdAt > Date.now() - 600000)
-        throw new Error("Please wait before starting another identity check.");
+        throw userError("Please wait before starting another identity check.");
     }
     const recent = await ctx.db
       .query("identityChecks")
@@ -74,7 +75,7 @@ export const begin = internalMutation({
       )
       .take(4);
     if (recent.length >= 3)
-      throw new Error("Identity check limit reached. Contact support.");
+      throw userError("Identity check limit reached. Contact support.");
     if (previous?.status === "pending")
       await ctx.db.patch(previous._id, {
         status: "failed",
@@ -138,7 +139,7 @@ export const getCheck = internalQuery({
     const check = await ctx.db.get(args.id);
     if (args.own) {
       const user = await requireUser(ctx);
-      if (check?.userId !== user._id) throw new Error("Not authorized");
+      if (check?.userId !== user._id) throw userError("Not authorized");
     }
     return check;
   },
@@ -240,7 +241,7 @@ async function accessToken(
     },
   );
   if (!response.ok)
-    throw new Error("Identity verification is temporarily unavailable.");
+    throw userError("Identity verification is temporarily unavailable.");
   const data = await response.json();
   if (
     typeof data.access_token !== "string" ||
@@ -260,7 +261,7 @@ export const start = action({
   args: { retryExpired: v.optional(v.boolean()) },
   returns: v.union(v.string(), v.null()),
   handler: async (ctx, args): Promise<string | null> => {
-    if (!(await ctx.auth.getUserIdentity())) throw new Error("Please sign in.");
+    if (!(await ctx.auth.getUserIdentity())) throw userError("Please sign in.");
     const config = identityConfig();
     const { check, fresh } = await ctx.runMutation(internal.identity.begin, {
       region: config.region,
@@ -276,7 +277,7 @@ export const start = action({
         (check.expiresAt ?? 0) > Date.now()
       )
         return check.hostedUrl;
-      throw new Error(
+      throw userError(
         "This verification needs a status refresh or support review before another attempt.",
       );
     }
@@ -300,14 +301,14 @@ export const start = action({
         },
       );
       if (!response.ok)
-        throw new Error("Unable to start identity verification.");
+        throw userError("Unable to start identity verification.");
       const data = await response.json();
       if (
         typeof data.account?.id !== "string" ||
         typeof data.workflowExecution?.id !== "string" ||
         typeof data.web?.href !== "string"
       )
-        throw new Error("Identity provider returned an incomplete session.");
+        throw userError("Identity provider returned an incomplete session.");
       const url = hostedIdentityUrl(data.web.href);
       await ctx.runMutation(internal.identity.finish, {
         id: check._id,
@@ -318,7 +319,7 @@ export const start = action({
       return url;
     } catch {
       await ctx.runMutation(internal.identity.initFailed, { id: check._id });
-      throw new Error(
+      throw userError(
         "The identity session could not be confirmed. Contact support with the reference shown on this page before starting again.",
       );
     }
@@ -329,7 +330,7 @@ export const refresh = action({
   returns: v.null(),
   handler: async (ctx): Promise<null> => {
     const user = await ctx.runQuery(internal.identity.currentUser, {});
-    if (!user.identityCheckId) throw new Error("Start verification first.");
+    if (!user.identityCheckId) throw userError("Start verification first.");
     await ctx.runQuery(internal.identity.getCheck, {
       id: user.identityCheckId,
       own: true,
@@ -356,7 +357,7 @@ export const refreshCheck = internalAction({
       config.mode !== check.mode ||
       config.workflowKey !== check.workflowKey
     )
-      throw new Error(
+      throw userError(
         "Identity provider configuration changed. Contact support.",
       );
     const token = await accessToken(ctx, config);
@@ -372,7 +373,7 @@ export const refreshCheck = internalAction({
       },
     );
     if (!response.ok)
-      throw new Error(
+      throw userError(
         "The verification result is not available yet. Try again later.",
       );
     const status = identityDecision(await response.json(), {
@@ -436,7 +437,7 @@ export const forListing = query({
   args: { listingId: v.id("listings") },
   handler: async (ctx, args) => {
     const reviewer = await requireUser(ctx);
-    if (reviewer.role !== "admin") throw new Error("Staff access required.");
+    if (reviewer.role !== "admin") throw userError("Staff access required.");
     const listing = await ctx.db.get(args.listingId),
       owner = listing ? await ctx.db.get(listing.landlordId) : null;
     const check = owner?.identityCheckId
@@ -467,15 +468,15 @@ export const review = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const reviewer = await requireUser(ctx);
-    if (reviewer.role !== "admin") throw new Error("Staff access required.");
+    if (reviewer.role !== "admin") throw userError("Staff access required.");
     const check = await ctx.db.get(args.id),
       note = args.note.trim();
-    if (!check) throw new Error("Identity check not found.");
+    if (!check) throw userError("Identity check not found.");
     if (note.length < 3 || note.length > 2000)
-      throw new Error("Enter a review note of 3–2000 characters.");
+      throw userError("Enter a review note of 3–2000 characters.");
     const owner = await ctx.db.get(check.userId);
     if (!owner || owner.identityCheckId !== check._id)
-      throw new Error("Review the current identity attempt.");
+      throw userError("Review the current identity attempt.");
     if (args.action === "hold") {
       await ctx.db.patch(owner._id, { identityHold: true });
       await ctx.db.patch(check._id, {
@@ -495,7 +496,7 @@ export const review = mutation({
           /^[A-Za-z0-9-]{1,128}$/.test(value),
         )
       )
-        throw new Error(
+        throw userError(
           "Confirm the provider account and workflow references first.",
         );
       await ctx.db.patch(owner._id, { identityHold: false });

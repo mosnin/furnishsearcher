@@ -23,6 +23,7 @@ import { parseDate } from "@/lib/search";
 import { DAY, validateStay } from "@/lib/stays";
 import { formatPrice } from "@/lib/utils";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 
 export default function StayRequestPage({
   params,
@@ -128,7 +129,7 @@ function StayRequest({ id }: { id: string }) {
       }
       setStep(1);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Review your stay details.");
+      setError(errorMessage(e, "Review your stay details."));
       if (!moveIn || !moveOut) setEdit("dates");
     }
   }
@@ -152,9 +153,7 @@ function StayRequest({ id }: { id: string }) {
       setSent(result);
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Unable to send your request. Your message remains here so you can try again.",
+        errorMessage(e, "Unable to send your request. Your message remains here so you can try again."),
       );
     } finally {
       inFlight.current = false;

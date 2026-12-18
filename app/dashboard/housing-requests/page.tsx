@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatPrice } from "@/lib/utils";
 import { DAY } from "@/lib/stays";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 
 const date = (value: number) =>
   new Date(value).toLocaleDateString("en-US", { timeZone: "UTC" });
@@ -30,7 +31,7 @@ export default function HousingRequestsPage() {
       await (found ? fulfill : close)({ id });
       toast.success(found ? "Marked as housing found" : "Request closed");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Unable to update request.");
+      toast.error(errorMessage(e, "Unable to update request."));
     } finally {
       setBusy(null);
     }

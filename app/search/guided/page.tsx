@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { ListingFilters } from "@/components/listing-filters";
 import { LocationSearch } from "@/components/location-search";
 import { useAuthState } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 const date = (value?: number) =>
   value === undefined ? "" : new Date(value).toISOString().slice(0, 10);
 const area = (f: SearchFilters) =>
@@ -93,7 +94,7 @@ function AccountSearch() {
   try {
     summary = searchSummary(edited());
   } catch (e) {
-    reviewError = e instanceof Error ? e.message : "Review your filters.";
+    reviewError = errorMessage(e, "Review your filters.");
   }
   async function submit() {
     const current = ++run.current;
@@ -121,9 +122,7 @@ function AccountSearch() {
     } catch (e) {
       if (current === run.current)
         setError(
-          e instanceof Error
-            ? e.message
-            : "Could not interpret this description.",
+          errorMessage(e, "Could not interpret this description."),
         );
     } finally {
       if (current === run.current) setBusy(false);
@@ -377,7 +376,7 @@ function AccountSearch() {
                 router.push(buildSearchUrl(edited()));
               } catch (e) {
                 setError(
-                  e instanceof Error ? e.message : "Check your filters.",
+                  errorMessage(e, "Check your filters."),
                 );
               }
             }}

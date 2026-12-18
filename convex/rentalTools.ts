@@ -8,6 +8,7 @@ import { requireBooking, recordBookingEvent } from "./lib/bookings";
 import { requireMessagingAllowed } from "./lib/messageAccess";
 import { rentalTool, toolStatus, toolFields } from "./validators/rentalTools";
 import { RENTAL_TOOLS } from "../lib/rental-tools";
+import { userError } from "./lib/errors";
 export const list = query({
   args: {
     inquiryId: v.id("bookingInquiries"),
@@ -43,11 +44,11 @@ export const request = mutation({
   handler: async (ctx, args) => {
     const { user, inquiry } = await requireBooking(ctx, args.inquiryId);
     if (user._id !== inquiry.landlordId)
-      throw new Error(
+      throw userError(
         "Only this property’s owner can request a rental setup step.",
       );
     if (["withdrawn", "declined", "cancelled"].includes(inquiry.status))
-      throw new Error("Use a current rental discussion or confirmed stay.");
+      throw userError("Use a current rental discussion or confirmed stay.");
     await requireMessagingAllowed(ctx, inquiry.landlordId, inquiry.tenantId);
     const note = args.note.trim();
     if (
@@ -55,7 +56,7 @@ export const request = mutation({
       note.length > 1500 ||
       !/^[a-zA-Z0-9_-]{16,100}$/.test(args.requestId)
     )
-      throw new Error(
+      throw userError(
         "Enter instructions of 10–1500 characters and a valid request reference. Keep personal and payment information in the provider account.",
       );
     const old = await ctx.db
@@ -70,7 +71,7 @@ export const request = mutation({
         old.kind !== args.kind ||
         old.note !== note
       )
-        throw new Error("Request reference already used for another step.");
+        throw userError("Request reference already used for another step.");
       return old._id;
     }
     for (const status of ["requested", "received"] as const) {
@@ -84,7 +85,7 @@ export const request = mutation({
         )
         .first();
       if (pending)
-        throw new Error("Resolve the current request for this tool first.");
+        throw userError("Resolve the current request for this tool first.");
     }
     const id = await ctx.db.insert("rentalToolRequests", {
       ...args,
@@ -110,19 +111,19 @@ export const update = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const row = await ctx.db.get(args.id);
-    if (!row) throw new Error("Rental step is unavailable.");
+    if (!row) throw userError("Rental step is unavailable.");
     const { user, inquiry } = await requireBooking(ctx, row.inquiryId);
     if (
       args.status === "requested" ||
       (args.status === "received" && user._id !== row.tenantId) ||
       (args.status !== "received" && user._id !== row.ownerId)
     )
-      throw new Error(
+      throw userError(
         "Only the traveler can acknowledge instructions; the owner records completion or cancellation.",
       );
     if (row.status === args.status) return null;
     if (row.status === "cancelled" || row.status === "owner_reported_complete")
-      throw new Error("This step has closed. Create a new request if needed.");
+      throw userError("This step has closed. Create a new request if needed.");
     await ctx.db.patch(row._id, { status: args.status, updatedAt: Date.now() });
     await recordBookingEvent(
       ctx,

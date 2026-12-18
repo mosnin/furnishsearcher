@@ -43,6 +43,7 @@ import {
   type ListingDetails,
 } from "@/lib/listing-details";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 
 interface FormData {
   unitName: string;
@@ -287,9 +288,7 @@ export default function EditListingPage() {
       router.push("/dashboard/landlord/listings");
     } catch (err) {
       toast.error(
-        err instanceof Error
-          ? err.message
-          : "Failed to update listing. Please try again.",
+        errorMessage(err, "Failed to update listing. Please try again."),
       );
     } finally {
       setSubmitting(false);

@@ -13,6 +13,7 @@ import { AvailabilityCalendar } from "@/components/availability-calendar";
 import { toast } from "sonner";
 import { CalendarDays, ChevronLeft } from "lucide-react";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -57,7 +58,7 @@ export default function AvailabilityPage({ params }: PageProps) {
       await removeBlock({ id: blockId as Id<"availabilityBlocks"> });
       toast.success("Block removed");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to remove block");
+      toast.error(errorMessage(e, "Failed to remove block"));
     }
   };
 

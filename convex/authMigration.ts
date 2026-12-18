@@ -6,6 +6,7 @@ import { internal } from "./_generated/api";
 import { isActiveDoc, isRemoved } from "./lib/auth";
 import { offboardNativeUser } from "./lib/accountOffboarding";
 import { canonicalEmail } from "../lib/email-contact";
+import { userError } from "./lib/errors";
 
 /**
  * Legacy (Clerk era) migration support. Everything that still knows about the previous
@@ -153,14 +154,14 @@ async function linkRow(
   authUserId: string,
 ) {
   if (row.authUserId !== undefined)
-    throw new Error("This account is already linked to a sign-in.");
+    throw userError("This account is already linked to a sign-in.");
   if (!(await isActiveDoc(ctx, row)))
-    throw new Error("This account is no longer available.");
+    throw userError("This account is no longer available.");
   const taken = await ctx.db
     .query("users")
     .withIndex("by_auth_user_id", (q) => q.eq("authUserId", authUserId))
     .unique();
-  if (taken) throw new Error("This sign-in is already linked to an account.");
+  if (taken) throw userError("This sign-in is already linked to an account.");
   // Role, listings, threads and billing stay with the row; only the link is added.
   await ctx.db.patch(row._id, { authUserId });
 }
@@ -176,9 +177,9 @@ export const approveLink = internalMutation({
   handler: async (ctx, args) => {
     const review = await ctx.db.get(args.reviewId);
     if (!review || review.resolvedAt !== undefined)
-      throw new Error("This review is not open.");
+      throw userError("This review is not open.");
     if (!review.candidateIds.includes(args.userId))
-      throw new Error("Choose one of the review's candidate accounts.");
+      throw userError("Choose one of the review's candidate accounts.");
     const row = (await ctx.db.get(args.userId))!;
     await linkRow(ctx, row, review.authUserId);
     await ctx.db.patch(review._id, {
@@ -196,7 +197,7 @@ export const dismissLinkReview = internalMutation({
   handler: async (ctx, args) => {
     const review = await ctx.db.get(args.reviewId);
     if (!review || review.resolvedAt !== undefined)
-      throw new Error("This review is not open.");
+      throw userError("This review is not open.");
     await ctx.db.patch(review._id, {
       resolvedAt: Date.now(),
       resolution: "dismissed",

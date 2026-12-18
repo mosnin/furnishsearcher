@@ -7,6 +7,7 @@ import { TOP_CITIES } from "@/lib/cities";
 import { BUDGET_OPTIONS, cn } from "@/lib/utils";
 import { buildSearchUrl, normalizeSearch, parseDate } from "@/lib/search";
 import { searchDateRange } from "@/lib/stays";
+import { errorMessage } from "@/lib/errors";
 export default function SearchBar({
   className,
   defaultLocation = "",
@@ -50,7 +51,7 @@ export default function SearchBar({
           router.push(buildSearchUrl(filters));
         } catch (e) {
           setError(
-            e instanceof Error ? e.message : "Review your search criteria.",
+            errorMessage(e, "Review your search criteria."),
           );
         }
       }}

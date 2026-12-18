@@ -30,6 +30,7 @@ import {
   CheckCheck,
 } from "lucide-react";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 
 type Conversation = FunctionReturnType<typeof api.inbox.list>["page"][number];
 type Folder = "all" | "unread" | "archived" | "blocked";
@@ -394,7 +395,7 @@ function AccountMessages() {
       }
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Unable to update conversation.",
+        errorMessage(err, "Unable to update conversation."),
       );
     } finally {
       setBusy(false);
@@ -450,9 +451,7 @@ function AccountMessages() {
     } catch (err) {
       setFailedSends((prev) => ({ ...prev, [conversation._id]: attempt }));
       toast.error(
-        err instanceof Error
-          ? err.message
-          : "Unable to send. Your draft is saved on this page.",
+        errorMessage(err, "Unable to send. Your draft is saved on this page."),
       );
     } finally {
       setSending(null);

@@ -12,6 +12,7 @@ import { activePaidSubscription, requireBillingOwner } from "./lib/billing";
 import { billingPlan } from "./validators/billing";
 import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
+import { userError } from "./lib/errors";
 
 /**
  * Get active subscription for a user.
@@ -225,11 +226,11 @@ export const checkoutAccount = internalQuery({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     if (user._id !== args.userId)
-      throw new Error("Not authorized to bill another account.");
+      throw userError("Not authorized to bill another account.");
     if (args.listingId) {
       const listing = await ctx.db.get(args.listingId);
       if (!listing || listing.landlordId !== user._id)
-        throw new Error("Not authorized to purchase a boost for this listing.");
+        throw userError("Not authorized to purchase a boost for this listing.");
     }
     return { email: user.email };
   },
@@ -247,13 +248,13 @@ export const prepareCheckout = internalMutation({
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
-    if (user._id !== args.userId) throw new Error("Not authorized");
+    if (user._id !== args.userId) throw userError("Not authorized");
     if (
       !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(
         args.clientRequestId,
       )
     )
-      throw new Error("Invalid checkout request reference.");
+      throw userError("Invalid checkout request reference.");
     const requestId = `${user._id}_${args.mode}_${args.clientRequestId}`;
     const previous = await ctx.db
       .query("payments")
@@ -267,7 +268,7 @@ export const prepareCheckout = internalMutation({
         previous.plan !== args.plan ||
         previous.returnUrl !== args.returnUrl
       )
-        throw new Error("Checkout reference already used for another request.");
+        throw userError("Checkout reference already used for another request.");
       return previous;
     }
     const recent = await ctx.db
@@ -277,7 +278,7 @@ export const prepareCheckout = internalMutation({
       )
       .take(21);
     if (recent.length >= 20)
-      throw new Error("Checkout request limit reached. Try later.");
+      throw userError("Checkout request limit reached. Try later.");
     const id = await ctx.db.insert("payments", {
       userId: user._id,
       listingId: args.listingId,
@@ -307,7 +308,7 @@ export const finishCheckout = internalMutation({
     const user = await requireUser(ctx),
       payment = await ctx.db.get(args.paymentId);
     if (!payment || payment.userId !== user._id || !payment.trustedCheckout)
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
     if (
       !payment.creemCheckoutId.startsWith("pending:") &&
       payment.creemCheckoutId !== args.checkoutId
@@ -329,7 +330,7 @@ export const portalAccount = internalQuery({
       .order("desc")
       .first();
     if (!customer)
-      throw new Error("No verified billing account is available yet.");
+      throw userError("No verified billing account is available yet.");
     return customer;
   },
 });

@@ -25,17 +25,18 @@ import {
 } from "./validators/bookings";
 import { blockState, requireMessagingAllowed } from "./lib/messageAccess";
 import { sendListingMessage } from "./lib/messaging";
+import { userError } from "./lib/errors";
 function reason(value: string) {
   const r = value.trim();
   if (r.length < 10 || r.length > 2000)
-    throw new Error(
+    throw userError(
       "Describe the agreed change or request in 10–2000 characters. Do not include payment or identity documents.",
     );
   return r;
 }
 function requestId(value: string) {
   if (!/^[a-zA-Z0-9_-]{16,100}$/.test(value))
-    throw new Error("Invalid change reference.");
+    throw userError("Invalid change reference.");
 }
 export const get = query({
   args: { id: v.id("bookingInquiries") },
@@ -201,7 +202,7 @@ export const propose = mutation({
         existing.moveOut !== args.moveOut ||
         existing.reason !== note
       )
-        throw new Error("Change reference already used for another request.");
+        throw userError("Change reference already used for another request.");
       return existing._id;
     }
     requireCurrentBooking(i, args.expectedRevision);
@@ -212,15 +213,15 @@ export const propose = mutation({
     );
     const b = await bookingBlock(ctx, i);
     if (i.pendingBookingChangeId)
-      throw new Error("Resolve or withdraw the current change request first.");
+      throw userError("Resolve or withdraw the current change request first.");
     if (args.kind === "dates") {
       if (args.moveIn === undefined || args.moveOut === undefined)
-        throw new Error("Choose both proposed dates.");
+        throw userError("Choose both proposed dates.");
       if (args.moveIn === i.moveIn && args.moveOut === i.moveOut)
-        throw new Error("Choose dates different from the current booking.");
+        throw userError("Choose dates different from the current booking.");
       await requireFreeDates(ctx, i, args.moveIn, args.moveOut, b._id);
     } else if (args.moveIn !== undefined || args.moveOut !== undefined)
-      throw new Error("Cancellation requests do not change stay dates.");
+      throw userError("Cancellation requests do not change stay dates.");
     const id = await ctx.db.insert("bookingChanges", {
       inquiryId: i._id,
       proposerId: user._id,
@@ -257,20 +258,20 @@ export const decide = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const change = await ctx.db.get(args.id);
-    if (!change) throw new Error("Change request not found.");
+    if (!change) throw userError("Change request not found.");
     const { user, inquiry: i } = await requireBooking(ctx, change.inquiryId);
     if (
       args.decision === "withdrawn"
         ? user._id !== change.proposerId
         : user._id === change.proposerId
     )
-      throw new Error(
+      throw userError(
         "Only the other stay partner can accept or decline a request; its author can withdraw it.",
       );
     if (change.status === args.decision && change.decidedBy === user._id)
       return null;
     if (change.status !== "pending" || i.pendingBookingChangeId !== change._id)
-      throw new Error("This request has already been resolved or replaced.");
+      throw userError("This request has already been resolved or replaced.");
     if (args.decision === "accepted") {
       requireCurrentBooking(i, change.baseRevision);
       await requireMessagingAllowed(ctx, i.tenantId, i.landlordId);
@@ -303,7 +304,7 @@ export const recordAgreed = mutation({
   handler: async (ctx, args) => {
     const { user, inquiry: i } = await requireBooking(ctx, args.inquiryId);
     if (user._id !== i.landlordId || !args.agreementConfirmed)
-      throw new Error(
+      throw userError(
         "Only the owner may record a change agreed with the traveler.",
       );
     requestId(args.clientRequestId);
@@ -326,7 +327,7 @@ export const recordAgreed = mutation({
         previous.moveOut !== args.moveOut ||
         previous.reason !== note
       )
-        throw new Error("Change reference already used for another request.");
+        throw userError("Change reference already used for another request.");
       return previous._id;
     }
     requireCurrentBooking(i, args.expectedRevision, true);
@@ -335,12 +336,12 @@ export const recordAgreed = mutation({
       args.moveIn === i.moveIn &&
       args.moveOut === i.moveOut
     )
-      throw new Error("Choose dates different from the current booking.");
+      throw userError("Choose dates different from the current booking.");
     if (
       args.kind === "cancel" &&
       (args.moveIn !== undefined || args.moveOut !== undefined)
     )
-      throw new Error("Cancellation does not change requested dates.");
+      throw userError("Cancellation does not change requested dates.");
     const id = await ctx.db.insert("bookingChanges", {
       inquiryId: i._id,
       proposerId: user._id,
@@ -409,7 +410,7 @@ export const repairCalendar = mutation({
   handler: async (ctx, args) => {
     const { user, inquiry: i } = await requireBooking(ctx, args.id);
     if (user._id !== i.landlordId)
-      throw new Error("Only the owner can repair this calendar.");
+      throw userError("Only the owner can repair this calendar.");
     requireCurrentBooking(i, args.expectedRevision, true);
     const note = reason(args.note),
       existing = i.availabilityBlockId
@@ -425,7 +426,7 @@ export const repairCalendar = mutation({
         .withIndex("by_inquiry", (q) => q.eq("inquiryId", i._id))
         .first();
       if (orphan)
-        throw new Error(
+        throw userError(
           "This booking already has a calendar entry. Contact support about its linkage.",
         );
       await requireFreeDates(ctx, i, i.moveIn, i.moveOut, undefined, true);
@@ -479,16 +480,16 @@ export const retryNotice = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const e = await ctx.db.get(args.id);
-    if (!e) throw new Error("Update not found.");
+    if (!e) throw userError("Update not found.");
     const { user } = await requireBooking(ctx, e.inquiryId);
     if (user._id !== e.recipientId)
-      throw new Error("Only the recipient can retry their notification.");
+      throw userError("Only the recipient can retry their notification.");
     if (e.emailStatus === "sent" || e.emailStatus === "suppressed") return null;
     if (
       (e.emailAttempt ?? 0) >= 3 ||
       Date.now() - (e.emailAttemptedAt ?? 0) < 60000
     )
-      throw new Error(
+      throw userError(
         "Wait before retrying; a notification allows three attempts.",
       );
     await ctx.db.patch(e._id, { emailStatus: "pending" });

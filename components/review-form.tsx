@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { StarRating } from "@/components/star-rating";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 const day = (timestamp?: number) =>
   timestamp === undefined ? "" : new Date(timestamp).toISOString().slice(0, 10);
 type Props = {
@@ -95,7 +96,7 @@ export function ReviewForm(p: Props) {
       toast.success("Review submitted for moderation. It is not public yet.");
       p.onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not submit review.");
+      setError(errorMessage(e, "Could not submit review."));
     } finally {
       setBusy(false);
     }

@@ -1,9 +1,10 @@
+import { userError } from "./errors";
 export function rocketConfig() {
   const mode = process.env.ROCKET_API_MODE,
     clientId = process.env.ROCKET_CLIENT_ID,
     clientSecret = process.env.ROCKET_CLIENT_SECRET;
   if (!clientId || !clientSecret || (mode !== "sandbox" && mode !== "prod"))
-    throw new Error(
+    throw userError(
       "Rocket Lawyer requires an approved application and server configuration.",
     );
   let signUrl: URL;
@@ -13,7 +14,7 @@ export function rocketConfig() {
         (mode === "prod" ? "https://www.rocketlawyer.com/us/en/sign" : ""),
     );
   } catch {
-    throw new Error(
+    throw userError(
       "Configure the approved Rocket Lawyer signing page for this environment.",
     );
   }
@@ -55,7 +56,7 @@ async function bounded(response: Response, limit = 512 * 1024) {
     size += value.length;
     if (size > limit) {
       await reader.cancel();
-      throw new Error("Rocket Lawyer response exceeds the allowed size.");
+      throw userError("Rocket Lawyer response exceeds the allowed size.");
     }
     chunks.push(value);
   }
@@ -116,7 +117,7 @@ export async function rocketRequest(
     try {
       data = JSON.parse(new TextDecoder().decode(bytes));
     } catch {
-      throw new Error("Rocket Lawyer returned an invalid response.");
+      throw userError("Rocket Lawyer returned an invalid response.");
     }
   return { data, location: response.headers.get("location"), bytes };
 }
@@ -133,7 +134,7 @@ export async function rocketToken() {
     r.data.access_token.length > 12000 ||
     !/^[A-Za-z0-9._~+/=-]+$/.test(r.data.access_token)
   )
-    throw new Error("Rocket Lawyer access token is unavailable.");
+    throw userError("Rocket Lawyer access token is unavailable.");
   return r.data.access_token as string;
 }
 export function binderReference(versionId: string) {
@@ -164,7 +165,7 @@ export function bindRocket(
     !Array.isArray(data.documents) ||
     data.documents.length !== 1
   )
-    throw new Error(
+    throw userError(
       "Rocket Lawyer binder does not match this document and its two parties.",
     );
   const owner = data.parties.find((p: any) => p.reference === s.ownerId),
@@ -180,21 +181,21 @@ export function bindRocket(
     owner.legalName !== s.ownerLegalName ||
     tenant.legalName !== s.tenantLegalName
   )
-    throw new Error(
+    throw userError(
       "Rocket Lawyer signer binding does not match the verified stay participants.",
     );
   if (
     (s.ownerPartyId && owner.id !== s.ownerPartyId) ||
     (s.tenantPartyId && tenant.id !== s.tenantPartyId)
   )
-    throw new Error("Provider signer identities changed.");
+    throw userError("Provider signer identities changed.");
   const d = data.documents[0];
   if (
     d.name !== `Rental PDF ${s.versionId}` ||
     (s.providerDocumentId && d.id !== s.providerDocumentId) ||
     d.signable !== true
   )
-    throw new Error("Rocket Lawyer PDF reference changed.");
+    throw userError("Rocket Lawyer PDF reference changed.");
   const signatures = Array.isArray(d.inputs)
     ? d.inputs.filter((input: any) => input.type === "SIGNATURE_TEXT")
     : [];
@@ -206,7 +207,7 @@ export function bindRocket(
       ),
     )
   )
-    throw new Error("Provider signature requirements changed.");
+    throw userError("Provider signature requirements changed.");
   if (
     ![
       "IN_PREPARATION",
@@ -215,7 +216,7 @@ export function bindRocket(
       "SIGN_COMPLETED",
     ].includes(data.status)
   )
-    throw new Error("Provider signing state requires review.");
+    throw userError("Provider signing state requires review.");
   return {
     ownerPartyId: rocketId(owner.id),
     tenantPartyId: rocketId(tenant.id),

@@ -2,11 +2,12 @@ import type { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { addressKey } from "../../lib/geo";
 import { syncGeo } from "./geo";
+import { userError } from "./errors";
 type Ctx = QueryCtx | MutationCtx;
 export function unitName(value: string) {
   const name = value.trim().replace(/\s+/g, " ");
   if (name.length < 2 || name.length > 80)
-    throw new Error("Enter a unit name of 2–80 characters.");
+    throw userError("Enter a unit name of 2–80 characters.");
   return { unitName: name, unitNameKey: name.toLocaleLowerCase("en-US") };
 }
 export async function validateUnitName(
@@ -23,7 +24,7 @@ export async function validateUnitName(
     )
     .first();
   if (duplicate && duplicate._id !== except)
-    throw new Error(
+    throw userError(
       "Another space at this property already uses that unit name.",
     );
   return fields;
@@ -59,14 +60,14 @@ export async function unitDeleteGuard(
     )
     .first();
   if (booking)
-    throw new Error(
+    throw userError(
       "This unit has an accepted stay. Hide it and resolve the stay before deleting it.",
     );
   if (!l.propertyGroupId) return;
   const p = await ctx.db.get(l.propertyGroupId);
   if (!p) return;
   if (p.primaryListingId === l._id && p.unitCount > 1)
-    throw new Error(
+    throw userError(
       "This property's main space anchors other units. Hide it instead, or remove its additional units first.",
     );
   await ctx.db.insert("unitAudit", {
@@ -88,7 +89,7 @@ export async function createPropertyGroup(
   if (root.propertyGroupId) {
     const p = await ctx.db.get(root.propertyGroupId);
     if (!p || p.ownerId !== root.landlordId)
-      throw new Error("Property membership needs staff review.");
+      throw userError("Property membership needs staff review.");
     return p;
   }
   const propertyId = await ctx.db.insert("properties", {

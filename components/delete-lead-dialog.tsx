@@ -14,6 +14,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { errorMessage } from "@/lib/errors";
 
 export function DeleteLeadDialog({
   deliveryId,
@@ -39,9 +40,7 @@ export function DeleteLeadDialog({
       toast.success("Lead deleted");
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Unable to delete this lead. Please try again.",
+        errorMessage(e, "Unable to delete this lead. Please try again."),
       );
     } finally {
       setBusy(false);

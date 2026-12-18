@@ -1,4 +1,5 @@
 import type { Id } from "../convex/_generated/dataModel";
+import { userError } from "../convex/lib/errors";
 export interface PhotoDraft {
   url: string;
   storageId?: Id<"_storage">;
@@ -16,7 +17,7 @@ export const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export function validatePhotoBytes(bytes: Uint8Array, contentType: string) {
   if (!bytes.length || bytes.length >= MAX_PHOTO_BYTES)
-    throw new Error("Photos must be smaller than 20 MB.");
+    throw userError("Photos must be smaller than 20 MB.");
   const png = [137, 80, 78, 71, 13, 10, 26, 10].every((n, i) => bytes[i] === n);
   const jpeg = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
   const webp =
@@ -29,7 +30,7 @@ export function validatePhotoBytes(bytes: Uint8Array, contentType: string) {
       (contentType === "image/webp" && webp)
     )
   )
-    throw new Error("Use a JPEG, PNG or WebP photo with a matching file type.");
+    throw userError("Use a JPEG, PNG or WebP photo with a matching file type.");
 }
 export function convexSiteUrl(deploymentUrl: string, explicit?: string) {
   if (explicit) return explicit.replace(/\/$/, "");

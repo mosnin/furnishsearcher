@@ -6,6 +6,7 @@ import { MagnifyingGlass, MapPin, X, CaretLeft, CaretRight, Minus, Plus } from "
 import { TOP_CITIES } from "@/lib/cities";
 import { buildSearchUrl, normalizeSearch, parseSearchParams, type SearchFilters } from "@/lib/search";
 import { DAY } from "@/lib/stays";
+import { errorMessage } from "@/lib/errors";
 const iso = (n?: number) => n === undefined ? "" : new Date(n).toISOString().slice(0,10);
 export function SearchPill() {
   const router=useRouter(), params=useSearchParams(), query=params.toString(), id=useId();
@@ -16,7 +17,7 @@ export function SearchPill() {
   const [panel,setPanel]=useState<"where"|"when"|"who"|null>(null),[error,setError]=useState("");
   const anchor=useRef<HTMLDivElement>(null);
   useEffect(()=>{setPlace(applied.location??[applied.city,applied.state].filter(Boolean).join(", "));setStart(iso(applied.moveIn));setEnd(iso(applied.moveOut));setGuests(applied.occupants??1);setPets(applied.petFriendly??false);setFlex(applied.flexibleDays??0);setPanel(null);setError("");},[query]);
-  function search(){try{const next=normalizeSearch({...applied,city:undefined,state:undefined,propertyId:undefined,mapBounds:undefined,location:place.trim()||undefined,moveIn:start?Date.parse(start):undefined,moveOut:end?Date.parse(end):undefined,occupants:guests,petFriendly:pets||undefined,flexibleDays:flex});router.push(buildSearchUrl(next));setPanel(null);setError("");}catch(e){setError(e instanceof Error?e.message:"Review your dates.");setPanel("when");}}
+  function search(){try{const next=normalizeSearch({...applied,city:undefined,state:undefined,propertyId:undefined,mapBounds:undefined,location:place.trim()||undefined,moveIn:start?Date.parse(start):undefined,moveOut:end?Date.parse(end):undefined,occupants:guests,petFriendly:pets||undefined,flexibleDays:flex});router.push(buildSearchUrl(next));setPanel(null);setError("");}catch(e){setError(errorMessage(e, "Review your dates."));setPanel("when");}}
   const dates=start&&end?`${new Date(start+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})} – ${new Date(end+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})}`:"When";
   const suggestions=TOP_CITIES.filter(c=>`${c.name} ${c.state} ${c.stateCode}`.toLowerCase().includes(place.toLowerCase())).slice(0,5);
   return <Popover.Root open={panel!==null} onOpenChange={open=>{if(!open)setPanel(null);else if(!panel)setPanel("where");}}>

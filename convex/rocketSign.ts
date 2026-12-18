@@ -17,6 +17,7 @@ import {
   decryptDocument,
   encryptDocument,
 } from "./lib/documentCrypto";
+import { userError } from "./lib/errors";
 const providerFields = (b: {
   ownerPartyId: string;
   tenantPartyId: string;
@@ -42,7 +43,7 @@ async function sourceCheck(
   );
   validatePdf(r.bytes);
   if ((await documentHash(r.bytes)) !== version.sha256)
-    throw new Error(
+    throw userError(
       "The provider’s original PDF differs from this document version.",
     );
 }
@@ -77,7 +78,7 @@ async function setup(ctx: ActionCtx, id: Id<"rentalSignatures">) {
           creation: true,
         }))
       )
-        throw new Error(
+        throw userError(
           "Creation outcome is uncertain. Recover the existing provider binder through support before retrying.",
         );
       attemptedCreation = true;
@@ -169,10 +170,10 @@ async function setup(ctx: ActionCtx, id: Id<"rentalSignatures">) {
       await sourceCheck(token, s, details.version);
     if (bound.status === "IN_PREPARATION") {
       const blob = await ctx.storage.get(details.version.storageId);
-      if (!blob) throw new Error("Source PDF is unavailable.");
+      if (!blob) throw userError("Source PDF is unavailable.");
       const bytes = await decryptDocument(blob, details.version.keyId);
       if ((await documentHash(bytes)) !== details.version.sha256)
-        throw new Error("Source PDF integrity check failed.");
+        throw userError("Source PDF integrity check failed.");
       await beforeTransfer();
       await rocketRequest(
         `/document-manager/v1/binders/${s.binderId}/documents/${s.providerDocumentId}`,
@@ -233,7 +234,7 @@ async function setup(ctx: ActionCtx, id: Id<"rentalSignatures">) {
       });
     else if (bound.status === "SIGN_COMPLETED")
       await refresh(ctx, id, true, token, true);
-    else throw new Error("Provider returned an unsupported signing state.");
+    else throw userError("Provider returned an unsupported signing state.");
   } catch (e) {
     await checkpoint({
       state: s.binderId
@@ -364,7 +365,7 @@ export const check = action({
       internal.rocketSignData.forDocument,
       args,
     );
-    if (!status) throw new Error("Signing session is unavailable.");
+    if (!status) throw userError("Signing session is unavailable.");
     await refresh(ctx, status, true);
     return null;
   },
@@ -377,14 +378,14 @@ export const recover = action({
       internal.rocketSignData.forDocument,
       args.documentId ? { documentId: args.documentId } : (args as never),
     );
-    if (!id) throw new Error("Signing session is unavailable.");
+    if (!id) throw userError("Signing session is unavailable.");
     const { s } = await ctx.runQuery(internal.rocketSignData.session, {
         id,
         requireParticipant: true,
       }),
       user = await ctx.runQuery(internal.rocketSignData.caller, {});
     if (s.ownerId !== user || s.binderId)
-      throw new Error(
+      throw userError(
         "Only the owner can recover a setup without a provider reference.",
       );
     const binderId = rocketId(args.binderId),
@@ -409,14 +410,14 @@ export const signingUrl = action({
   returns: v.string(),
   handler: async (ctx, args) => {
     const id = await ctx.runQuery(internal.rocketSignData.forDocument, args);
-    if (!id) throw new Error("Signing is not prepared.");
+    if (!id) throw userError("Signing is not prepared.");
     const { s } = await ctx.runQuery(internal.rocketSignData.session, {
         id,
         requireParticipant: true,
       }),
       user = await ctx.runQuery(internal.rocketSignData.caller, {});
     if (!s.binderId || !["invited", "completed", "finalised"].includes(s.state))
-      throw new Error(
+      throw userError(
         "Finish preparing this document before opening Rocket Lawyer.",
       );
     const token = await rocketToken(),
@@ -430,7 +431,7 @@ export const signingUrl = action({
         bound.status,
       )
     )
-      throw new Error(
+      throw userError(
         "The provider signing process changed. Refresh its current status first.",
       );
     const original = await ctx.runQuery(internal.rocketSignData.session, {
@@ -454,7 +455,7 @@ export const signingUrl = action({
       r.data.expirationTime > expires + 5 ||
       r.data.expirationTime < Math.floor(Date.now() / 1000)
     )
-      throw new Error(
+      throw userError(
         "Provider returned an invalid signer-scoped access token.",
       );
     const url = new URL(rocketConfig().signUrl);

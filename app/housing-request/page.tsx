@@ -24,6 +24,7 @@ import { DAY, validateStay } from "@/lib/stays";
 import { prepareCriteria } from "@/lib/housing";
 import { CheckCircle, Home, MapPin, Calendar, Plus, X } from "lucide-react";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 
 type Criteria = Omit<
   FunctionArgs<typeof api.housingRequests.preview>,
@@ -174,7 +175,7 @@ export default function HousingRequestPage() {
         criteriaFor(kind === "agency" ? travelers[previewIndex] : undefined),
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Check your request details.");
+      setError(errorMessage(e, "Check your request details."));
     }
   }
   async function submit(event: React.FormEvent) {
@@ -206,7 +207,7 @@ export default function HousingRequestPage() {
       }
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Unable to submit. Please try again.",
+        errorMessage(e, "Unable to submit. Please try again."),
       );
     } finally {
       setBusy(false);

@@ -12,6 +12,7 @@ import {
 } from "../lib/guided-search";
 import { searchFields } from "./validators/search";
 import { limitedText } from "../lib/email-webhook";
+import { userError } from "./lib/errors";
 const DAY = 86400000;
 const configuration = () => process.env.AI_SEARCH_ENABLED === "1";
 export const availability = action({
@@ -54,11 +55,11 @@ export const claim = internalMutation({
       .withIndex("by_key", (q) => q.eq("key", globalKey))
       .unique();
     if (actor?.day === day && actor.requestIds?.includes(args.requestId))
-      throw new Error(
+      throw userError(
         "This description was already submitted. Edit it or start a new interpretation.",
       );
     if ((actor?.busyUntil ?? 0) > now)
-      throw new Error(
+      throw userError(
         "One description is already being interpreted. Wait a moment.",
       );
     if (
@@ -66,7 +67,7 @@ export const claim = internalMutation({
       (actor?.minute === minute && actor.minuteCount >= 5) ||
       (global?.day === day && global.dayCount >= 100)
     )
-      throw new Error(
+      throw userError(
         "AI search limit reached. Use standard search or try again later.",
       );
     for (const [key, row] of [
@@ -147,14 +148,14 @@ export const interpret = action({
   }),
   handler: async (ctx, args) => {
     if (!args.consent)
-      throw new Error(
+      throw userError(
         "Allow the description to be processed by AI, or use standard search.",
       );
     if (
       (args.unapplied?.length ?? 0) > 16 ||
       args.unapplied?.some((note) => note.length > 200)
     )
-      throw new Error("Review the unresolved preferences and try again.");
+      throw userError("Review the unresolved preferences and try again.");
     const description = validateDescription(args.description),
       base = normalizeSearch(args.base);
     if (
@@ -165,9 +166,9 @@ export const interpret = action({
         ),
       )
     )
-      throw new Error("Refresh AI search and try again.");
+      throw userError("Refresh AI search and try again.");
     if (!configuration())
-      throw new Error(
+      throw userError(
         "AI search is not enabled. You can still use all standard search filters.",
       );
     // Signed-in accounts only (decision D8, 04-backend-audit M5): anonymous page IDs
@@ -177,14 +178,14 @@ export const interpret = action({
       !identity ||
       !(await ctx.runQuery(internal.guidedSearch.activeCaller, {}))
     )
-      throw new Error(
+      throw userError(
         "Log in to use AI search. Standard search works without an account.",
       );
     let token: string;
     try {
       token = await getServiceToken("ai-gateway");
     } catch {
-      throw new Error(
+      throw userError(
         "AI search is unavailable for this deployment. Please use standard search.",
       );
     }
@@ -260,7 +261,7 @@ export const interpret = action({
       );
     } catch {
       // Never expose provider response bodies, prompts or tokens through errors/logs.
-      throw new Error(
+      throw userError(
         "We could not reliably interpret that description. Clarify the dates and must-haves, try again, or use standard search.",
       );
     } finally {

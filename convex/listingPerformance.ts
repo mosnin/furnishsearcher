@@ -13,6 +13,7 @@ import { recordPerformance } from "./lib/performance";
 import { syncGeo } from "./lib/geo";
 import { browserActivity, performanceCounts } from "./validators/performance";
 import { performanceWindow, PERFORMANCE_DAY } from "../lib/listing-performance";
+import { userError } from "./lib/errors";
 export const properties = query({
   args: { paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(
@@ -74,7 +75,7 @@ export const report = query({
       args.listingId &&
       (!l || (l.landlordId !== me._id && me.role !== "admin"))
     )
-      throw new Error("Not authorized to read these listing statistics.");
+      throw userError("Not authorized to read these listing statistics.");
     const { start, end } = performanceWindow(args.days),
       mode = marketMode();
     const state = l

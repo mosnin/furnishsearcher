@@ -1,3 +1,4 @@
+import { userError } from "../convex/lib/errors";
 export const EMAIL_PROOF_LIFETIME = 30 * 24 * 60 * 60 * 1000;
 
 // Deliberately accept a single ordinary mailbox, never display-name/header syntax.
@@ -13,7 +14,7 @@ export function canonicalEmail(value: string): string {
     email.includes("..") ||
     email.includes(".@")
   )
-    throw new Error("A verified account email is required.");
+    throw userError("A verified account email is required.");
   return email;
 }
 

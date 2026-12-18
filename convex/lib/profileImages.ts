@@ -1,5 +1,6 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx, MutationCtx } from "../_generated/server";
+import { userError } from "./errors";
 export type ImageKind = "profile" | "pet";
 export function imageFields(kind: ImageKind) {
   return kind === "profile"
@@ -85,7 +86,7 @@ export async function retireImage(
     row.kind !== kind ||
     row.revision !== (user[imageFields(kind).revision] ?? 0)
   )
-    throw new Error("Profile photo needs support review before replacement.");
+    throw userError("Profile photo needs support review before replacement.");
   await ctx.storage.delete(storageId);
   await ctx.db.patch(row._id, { storageId: undefined, retiredAt: Date.now() });
 }

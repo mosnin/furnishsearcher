@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 
 type Plan = "landlord_pro" | "landlord_premium" | "tenant_plus";
 
@@ -62,7 +63,7 @@ export function SubscriptionCheckoutButton({
         window.location.href = result.checkoutUrl;
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Checkout failed";
+      const message = errorMessage(err, "Checkout failed");
       toast.error(message);
       setLoading(false);
     }
@@ -134,7 +135,7 @@ export function FeatureListingButton({
         window.location.href = result.checkoutUrl;
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Checkout failed";
+      const message = errorMessage(err, "Checkout failed");
       toast.error(message);
       setLoading(false);
     }

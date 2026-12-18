@@ -9,6 +9,7 @@ import { contentIssues, ownerReadiness } from "./lib/publication";
 import { listingPhotos } from "./lib/photos";
 import { readinessValidator } from "./publication";
 import { US_STATES } from "../lib/locations";
+import { userError } from "./lib/errors";
 
 const status = v.union(
   v.literal("active"),
@@ -62,12 +63,12 @@ export const list = query({
   handler: async (ctx, args) => {
     const owner = await requireUser(ctx);
     if (owner.role !== "landlord")
-      throw new Error("Only property owners can view this directory.");
+      throw userError("Only property owners can view this directory.");
     if ((args.keyword?.length ?? 0) > 200 || (args.city?.length ?? 0) > 80)
-      throw new Error("Shorten the property search.");
+      throw userError("Shorten the property search.");
     const state = args.state?.trim().toUpperCase() ?? "";
     if (state && !Object.hasOwn(US_STATES, state))
-      throw new Error("Choose a valid state.");
+      throw userError("Choose a valid state.");
     const tokens = normalize(args.keyword ?? "")
         .split(" ")
         .filter(Boolean),

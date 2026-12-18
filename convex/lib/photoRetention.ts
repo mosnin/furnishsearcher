@@ -1,5 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { userError } from "./errors";
 
 export const PHOTO_RECOVERY_MS = 7 * 86400000;
 export const PHOTO_REFERENCE_MIGRATION = "listing-photo-references-v1";
@@ -35,7 +36,7 @@ export async function syncPhotoReferences(
   const sources =
     listing.photoAssets ?? listing.photos.map((legacyUrl) => ({ legacyUrl }));
   if (sources.length > 30)
-    throw new Error("This gallery needs support review before photo cleanup.");
+    throw userError("This gallery needs support review before photo cleanup.");
   const desired = new Set<Id<"_storage">>();
   if (!remove)
     for (const source of sources) {
@@ -52,7 +53,7 @@ export async function syncPhotoReferences(
     .withIndex("by_listing", (q) => q.eq("listingId", listing._id))
     .take(31);
   if (previous.length > 30)
-    throw new Error("Photo references need support review.");
+    throw userError("Photo references need support review.");
   const existing = new Set(previous.map((row) => row.storageId));
   for (const row of previous)
     if (!desired.has(row.storageId)) await ctx.db.delete(row._id);

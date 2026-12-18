@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { PublicationStatus } from "./publication-status";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 export function StaffListingReview({ id }: { id: Id<"listings"> }) {
   const [open, setOpen] = useState(false),
     [note, setNote] = useState(""),
@@ -48,9 +49,7 @@ export function StaffListingReview({ id }: { id: Id<"listings"> }) {
       );
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Could not update identity review.",
+        errorMessage(error, "Could not update identity review."),
       );
     } finally {
       setBusy(false);
@@ -94,7 +93,7 @@ export function StaffListingReview({ id }: { id: Id<"listings"> }) {
       setNote("");
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not record review.",
+        errorMessage(error, "Could not record review."),
       );
     } finally {
       setBusy(false);

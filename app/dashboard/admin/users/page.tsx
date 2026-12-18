@@ -16,6 +16,7 @@ import {
 } from "@/components/ui-system/primitives";
 import { formatDate } from "@/lib/utils";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 type Account = FunctionReturnType<
   typeof api.adminAccounts.list
 >["page"][number];
@@ -189,9 +190,7 @@ export default function AdminUsers() {
               setSelected(null);
             } catch (e) {
               setError(
-                e instanceof Error
-                  ? e.message
-                  : "Could not update this account.",
+                errorMessage(e, "Could not update this account."),
               );
             } finally {
               setBusy(false);

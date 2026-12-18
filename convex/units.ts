@@ -18,11 +18,12 @@ import { searchResult } from "./validators/search";
 import { matchSearch } from "./lib/search";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
+import { userError } from "./lib/errors";
 async function owned(ctx: QueryCtx | MutationCtx, id: Id<"listings">) {
   const user = await requireUser(ctx),
     l = await ctx.db.get(id);
   if (!l || (l.landlordId !== user._id && user.role !== "admin"))
-    throw new Error("Not authorized.");
+    throw userError("Not authorized.");
   return { user, l };
 }
 async function ownerProjection(
@@ -73,7 +74,7 @@ export const context = query({
     const { l } = await owned(ctx, args.listingId),
       p = l.propertyGroupId ? await ctx.db.get(l.propertyGroupId) : null,
       root = p ? await ctx.db.get(p.primaryListingId) : l;
-    if (!root) throw new Error("Main property space is missing.");
+    if (!root) throw userError("Main property space is missing.");
     const issues = await setupIssues(ctx, root, p);
     return {
       primaryListingId: root._id,
@@ -171,18 +172,18 @@ export const attachExisting = mutation({
       l.landlordId !== parent.landlordId ||
       l.propertyGroupId
     )
-      throw new Error(
+      throw userError(
         "Select a separately rentable, ungrouped space belonging to the same owner.",
       );
     const current = parent.propertyGroupId
         ? await ctx.db.get(parent.propertyGroupId)
         : null,
       root = current ? await ctx.db.get(current.primaryListingId) : parent;
-    if (!root) throw new Error("Main rental space is missing.");
+    if (!root) throw userError("Main rental space is missing.");
     const issues = await setupIssues(ctx, root, current);
-    if (issues.length) throw new Error(issues.join(" "));
+    if (issues.length) throw userError(issues.join(" "));
     if (addressKey(current ?? root) !== addressKey(l))
-      throw new Error(
+      throw userError(
         "Units must have the same property address. A different address requires a separate property.",
       );
     const p = await createPropertyGroup(ctx, root, user._id),

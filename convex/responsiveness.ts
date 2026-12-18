@@ -5,6 +5,7 @@ import { requireUser } from "./lib/auth";
 import { publiclyVisible } from "./lib/publication";
 import { responseStats, trackConversation } from "./lib/responsiveness";
 import { responseReport } from "./validators/responsiveness";
+import { userError } from "./lib/errors";
 export const report = query({
   args: {
     listingId: v.id("listings"),
@@ -15,7 +16,7 @@ export const report = query({
     const me = await requireUser(ctx),
       listing = await ctx.db.get(listingId);
     if (!listing || listing.landlordId !== me._id)
-      throw new Error("Not authorized to read this response rate.");
+      throw userError("Not authorized to read this response rate.");
     return responseStats(ctx, listing);
   },
 });
@@ -36,14 +37,14 @@ export const reset = mutation({
     const me = await requireUser(ctx),
       listing = await ctx.db.get(args.listingId);
     if (!listing || listing.landlordId !== me._id)
-      throw new Error("Not authorized to reset this response rate.");
+      throw userError("Not authorized to reset this response rate.");
     if (!args.confirmAllRentalSpaces)
-      throw new Error("Confirm the one-time reset for all your rental spaces.");
+      throw userError("Confirm the one-time reset for all your rental spaces.");
     if (me.responseRateResetAt !== undefined)
-      throw new Error("Your one-time account reset has already been used.");
+      throw userError("Your one-time account reset has already been used.");
     const stats = await responseStats(ctx, listing);
     if (!stats.canReset)
-      throw new Error("A measured response rate below 75% is required.");
+      throw userError("A measured response rate below 75% is required.");
     await ctx.db.patch(me._id, { responseRateResetAt: Date.now() });
     await ctx.scheduler.runAfter(0, internal.recommendations.refreshPage, {
       ownerId: me._id,

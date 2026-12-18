@@ -7,6 +7,7 @@ import { query, mutation } from "./_generated/server";
 import { isOffboarded, requireUser } from "./lib/auth";
 import { applyAccountRole } from "./lib/accountRoles";
 import { queueNameSync } from "./lib/inbox";
+import { userError } from "./lib/errors";
 const role = v.union(
   v.literal("tenant"),
   v.literal("landlord"),
@@ -30,9 +31,9 @@ export const list = query({
   handler: async (ctx, args) => {
     const caller = await requireUser(ctx);
     if (caller.role !== "admin")
-      throw new Error("Platform admin access required.");
+      throw userError("Platform admin access required.");
     if ((args.search?.length ?? 0) > 120)
-      throw new Error("Shorten the account search.");
+      throw userError("Shorten the account search.");
     const selected = args.role;
     const result = await (
       selected && selected !== "all"
@@ -74,10 +75,10 @@ export const update = mutation({
   handler: async (ctx, args) => {
     const caller = await requireUser(ctx);
     if (caller.role !== "admin")
-      throw new Error("Platform admin access required.");
+      throw userError("Platform admin access required.");
     const name = args.name.trim();
     if (!name || name.length > 120)
-      throw new Error("Enter a name of 1 to 120 characters.");
+      throw userError("Enter a name of 1 to 120 characters.");
     const previous = await applyAccountRole(
       ctx,
       caller,

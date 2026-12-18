@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 
 export function PhotoAdjustDialog({
   url,
@@ -114,7 +115,7 @@ export function PhotoAdjustDialog({
       onClose();
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not save your photo.",
+        errorMessage(error, "Could not save your photo."),
       );
     } finally {
       setBusy(false);

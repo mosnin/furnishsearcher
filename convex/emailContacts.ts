@@ -7,6 +7,7 @@ import { currentAuthUser } from "./lib/authUsers";
 import { requireUser } from "./lib/auth";
 import { currentEmailProof, emailContactMode } from "./lib/emailContact";
 import { canonicalEmail, EMAIL_PROOF_LIFETIME } from "../lib/email-contact";
+import { userError } from "./lib/errors";
 
 export const settings = query({
   args: {},
@@ -64,7 +65,7 @@ async function confirmEmail(ctx: MutationCtx, user: Doc<"users">) {
     authUser._id !== user.authUserId ||
     authUser.emailVerified !== true
   )
-    throw new Error(
+    throw userError(
       "Confirm your account email first, then turn on message emails. Contact support if it is unavailable.",
     );
   const email = canonicalEmail(authUser.email),

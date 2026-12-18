@@ -7,6 +7,7 @@ import { imageKind, imageUploadArgs } from "./validators/profileImages";
 import { PHOTO_TYPES } from "../lib/photos";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
+import { userError } from "./lib/errors";
 
 export const MAX_PROFILE_IMAGE_BYTES = 5 * 1024 * 1024;
 function validateRequest(requestId: string, revision: number) {
@@ -16,7 +17,7 @@ function validateRequest(requestId: string, revision: number) {
     revision < 0 ||
     revision >= Number.MAX_SAFE_INTEGER
   )
-    throw new Error("Refresh this profile photo editor and try again.");
+    throw userError("Refresh this profile photo editor and try again.");
 }
 async function allowance(ctx: QueryCtx | MutationCtx, user: Doc<"users">) {
   const recent = await ctx.db
@@ -26,7 +27,7 @@ async function allowance(ctx: QueryCtx | MutationCtx, user: Doc<"users">) {
     )
     .take(25);
   if (recent.length >= 24)
-    throw new Error(
+    throw userError(
       "Profile photo upload limit reached. Try again in an hour.",
     );
 }
@@ -69,7 +70,7 @@ export const prepare = internalMutation({
       .unique();
     if (existing) return null;
     if ((user[imageFields(args.kind).revision] ?? 0) !== args.expectedRevision)
-      throw new Error("This photo changed elsewhere. Refresh and try again.");
+      throw userError("This photo changed elsewhere. Refresh and try again.");
     await allowance(ctx, user);
     return null;
   },
@@ -93,7 +94,7 @@ export const commit = internalMutation({
       args.bytes >= MAX_PROFILE_IMAGE_BYTES ||
       !/^[a-f0-9]{64}$/.test(args.digest)
     )
-      throw new Error("Use a JPEG, PNG or WebP photo smaller than 5 MB.");
+      throw userError("Use a JPEG, PNG or WebP photo smaller than 5 MB.");
     const prior = await ctx.db
       .query("profileImageUploads")
       .withIndex("by_owner_request", (q) =>
@@ -108,7 +109,7 @@ export const commit = internalMutation({
         prior.contentType !== args.contentType ||
         prior.digest !== args.digest
       )
-        throw new Error(
+        throw userError(
           "This upload reference already belongs to another photo.",
         );
       return {
@@ -121,7 +122,7 @@ export const commit = internalMutation({
       };
     }
     if ((user[f.revision] ?? 0) !== args.expectedRevision)
-      throw new Error("This photo changed elsewhere. Refresh and try again.");
+      throw userError("This photo changed elsewhere. Refresh and try again.");
     await allowance(ctx, user);
     const meta = await ctx.db.system.get(args.storageId);
     if (
@@ -129,7 +130,7 @@ export const commit = internalMutation({
       meta.size !== args.bytes ||
       meta.contentType !== args.contentType
     )
-      throw new Error("The uploaded photo could not be confirmed.");
+      throw userError("The uploaded photo could not be confirmed.");
     const other = await ctx.db
       .query("profileImageUploads")
       .withIndex("by_storage", (q) => q.eq("storageId", args.storageId))
@@ -171,13 +172,13 @@ export const remove = mutation({
       !Number.isSafeInteger(args.expectedRevision) ||
       args.expectedRevision < 0
     )
-      throw new Error("Refresh this editor.");
+      throw userError("Refresh this editor.");
     const user = await requireUser(ctx),
       f = imageFields(args.kind),
       current = user[f.revision] ?? 0;
     if (current === args.expectedRevision + 1 && user[f.removed]) return null;
     if (current !== args.expectedRevision)
-      throw new Error("This photo changed elsewhere. Refresh and try again.");
+      throw userError("This photo changed elsewhere. Refresh and try again.");
     await retireImage(ctx, user, args.kind);
     await ctx.db.patch(user._id, {
       [f.id]: undefined,

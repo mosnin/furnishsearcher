@@ -10,6 +10,7 @@ import type { Id } from "./_generated/dataModel";
 import { requireUser } from "./lib/auth";
 import { searchFields, searchDeliveryStatus } from "./validators/search";
 import { normalizeSearch, criteriaOnly, SEARCH_KEYS } from "../lib/search";
+import { userError } from "./lib/errors";
 const savedDoc = v.object({
   ...searchFields,
   _id: v.id("savedSearches"),
@@ -22,14 +23,14 @@ const savedDoc = v.object({
 function name(value: string) {
   const result = value.trim();
   if (!result || result.length > 100)
-    throw new Error("Use a search name of 1–100 characters.");
+    throw userError("Use a search name of 1–100 characters.");
   return result;
 }
 async function owned(ctx: QueryCtx | MutationCtx, id: Id<"savedSearches">) {
   const user = await requireUser(ctx),
     search = await ctx.db.get(id);
   if (!search || (search.userId !== user._id && user.role !== "admin"))
-    throw new Error("Saved search not found.");
+    throw userError("Saved search not found.");
   return search;
 }
 export const save = mutation({
@@ -42,7 +43,7 @@ export const save = mutation({
   returns: v.id("savedSearches"),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
-    if (args.userId !== user._id) throw new Error("Not authorized");
+    if (args.userId !== user._id) throw userError("Not authorized");
     return ctx.db.insert("savedSearches", {
       ...normalizeSearch(criteriaOnly(args)),
       userId: user._id,

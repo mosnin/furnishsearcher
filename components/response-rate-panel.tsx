@@ -14,6 +14,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 export function ResponseRatePanel({
   listingId,
   refreshKey,
@@ -37,7 +38,7 @@ export function ResponseRatePanel({
       toast.success("Response rates reset for all your rental spaces.");
     } catch (e) {
       toast.error(
-        e instanceof Error ? e.message : "Could not reset response rates.",
+        errorMessage(e, "Could not reset response rates."),
       );
     } finally {
       setBusy(false);

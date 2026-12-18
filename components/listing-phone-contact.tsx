@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useAuthState } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 
 export function useContactClock(expiresAt: number | null | undefined) {
   const [now, setNow] = useState(Date.now);
@@ -69,9 +70,7 @@ export function OwnerPhoneSettings({
             );
           } catch (error) {
             toast.error(
-              error instanceof Error
-                ? error.message
-                : "Could not save phone-contact settings.",
+              errorMessage(error, "Could not save phone-contact settings."),
             );
           } finally {
             setBusy(false);
@@ -175,9 +174,7 @@ function PhoneReveal({
             } catch (error) {
               setResult(null);
               toast.error(
-                error instanceof Error
-                  ? error.message
-                  : "Phone contact is unavailable. Try listing messages.",
+                errorMessage(error, "Phone contact is unavailable. Try listing messages."),
               );
             } finally {
               setBusy(false);

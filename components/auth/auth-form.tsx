@@ -15,6 +15,7 @@ import { safeReturnTo } from "@/lib/auth-redirect";
 import { dashboardHome } from "@/lib/dashboard-access";
 import { OtpInput } from "./otp-input";
 import { authErrorMessage } from "./auth-errors";
+import { errorMessage } from "@/lib/errors";
 
 type Mode = "sign-in" | "sign-up" | "modal";
 type Step =
@@ -127,7 +128,7 @@ export function AuthForm({
         router.replace(target || dashboardHome(result.user!.role));
       } catch (e) {
         finishing.current = false;
-        const message = e instanceof Error ? e.message : "";
+        const message = errorMessage(e, "");
         setError(
           /suspended/.test(message)
             ? "This account is suspended. Contact support if you think this is a mistake."

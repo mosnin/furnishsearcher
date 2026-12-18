@@ -1,3 +1,4 @@
+import { userError } from "../convex/lib/errors";
 export type BillingPlan = "landlord_pro" | "landlord_premium" | "tenant_plus";
 export function billingProduct(plan: BillingPlan | "feature_listing") {
   const key = {
@@ -8,7 +9,7 @@ export function billingProduct(plan: BillingPlan | "feature_listing") {
   }[plan];
   const value = process.env[key];
   if (!value || !/^prod_[a-zA-Z0-9]+$/.test(value))
-    throw new Error("Billing product is not configured. Contact support.");
+    throw userError("Billing product is not configured. Contact support.");
   return value;
 }
 export function configuredPlan(product: string): BillingPlan | null {
@@ -29,7 +30,7 @@ export function billingMode(): "test" | "prod" {
   const key = process.env.CREEM_API_KEY;
   if (key?.startsWith("creem_test_")) return "test";
   if (key?.startsWith("creem_")) return "prod";
-  throw new Error("Billing is not configured. Contact support.");
+  throw userError("Billing is not configured. Contact support.");
 }
 export function paidAccess(
   subscription: {

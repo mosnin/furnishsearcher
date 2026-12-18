@@ -1,6 +1,7 @@
 import type { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Id, Doc } from "../_generated/dataModel";
 import { requireBooking } from "./bookings";
+import { userError } from "./errors";
 export async function draftVersions(
   ctx: QueryCtx | MutationCtx,
   documentId: Id<"rentalDocuments">,
@@ -19,13 +20,13 @@ export async function requireDocument(
   id: Id<"rentalDocuments">,
 ) {
   const doc = await ctx.db.get(id);
-  if (!doc) throw new Error("Document is unavailable.");
+  if (!doc) throw userError("Document is unavailable.");
   const { user, inquiry } = await requireBooking(ctx, doc.inquiryId);
   if (
     user._id !== doc.creatorId &&
     (doc.state !== "shared" || !doc.sharedVersionId)
   )
-    throw new Error("Document is unavailable.");
+    throw userError("Document is unavailable.");
   return { doc, user, inquiry };
 }
 export async function requireVersion(
@@ -33,13 +34,13 @@ export async function requireVersion(
   id: Id<"rentalDocumentVersions">,
 ) {
   const version = await ctx.db.get(id);
-  if (!version) throw new Error("Document is unavailable.");
+  if (!version) throw userError("Document is unavailable.");
   const details = await requireDocument(ctx, version.documentId);
   if (
     details.user._id !== details.doc.creatorId &&
     details.doc.sharedVersionId !== id
   )
-    throw new Error("This document version is private.");
+    throw userError("This document version is private.");
   return { ...details, version };
 }
 export const versionProjection = (r: Doc<"rentalDocumentVersions">) => ({

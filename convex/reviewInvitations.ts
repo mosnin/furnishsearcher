@@ -20,6 +20,7 @@ import {
 } from "./lib/reviewInvitations";
 import { pageMetadata, reviewKind } from "./validators/reviews";
 import { invitationDeliveryStatus } from "./validators/reviewInvitations";
+import { userError } from "./lib/errors";
 const day = 86400000;
 export const request = mutation({
   args: {
@@ -40,14 +41,14 @@ export const request = mutation({
   handler: async (ctx, args) => {
     const sender = await requireUser(ctx);
     if (!args.agreed)
-      throw new Error(
+      throw userError(
         "Confirm that you are requesting an honest review of an actual stay.",
       );
     if (!/^[a-zA-Z0-9_-]{8,100}$/.test(args.requestId))
-      throw new Error("Invalid request reference.");
+      throw userError("Invalid request reference.");
     const reference = args.propertyReference.trim();
     if (!reference || reference.length > 100)
-      throw new Error("Enter a property number or listing ID.");
+      throw userError("Enter a property number or listing ID.");
     const email = canonicalEmail(args.email),
       authUser = await currentAuthUser(ctx);
     if (
@@ -55,7 +56,7 @@ export const request = mutation({
       (await verifiedEmailAccount(ctx, canonicalEmail(authUser.email)))?._id !==
         sender._id
     )
-      throw new Error(
+      throw userError(
         "Confirm your sign-in email and refresh this page before requesting reviews.",
       );
     const prior = await ctx.db
@@ -69,7 +70,7 @@ export const request = mutation({
         prior.recipientEmail !== email ||
         prior.propertyReference !== reference
       )
-        throw new Error("Request reference already used. Start a new request.");
+        throw userError("Request reference already used. Start a new request.");
       return { status: "existing" as const, id: prior._id };
     }
     const date = Math.floor(Date.now() / day) * day,
@@ -276,7 +277,7 @@ export const close = mutation({
     const u = await requireUser(ctx),
       r = await ctx.db.get(id);
     if (!r || ![r.senderId, r.recipientId].includes(u._id))
-      throw new Error(INVITATION_UNAVAILABLE);
+      throw userError(INVITATION_UNAVAILABLE);
     if (r.state === "active")
       await ctx.db.patch(id, {
         state: u._id === r.senderId ? "revoked" : "declined",
@@ -296,10 +297,10 @@ export const retry = mutation({
       r.reviewId ||
       !(await invitationUsable(ctx, r))
     )
-      throw new Error(INVITATION_UNAVAILABLE);
+      throw userError(INVITATION_UNAVAILABLE);
     if (r.emailStatus === "sent") return null;
     if ((r.lastAttemptAt ?? r.createdAt) > Date.now() - 60000)
-      throw new Error("Wait a minute before retrying.");
+      throw userError("Wait a minute before retrying.");
     await ctx.db.patch(id, {
       emailStatus: "pending",
       lastAttemptAt: Date.now(),

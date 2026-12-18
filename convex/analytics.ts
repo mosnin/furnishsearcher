@@ -4,6 +4,7 @@ import { requireUser } from "./lib/auth";
 import { currentSupply } from "./lib/market";
 import type { QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { userError } from "./lib/errors";
 
 export const getPricesByCity = query({
   args: {},
@@ -78,7 +79,7 @@ export const getTopAmenities = query({
 async function ownerPerformance(ctx: QueryCtx, landlordId: Id<"users">) {
   const user = await requireUser(ctx);
   if (user._id !== landlordId && user.role !== "admin")
-    throw new Error("Not authorized to read these listing statistics.");
+    throw userError("Not authorized to read these listing statistics.");
   const listings = await ctx.db
     .query("listings")
     .withIndex("by_landlord", (q) => q.eq("landlordId", landlordId))

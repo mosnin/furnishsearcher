@@ -11,6 +11,7 @@ import { normalizeSearch } from "../lib/search";
 import { DAY } from "../lib/stays";
 import { normalizeCity } from "../lib/locations";
 import { matchSearch } from "./lib/search";
+import { userError } from "./lib/errors";
 export const listings = query({
   args: { ...searchFields, paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(searchResult),
@@ -48,7 +49,7 @@ export const listings = query({
     }
     if (filters.sort === "recommended") {
       if (!(await recommendationsReady(ctx)))
-        throw new Error(
+        throw userError(
           "Recommended order is being prepared. Choose another sort while it finishes.",
         );
     }
@@ -136,7 +137,7 @@ export const listings = query({
           .withIndex("by_name", (q) => q.eq("name", "geospatialV2"))
           .unique();
         if (!state?.complete)
-          throw new Error(
+          throw userError(
             "Map search is being prepared. Use a list search while it finishes.",
           );
       }

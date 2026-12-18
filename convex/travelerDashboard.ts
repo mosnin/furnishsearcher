@@ -8,6 +8,7 @@ import { isOffboarded, requireUser } from "./lib/auth";
 import { bookingBlock } from "./lib/bookings";
 import { buildSearchUrl, criteriaOnly } from "../lib/search";
 import { DAY } from "../lib/stays";
+import { userError } from "./lib/errors";
 const task = v.object({
   id: v.string(),
   title: v.string(),
@@ -27,7 +28,7 @@ export const account = query({
     const user = await requireUser(ctx),
       checkedAt = Date.now(),
       day = Math.floor(checkedAt / DAY) * DAY;
-    if (user.role !== "tenant") throw new Error("A traveler account is required.");
+    if (user.role !== "tenant") throw userError("A traveler account is required.");
     const [search, saved] = await Promise.all([
       ctx.db
         .query("savedSearches")
@@ -125,7 +126,7 @@ export const stays = query({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx),
       day = Math.floor(Date.now() / DAY) * DAY;
-    if (user.role !== "tenant") throw new Error("A traveler account is required.");
+    if (user.role !== "tenant") throw userError("A traveler account is required.");
     // The account's native day freezes the cursor range. Older windows remain
     // readable, but classification always uses today's native clock.
     const windowDay = args.windowDay ?? day;
@@ -135,7 +136,7 @@ export const stays = query({
       windowDay % DAY ||
       windowDay > day
     )
-      throw new Error("Refresh the dashboard to obtain a current stay window.");
+      throw userError("Refresh the dashboard to obtain a current stay window.");
     const result = await ctx.db
       .query("bookingInquiries")
       .withIndex("by_tenant_status_end", (q) =>

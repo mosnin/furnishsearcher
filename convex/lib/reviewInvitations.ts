@@ -5,6 +5,7 @@ import { blockState } from "./messageAccess";
 import { emailContactMode } from "./emailContact";
 import { authUsersByEmail } from "./authUsers";
 import { contactHash } from "../../lib/contact-hash";
+import { userError } from "./errors";
 type Ctx = QueryCtx | MutationCtx;
 export const INVITATION_UNAVAILABLE =
   "This review request is unavailable. Check the property and verified account email, or contact support.";
@@ -67,6 +68,6 @@ export async function requireReviewInvitation(
     invitation.reviewId ||
     !(await invitationUsable(ctx, invitation))
   )
-    throw new Error(INVITATION_UNAVAILABLE);
+    throw userError(INVITATION_UNAVAILABLE);
   return invitation;
 }

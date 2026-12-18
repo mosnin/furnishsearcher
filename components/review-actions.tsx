@@ -6,6 +6,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 export function ReviewActions({ id }: { id: Id<"reviews"> }) {
   const { isAuthenticated } = useConvexAuth(),
     state = useQuery(api.reviews.actions, isAuthenticated ? { id } : "skip"),
@@ -28,7 +29,7 @@ export function ReviewActions({ id }: { id: Id<"reviews"> }) {
       setMode(null);
       setText("");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not submit.");
+      toast.error(errorMessage(e, "Could not submit."));
     } finally {
       setBusy(false);
     }

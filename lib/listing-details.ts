@@ -1,3 +1,4 @@
+import { userError } from "../convex/lib/errors";
 export interface ListingDetails {
   bathroomDetails?: { name: string; description: string }[];
   rooms: { name: string; beds: string }[];
@@ -25,7 +26,7 @@ export function validateListingDetails(
   const text = (value: string, label: string, max: number, required = true) => {
     const clean = value.trim();
     if ((required && !clean) || clean.length > max)
-      throw new Error(
+      throw userError(
         `${label} must be ${required ? "1" : "0"}–${max} characters.`,
       );
     return clean;
@@ -36,7 +37,7 @@ export function validateListingDetails(
     details.fees.length > 20 ||
     details.facilities.length > 20
   )
-    throw new Error(
+    throw userError(
       "Use at most 30 bathrooms, 30 rooms, 20 fees, and 20 nearby facilities.",
     );
   if (
@@ -45,7 +46,7 @@ export function validateListingDetails(
       details.maxVehicles < 0 ||
       details.maxVehicles > 30)
   )
-    throw new Error("Maximum vehicles must be 0–30.");
+    throw userError("Maximum vehicles must be 0–30.");
   return {
     ...details,
     ...(details.bathroomDetails
@@ -67,7 +68,7 @@ export function validateListingDetails(
         fee.amount > 1_000_000 ||
         Math.abs(fee.amount * 100 - Math.round(fee.amount * 100)) > 0.000001
       )
-        throw new Error(
+        throw userError(
           "Fee amounts must be valid dollar amounts with at most two decimal places.",
         );
       return { ...fee, name: text(fee.name, "Fee name", 80) };
@@ -79,7 +80,7 @@ export function validateListingDetails(
         facility.miles < 0 ||
         facility.miles > 500
       )
-        throw new Error("Facility distance must be 0–500 miles.");
+        throw userError("Facility distance must be 0–500 miles.");
       return { ...facility, name: text(facility.name, "Facility name", 160) };
     }),
   };

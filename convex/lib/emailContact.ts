@@ -1,13 +1,14 @@
 import { emailProofCurrent, type EmailProof } from "../../lib/email-contact";
 import { legacyModeSetting } from "../authMigration";
 import { isOffboarded, type OffboardingMarkers } from "./auth";
+import { userError } from "./errors";
 
 /** "test" or "prod": partitions message-email proofs between deployments. */
 export function emailContactMode(): "test" | "prod" {
   const mode =
     process.env.AUTH_EMAIL_MODE ?? legacyModeSetting("email") ?? "test";
   if (mode !== "test" && mode !== "prod")
-    throw new Error("Email confirmation is not configured. Contact support.");
+    throw userError("Email confirmation is not configured. Contact support.");
   return mode;
 }
 

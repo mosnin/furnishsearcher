@@ -1,3 +1,4 @@
+import { userError } from "../convex/lib/errors";
 export function prepareMessageSearch(input: string) {
   const query = input.trim().replace(/\s+/g, " ");
   const terms = query.match(/[\p{L}\p{N}]+/gu) ?? [];
@@ -8,7 +9,7 @@ export function prepareMessageSearch(input: string) {
     terms.length > 16 ||
     terms.some((term) => term.length > 32)
   )
-    throw new Error(
+    throw userError(
       "Search with 1–16 words, up to 32 characters per word and 200 characters in total.",
     );
   return { query, terms: terms.map((term) => term.toLocaleLowerCase("en-US")) };

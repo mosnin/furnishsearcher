@@ -5,6 +5,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { eligibilityReportSeries, eligibilityCsv } from "@/lib/map-eligibility";
+import { errorMessage } from "@/lib/errors";
 export function MapEligibilityPanel({
   listingId,
   days,
@@ -32,7 +33,7 @@ export function MapEligibilityPanel({
     try {
       await check({ listingId });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not check eligibility.");
+      setError(errorMessage(e, "Could not check eligibility."));
     } finally {
       setBusy(false);
     }

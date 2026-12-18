@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 
 function Audit({ id }: { id: Id<"supportCases"> }) {
   const { results, status, loadMore } = usePaginatedQuery(
@@ -76,7 +77,7 @@ export default function CasePage({
       await action();
       toast.success(success);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to save.");
+      toast.error(errorMessage(error, "Unable to save."));
     } finally {
       setBusy(false);
     }

@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 
 const MAX_CHARS = 1000;
 
@@ -75,9 +76,7 @@ export function ContactModal({
       setSent(true);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to send message. Please try again.",
+        errorMessage(err, "Failed to send message. Please try again."),
       );
     } finally {
       inFlight.current = false;

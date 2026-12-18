@@ -5,6 +5,7 @@ import { isActiveDoc, isOffboarded, requireUser } from "./auth";
 import { listingPhotos } from "./photos";
 import { profileImage } from "./profileImages";
 import { contactReviewActive } from "./contactReview";
+import { userError } from "./errors";
 type Ctx = QueryCtx | MutationCtx;
 export function conversationKey(a: string, b: string, listing: string) {
   return [a, b].sort().join("_") + "_" + listing;
@@ -47,7 +48,7 @@ export async function requireMessagingAllowed(
   b: Id<"users">,
 ) {
   if ((await blockState(ctx, a, b)).cannotMessage)
-    throw new Error("Messaging is unavailable between these accounts.");
+    throw userError("Messaging is unavailable between these accounts.");
 }
 export function isParticipant(conv: Doc<"conversations">, userId: Id<"users">) {
   return conv.tenantId === userId || conv.landlordId === userId;
@@ -56,7 +57,7 @@ export async function requireConversation(ctx: Ctx, id: Id<"conversations">) {
   const user = await requireUser(ctx),
     conv = await ctx.db.get(id);
   if (!conv || !isParticipant(conv, user._id))
-    throw new Error("Conversation not found.");
+    throw userError("Conversation not found.");
   return { user, conv };
 }
 export async function findConversationByKey(ctx: Ctx, key: string) {

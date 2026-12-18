@@ -6,6 +6,7 @@ import { buildSearchUrl, criteriaOnly } from "@/lib/search";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 export default function SavedSearchesPage() {
   const { isAuthenticated } = useConvexAuth();
   const { results, status, loadMore } = usePaginatedQuery(
@@ -22,7 +23,7 @@ export default function SavedSearchesPage() {
       toast.success(success);
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Unable to update search.",
+        errorMessage(err, "Unable to update search."),
       );
     }
   }

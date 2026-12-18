@@ -1,6 +1,7 @@
 import { normalizeCity, normalizeState, US_STATES } from "./locations";
 import { AMENITIES, PROPERTY_TYPES } from "./search-options";
 import type { SearchFilters } from "./search";
+import { userError } from "../convex/lib/errors";
 export const MARKET_DAY = 86400000;
 export const MIN_MARKET_CONTRIBUTORS = 10;
 export type Bucket = { dimension: string; key: string; count: number };
@@ -9,7 +10,7 @@ export function marketScope(city?: string, state?: string) {
   const c = normalizeCity(city ?? ""),
     s = normalizeState(state ?? "");
   if (!c || c.length > 100 || !US_STATES[s] || /[\u0000-\u001f|]/.test(c))
-    throw new Error("Choose a city and US state together.");
+    throw userError("Choose a city and US state together.");
   return `${s}|${c}`;
 }
 export const bedroomBucket = (n?: number) =>

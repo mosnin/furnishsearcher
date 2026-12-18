@@ -5,6 +5,7 @@ import { useQuery, useAction, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 export function IdentityPanel({ enabled = true }: { enabled?: boolean }) {
   const { isAuthenticated } = useConvexAuth();
   const state = useQuery(
@@ -28,9 +29,7 @@ export function IdentityPanel({ enabled = true }: { enabled?: boolean }) {
       }
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Could not update verification.",
+        errorMessage(error, "Could not update verification."),
       );
     } finally {
       setBusy(false);

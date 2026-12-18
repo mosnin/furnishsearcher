@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import LeafletMap from "@/components/leaflet-map";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 export default function ListingLocation({
   params,
 }: {
@@ -43,7 +44,7 @@ export default function ListingLocation({
       toast.success(message);
     } catch (e) {
       toast.error(
-        e instanceof Error ? e.message : "Could not update location.",
+        errorMessage(e, "Could not update location."),
       );
     } finally {
       setBusy(false);
