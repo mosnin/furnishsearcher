@@ -377,3 +377,51 @@ export function bookingEventActorTitle(
       return "You stopped sharing a document";
   }
 }
+
+/**
+ * Starting move-in and checkout for the offer form. Uses the defaults (for
+ * example the traveler's requested dates) when they are still bookable;
+ * otherwise a stay one week out for 90 days. Days are UTC midnights.
+ */
+export function offerStartDates(
+  defaults: { moveIn?: number; moveOut?: number },
+  today: number,
+): { moveIn: number; moveOut: number } {
+  if (
+    defaults.moveIn !== undefined &&
+    defaults.moveIn >= today &&
+    (defaults.moveOut === undefined || defaults.moveOut > defaults.moveIn)
+  )
+    return {
+      moveIn: defaults.moveIn,
+      moveOut: defaults.moveOut ?? defaults.moveIn + 90 * DAY,
+    };
+  const moveIn = today + 7 * DAY;
+  return { moveIn, moveOut: moveIn + 90 * DAY };
+}
+
+type ThreadInquiry = {
+  status: string;
+  moveIn: number;
+  moveOut: number;
+  occupants: number;
+  pets: boolean;
+  origin?: "offer";
+};
+
+/**
+ * The traveler's stay request in this thread that an offer would answer: the
+ * newest open request, else the newest one that did not become a stay (its
+ * dates are still what the traveler asked for). Offers the owner sent are not
+ * requests, and accepted or confirmed dates are already reserved.
+ * `inquiries` is newest first.
+ */
+export function travelerRequest<T extends ThreadInquiry>(
+  inquiries: readonly T[],
+): T | undefined {
+  const requests = inquiries.filter((i) => i.origin !== "offer");
+  return (
+    requests.find((i) => i.status === "pending") ??
+    requests.find((i) => i.status !== "accepted" && i.status !== "confirmed")
+  );
+}

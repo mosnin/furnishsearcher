@@ -100,7 +100,7 @@ export default function AvailabilityPage({ params }: PageProps) {
               Listings
             </ActionLink>
             <ActionLink href="/dashboard/landlord/calendar">
-              Host calendar
+              All rentals calendar
             </ActionLink>
             <ActionLink href={`/dashboard/landlord/listings/${id}/edit`}>
               Edit listing

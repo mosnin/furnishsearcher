@@ -53,7 +53,7 @@ Hex values are hardcoded in CSS. No variables are used for these.
 | Fill (pills, icon buttons) | `#f0f0f0`, `#f1f1f1`, `#f3f3f3`, `#f6f6f6`, `#f7f7f7`; photo placeholder `#f4f4f4` | `.w-owner-link`, `.w-icon-button`, `.w-segmented`, `.w-footer` bg `#f7f7f7` |
 | Primary CTA | `#000` bg / `#fff` text, hover `#222` | `.w-black-button`, `.w-search-submit` |
 | Inverted section | `#000` bg, `#eee` heading, `#929292` body, tiles `#171717` / `#202020`, link `#3698ff` | `.w-home-story` only |
-| Selected outline | `#222` / `#242424` | `.w-search-result[data-selected] .w-card-photo` outline, `.w-segmented [aria-pressed]` ring |
+| Selected outline | `#222` / `#242424` | `.w-search-result[data-selected] .w-card-photo` outline (`.w-segmented [aria-pressed]` uses the selected-segment shadow, like `.w-date-flex` and the search pill) |
 | Hero overlay | `#0009` over video | `.w-hero-shade` |
 | Error | `#a82922` | `.w-search-error` |
 | Saved / destructive accent | `#b93340` | `.w-property-round-action[aria-pressed]` (property.css) |

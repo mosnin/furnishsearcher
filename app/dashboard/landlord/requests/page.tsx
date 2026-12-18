@@ -215,7 +215,7 @@ function RequestCard({ item }: { item: InboxItem }) {
               </p>
             ) : properties.length === 0 ? (
               <p className={styles.muted}>
-                No eligible properties are shown in the loaded pages. Check
+                None of the properties shown so far are eligible. Check
                 availability, publication status and lead preferences, or load
                 more properties.
               </p>
@@ -484,7 +484,7 @@ function AccountRequests() {
           <Empty
             title={
               status === "CanLoadMore"
-                ? "No visible requests in the loaded pages"
+                ? "No requests shown yet"
                 : "No delivered requests yet"
             }
             action={

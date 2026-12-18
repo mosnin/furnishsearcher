@@ -7,6 +7,7 @@ import type { FunctionReturnType } from "convex/server";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { buildSearchUrl, criteriaOnly } from "@/lib/search";
 import { formatPrice, formatStayDate } from "@/lib/utils";
+import { amenityLabel, propertyTypeLabel } from "@/lib/search-options";
 import {
   ActionLink,
   Button,
@@ -37,8 +38,10 @@ function describe(s: SavedSearch) {
     s.bedrooms !== undefined ? `${s.bedrooms}+ bedrooms` : "",
     s.bathrooms !== undefined ? `${s.bathrooms}+ bathrooms` : "",
     s.occupants ? `${s.occupants} occupants` : "",
-    ...(s.propertyTypes ?? (s.propertyType ? [s.propertyType] : [])),
-    ...(s.amenities ?? []),
+    ...(s.propertyTypes ?? (s.propertyType ? [s.propertyType] : [])).map(
+      propertyTypeLabel,
+    ),
+    ...(s.amenities ?? []).map(amenityLabel),
     s.petFriendly === undefined
       ? ""
       : s.petFriendly
@@ -203,7 +206,7 @@ export default function SavedSearchesPage() {
         {status !== "LoadingFirstPage" && results.length > 0 && (
           <footer className="ds-directory-foot">
             <span role="status">
-              {`${results.length} saved ${results.length === 1 ? "search" : "searches"} loaded.`}
+              {`${results.length} saved ${results.length === 1 ? "search" : "searches"}${status === "Exhausted" ? "." : " shown. More remain."}`}
             </span>
             {(status === "CanLoadMore" || status === "LoadingMore") && (
               <Button

@@ -1198,7 +1198,7 @@
   color: #1d1d1f;
   margin-bottom: 14px;
 }
-.w-legal[data-numbered] .w-legal-text h2::before {
+.w-legal:not(.w-legal--article) .w-legal-text > section > h2::before {
   content: counter(legal-section) ". ";
 }
 .w-legal-text h3 {

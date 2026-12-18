@@ -13,7 +13,13 @@ import {
   Modal,
 } from "@/components/ui-system/primitives";
 import { errorMessage } from "@/lib/errors";
-import { DAY, OFFER_TTL, formatCents, stayEstimate } from "@/lib/stays";
+import {
+  DAY,
+  OFFER_TTL,
+  formatCents,
+  offerStartDates,
+  stayEstimate,
+} from "@/lib/stays";
 import styles from "./booking.module.css";
 
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -34,7 +40,7 @@ export type SendOfferDefaults = {
 };
 
 /**
- * Host special offer (area B; mounted by area C in conversation-details.tsx).
+ * Owner special offer (area B; mounted by area C in conversation-details.tsx).
  * Opens a dialog to propose dates and a monthly rate to the traveler of this
  * conversation. Only render it for the owner of the conversation's rental.
  */
@@ -52,12 +58,10 @@ export function SendOfferButton({
   onSent?: (id: Id<"bookingInquiries">) => void;
 }) {
   const today = Math.floor(Date.now() / DAY) * DAY;
-  const startMoveIn = defaults.moveIn ?? today + 7 * DAY;
+  const start = offerStartDates(defaults, today);
   const [open, setOpen] = useState(false);
-  const [moveIn, setMoveIn] = useState(iso(startMoveIn));
-  const [moveOut, setMoveOut] = useState(
-    iso(defaults.moveOut ?? startMoveIn + 90 * DAY),
-  );
+  const [moveIn, setMoveIn] = useState(iso(start.moveIn));
+  const [moveOut, setMoveOut] = useState(iso(start.moveOut));
   const [occupants, setOccupants] = useState(String(defaults.occupants ?? 1));
   const [pets, setPets] = useState(defaults.pets ?? false);
   const [rate, setRate] = useState(
@@ -67,9 +71,29 @@ export function SendOfferButton({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const reference = useRef<string | null>(null);
+  // Defaults can arrive after mount (the thread's stay request loads
+  // separately). Until the owner edits the form, opening it starts from the
+  // latest defaults.
+  const edited = useRef(false);
+  function openDialog() {
+    if (!edited.current) {
+      const next = offerStartDates(defaults, today);
+      setMoveIn(iso(next.moveIn));
+      setMoveOut(iso(next.moveOut));
+      setOccupants(String(defaults.occupants ?? 1));
+      setPets(defaults.pets ?? false);
+      setRate(
+        defaults.monthlyRateCents
+          ? String(defaults.monthlyRateCents / 100)
+          : "",
+      );
+    }
+    setOpen(true);
+  }
   const send = useMutation(api.inquiries.sendOffer);
 
   const changed = () => {
+    edited.current = true;
     reference.current = null;
     setError("");
   };
@@ -100,6 +124,7 @@ export function SendOfferButton({
           : {}),
       });
       reference.current = null;
+      edited.current = false;
       setMessage("");
       setOpen(false);
       toast.success("Special offer sent");
@@ -113,7 +138,7 @@ export function SendOfferButton({
 
   return (
     <>
-      <Button variant={variant} onClick={() => setOpen(true)}>
+      <Button variant={variant} onClick={openDialog}>
         <Tag size={14} />
         Send special offer
       </Button>

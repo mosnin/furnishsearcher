@@ -229,7 +229,7 @@ export default function LeafletMapInner(p: Props) {
             key={key}
             position={[rows[0].lat, rows[0].lng]}
             icon={icon}
-            title={`${rows.length} loaded ${rows.length === 1 ? "rental" : "rentals"} in this approximate area`}
+            title={`${rows.length} ${rows.length === 1 ? "rental" : "rentals"} in this approximate area`}
             eventHandlers={{
               click: () => p.onSelectListing?.(active ? null : rows[0].id),
             }}

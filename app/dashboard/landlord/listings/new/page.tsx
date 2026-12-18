@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useQuery, useMutation, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { OWNER_AMENITIES } from "@/lib/utils";
+import { amenityLabel } from "@/lib/search-options";
 import { Button, CheckField, Input } from "@/components/ui-system/primitives";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
@@ -606,7 +607,7 @@ function NewListingForm() {
               ],
               ["Available from", form.availableFrom || "Not set"],
               ["Photos", String(form.photos.length)],
-              ["Amenities", form.amenities.join(", ") || "None selected"],
+              ["Amenities", form.amenities.map(amenityLabel).join(", ") || "None selected"],
             ]}
           />
           <FormNote>

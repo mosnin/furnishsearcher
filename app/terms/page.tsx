@@ -255,7 +255,6 @@ export default function TermsPage() {
   return (
     <LegalDocument
       slug="terms"
-      numbered
       lead={
         <p>
           Please read these Terms of Service carefully before using globe. By using the Service, you agree to be bound by

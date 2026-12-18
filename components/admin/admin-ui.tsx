@@ -92,7 +92,11 @@ export function DirectoryFoot({
       <span role="status">
         {status === "LoadingFirstPage"
           ? "Loading…"
-          : `${loaded.toLocaleString("en-US")} ${noun} shown. ${canMore ? "More remain." : "That is everything."}`}
+          : canMore
+            ? `${loaded.toLocaleString("en-US")} ${noun} shown. More remain.`
+            : loaded === 1
+              ? `Showing 1 ${noun}.`
+              : `Showing all ${loaded.toLocaleString("en-US")} ${noun}.`}
         {children}
       </span>
       {canMore && (

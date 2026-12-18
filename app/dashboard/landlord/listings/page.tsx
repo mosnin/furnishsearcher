@@ -258,7 +258,9 @@ export default function LandlordListingsPage() {
           <span role="status">
             {loading
               ? "Loading…"
-              : `${filtered.length} matching rentals loaded. ${more ? "More records remain to search." : "All portfolio records searched."}`}
+              : more
+                ? `${filtered.length} matching ${filtered.length === 1 ? "rental" : "rentals"} shown. Load more to search the rest.`
+                : `${filtered.length} matching ${filtered.length === 1 ? "rental" : "rentals"}.`}
           </span>
           {more && (
             <Button

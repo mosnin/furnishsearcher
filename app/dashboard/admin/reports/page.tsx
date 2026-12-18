@@ -46,7 +46,7 @@ export default function AdminReportsPage() {
   return (
     <div className="ds-page">
       <PageHeader
-        title="Platform reports"
+        title="Platform analytics"
         description="Growth over the last 30 days and the published supply travelers can search."
       />
       <div className="ds-metrics">

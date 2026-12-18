@@ -128,6 +128,23 @@ describe("dashboard navigation contracts", () => {
     );
   });
 
+  it("gives every item in a role's navigation a distinct label", () => {
+    for (const role of ["tenant", "landlord", "admin"] as const) {
+      const labels = dashboardGroups(role)
+        .flatMap((g) => g.items)
+        .map((i) => i.label);
+      expect(new Set(labels).size).toBe(labels.length);
+    }
+    const admin = Object.fromEntries(
+      dashboardGroups("admin")
+        .flatMap((g) => g.items)
+        .map((i) => [i.href, i.label]),
+    );
+    // Metrics and the support queue must not both read as "reports".
+    expect(admin["/dashboard/admin/reports"]).toBe("Analytics");
+    expect(admin["/dashboard/admin/support"]).toBe("Support & reports");
+  });
+
   it("shows the component library only to staff, or to everyone in development", () => {
     const footer = (role: "tenant" | "landlord" | "admin", dev: boolean) =>
       dashboardFooter(role, dev).map((i) => i.href);

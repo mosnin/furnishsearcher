@@ -104,7 +104,7 @@ export default function StaysPage() {
       </div>
       {!results.length && status !== "Exhausted" && (
         <p className="w-account-continuation">
-          More stay records remain to be checked.
+          Load more to see the rest of your stays.
         </p>
       )}
       {(status === "CanLoadMore" || status === "LoadingMore") && (

@@ -12,7 +12,13 @@
  */
 import { TOP_CITIES } from "./cities";
 import { US_STATES, normalizeState } from "./locations";
-import { AMENITIES, PROPERTY_TYPES, type PropertyType } from "./search-options";
+import {
+  AMENITIES,
+  PROPERTY_TYPES,
+  amenityLabel,
+  propertyTypeLabel,
+  type PropertyType,
+} from "./search-options";
 import {
   MAX_SEARCH_TAGS,
   PROPERTY_TYPE_SYNONYMS,
@@ -429,12 +435,12 @@ export function intentChips(f: SearchFilters): IntentChip[] {
   for (const type of f.propertyTypes ?? [])
     chips.push({
       key: `type:${type}`,
-      label: type === "Room" ? "Room for rent" : type,
+      label: propertyTypeLabel(type),
     });
   for (const id of f.tags ?? [])
     chips.push({ key: `tag:${id}`, label: TAG_BY_ID[id]?.label ?? id });
   for (const amenity of f.amenities ?? [])
-    chips.push({ key: `amenity:${amenity}`, label: amenity });
+    chips.push({ key: `amenity:${amenity}`, label: amenityLabel(amenity) });
   if (f.minPrice !== undefined && f.maxPrice !== undefined)
     chips.push({
       key: "price",

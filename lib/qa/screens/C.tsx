@@ -10,6 +10,7 @@ import inbox from "@/tests/fixtures/qa/C/inbox.json";
 import inboxEmpty from "@/tests/fixtures/qa/C/inbox-empty.json";
 import threadLandlord from "@/tests/fixtures/qa/C/thread-landlord.json";
 import threadTenant from "@/tests/fixtures/qa/C/thread-tenant.json";
+import pendingRequest from "@/tests/fixtures/qa/C/thread-pending-request.json";
 import detail from "@/tests/fixtures/qa/F2/listing-detail.json";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { QaScreen } from "./types";
@@ -42,6 +43,19 @@ export const screens: QaScreen[] = [
     title: "Open thread with a confirmed stay, property owner",
     path: `/dashboard/messages?conv=${conv}`,
     fixtures: [landlord, threadLandlord],
+    render: () => (
+      <DashboardLayout>
+        <MessagesPage />
+      </DashboardLayout>
+    ),
+  },
+  {
+    // Hand-written: the seeded loft request is already confirmed. The special
+    // offer dialog starts from this pending request's dates (Feb 1 to May 3).
+    id: "c-thread-landlord-request",
+    title: "Open thread with a pending stay request, property owner",
+    path: `/dashboard/messages?conv=${conv}`,
+    fixtures: [landlord, threadLandlord, pendingRequest],
     render: () => (
       <DashboardLayout>
         <MessagesPage />

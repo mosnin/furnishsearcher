@@ -74,7 +74,7 @@ export const screens: QaScreen[] = [
   ),
   adminScreen(
     "e-admin-reports",
-    "Admin reports",
+    "Admin analytics",
     "/dashboard/admin/reports",
     reports,
     AdminReports,

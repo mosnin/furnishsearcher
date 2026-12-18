@@ -169,8 +169,12 @@ describe("motion primitives render", () => {
     const html = renderToString(
       React.createElement(motion.NumberPop, { value: 42 }),
     );
-    expect(html).toContain('<span class="sr-only">42</span>');
+    expect(html).toContain('<span class="t-digit-value">42</span>');
     expect(html).toContain('aria-hidden="true"');
+    // The animated copies carry no text, so the value is read once.
+    const text = html.replace(/<[^>]+>/g, "");
+    expect(text).toBe("42");
+    expect(html).toContain('data-digit="4"');
   });
 });
 

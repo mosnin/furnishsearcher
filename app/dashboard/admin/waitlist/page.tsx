@@ -27,8 +27,8 @@ const tabs = [
 ];
 const roleLabels: Record<string, string> = {
   guest: "Traveler",
-  host: "Host",
-  both: "Traveler and host",
+  host: "Property owner",
+  both: "Traveler and property owner",
 };
 
 export default function AdminWaitlistPage() {

@@ -286,6 +286,33 @@
     "messageTemplates:getSettings": {
       "signature": "",
       "templates": []
+    },
+    "threadContext:inquiries": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "createdAt": 1796914800001,
+          "explicitlyLinked": true,
+          "id": "0000000000010061bookingInquiries",
+          "initialNote": "Travel nurse, 13-week contract. Non-smoker, quiet hours.",
+          "moveIn": 1799539200000,
+          "moveOut": 1807401600000,
+          "occupants": 1,
+          "originalRequest": {
+            "createdAt": 1796914800001,
+            "message": "Travel nurse, 13-week contract. Non-smoker, quiet hours.",
+            "moveIn": 1799539200000,
+            "moveOut": 1807401600000,
+            "occupants": 1,
+            "pets": false
+          },
+          "pets": false,
+          "status": "accepted"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
     }
   }
 }

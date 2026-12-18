@@ -115,14 +115,12 @@ export function MessageSearch({
       {query && (
         <div className="ds-search-results" aria-live="polite">
           <p className="ds-caption">
-            Results for “{query}”, ranked by relevance in each section. The
-            final word also matches word beginnings; spelling variants are not
-            expanded. Profile-name changes update in the background.
+            Results for “{query}”, most relevant first in each section.
           </p>
           {readiness && (!readiness.namesReady || !readiness.historyReady) && (
             <p role="status" className="ds-caption">
-              Search indexes or folder changes are still updating. Current
-              matches may be incomplete.
+              Search is still catching up on recent changes, so some matches
+              may be missing.
             </p>
           )}
           {loading && <p role="status">Searching saved history…</p>}
@@ -130,7 +128,7 @@ export function MessageSearch({
             <p>
               {complete
                 ? "No matches found."
-                : "No matches loaded yet. More history may still be available."}
+                : "No matches so far. Some history is still being searched."}
             </p>
           )}
           <section>

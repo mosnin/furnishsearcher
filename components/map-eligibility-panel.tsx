@@ -140,9 +140,9 @@ export function MapEligibilityPanel({
             does not prove absence for the entire day. Missing days and earlier
             history stay unavailable. Brief eligibility between checks may be
             unrecorded.{" "}
-            {report.mode === "test"
-              ? "Test-environment checks; production history is separate."
-              : "Production-environment checks."}
+            {process.env.NODE_ENV !== "production" && report.mode === "test"
+              ? "Development data; production history is separate."
+              : ""}
           </p>
           <details>
             <summary>Daily eligibility checks</summary>

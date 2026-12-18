@@ -3,6 +3,10 @@
     "guidedSearch:availability": {
       "available": true,
       "reason": "ok"
+    },
+    "geo:capabilities": {
+      "placeNames": false,
+      "provider": "census"
     }
   }
 }

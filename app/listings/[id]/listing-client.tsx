@@ -223,7 +223,7 @@ export default function ListingClient({ id }: { id: string }) {
     landlordId,
   } = listing;
 
-  const landlordName = landlord?.name ?? "Landlord";
+  const landlordName = landlord?.name ?? "Property owner";
   const landlordAvatar = landlord?.avatar;
   const landlordInitials = landlordName
     .split(" ")
@@ -344,7 +344,7 @@ export default function ListingClient({ id }: { id: string }) {
                 </Avatar>
                 <div>
                   <Link href={`/landlords/${landlordId}`}>
-                    Hosted by {landlordName}
+                    Listed by {landlordName}
                   </Link>
                   <p>Property owner</p>
                   <ListingResponseTime listingId={listing._id} />

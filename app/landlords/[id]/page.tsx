@@ -120,7 +120,7 @@ export default function LandlordProfilePage({ params }: PageProps) {
         ) : listings.length === 0 ? (
           <p className="w-property-muted">
             {hasMore
-              ? "No public rentals in the records checked so far."
+              ? "No public rentals found yet. Load more to keep looking."
               : "No public rentals at the moment."}
           </p>
         ) : (

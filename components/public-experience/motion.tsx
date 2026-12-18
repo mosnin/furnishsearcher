@@ -74,7 +74,9 @@ export function NumberPop({
 }) {
   return (
     <span className={cn("t-digit-group", className)}>
-      <span className="sr-only">{value}</span>
+      {/* The one readable copy: screen readers, innerText and copy read it once. */}
+      <span className="t-digit-value">{value}</span>
+      {/* Animated digits draw through ::before, so they add no text at all. */}
       <span key={String(value)} aria-hidden="true" className="t-digit-visual">
         {String(value)
           .split("")
@@ -82,10 +84,9 @@ export function NumberPop({
             <span
               key={index}
               className="t-digit"
+              data-digit={digit}
               style={{ "--digit-index": Math.min(index, 5) } as CSSProperties}
-            >
-              {digit}
-            </span>
+            />
           ))}
       </span>
     </span>

@@ -9,6 +9,7 @@ import { api } from "@/convex/_generated/api";
 import { userError } from "@/convex/lib/errors";
 import { useCurrentAccount } from "@/components/auth/use-account";
 import { AMENITIES, PROPERTY_TYPES, formatPrice } from "@/lib/utils";
+import { amenityLabel, propertyTypeLabel } from "@/lib/search-options";
 import { STATES, getCitiesByState } from "@/lib/cities";
 import { US_STATES } from "@/lib/locations";
 import { DAY, validateStay } from "@/lib/stays";
@@ -522,7 +523,9 @@ export function HousingRequestForm() {
             <select className="ds-input" value={type} onChange={(e) => setType(e.target.value)}>
               <option value="">Any type</option>
               {PROPERTY_TYPES.map((t) => (
-                <option key={t}>{t}</option>
+                <option key={t} value={t}>
+                  {propertyTypeLabel(t)}
+                </option>
               ))}
             </select>
           </label>
@@ -551,7 +554,7 @@ export function HousingRequestForm() {
                 setAmenities((current) => (checked ? [...current, a] : current.filter((v) => v !== a)))
               }
             >
-              {a}
+              {amenityLabel(a)}
             </Check>
           ))}
         </div>

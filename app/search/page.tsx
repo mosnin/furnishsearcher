@@ -350,7 +350,7 @@ function SearchPageInner() {
             {listings.length > 0 && (
               <p className="w-filter-note">
                 The map shows approximate areas for {mapListings.length} of{" "}
-                {listings.length} loaded matches. Pins may group nearby rentals.
+                {listings.length} matches shown. Pins may group nearby rentals.
                 Distances use these approximate areas, not travel routes.
               </p>
             )}
@@ -396,9 +396,9 @@ function SearchPageInner() {
               "Searching…"
             ) : (
               <>
-                <NumberPop value={listings.length} />{" "}
-                {listings.length === 1 ? "match" : "matches"}
-                {more || status === "LoadingMore" ? " loaded" : ""}
+                <NumberPop value={listings.length} />
+                {more || status === "LoadingMore" ? "+ " : " "}
+                {listings.length === 1 && !more ? "match" : "matches"}
               </>
             )}
             <span className="w-results-place">

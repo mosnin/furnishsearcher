@@ -140,7 +140,7 @@ export default function LandlordDashboardPage() {
               </div>
               <footer className="ds-widget-footer">
                 {directory?.isDone
-                  ? "All portfolio records loaded."
+                  ? "Covers all your rentals."
                   : "This preview covers your five newest rentals."}
               </footer>
             </Widget>

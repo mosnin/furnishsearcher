@@ -178,7 +178,7 @@ function ModerationCard({ r, view }: { r: Row; view: View }) {
       {r.responseDraft && (
         <div className="ds-admin-note">
           <p className="ds-admin-meta">
-            <strong>Host response</strong>
+            <strong>Owner response</strong>
             <span>{label(r.responseStatus ?? "pending")}</span>
             <span>Revision {r.responseRevision}</span>
           </p>
@@ -192,7 +192,7 @@ function ModerationCard({ r, view }: { r: Row; view: View }) {
           onValueChange={(v) => setPart(v as "review" | "response")}
           options={[
             { value: "review", label: "The review" },
-            { value: "response", label: "The host response" },
+            { value: "response", label: "The owner response" },
           ]}
         />
       )}
@@ -287,7 +287,7 @@ export default function ReviewModeration() {
           ) : !results.length ? (
             <Panel>
               <Empty title="Nothing in this queue">
-                Submissions appear here as authors and hosts send them.
+                Submissions appear here as authors and property owners send them.
               </Empty>
             </Panel>
           ) : (

@@ -30,24 +30,23 @@ export function legalMetadata(slug: LegalSlug, description: string): Metadata {
 /**
  * Globe's legal layout: title and date, a contents list (sticky beside the text
  * on wide screens) and numbered sections, with a reading progress bar under the
- * header.
+ * header. Every document numbers its section headings the way its contents
+ * list does, so the two always agree.
  */
 export function LegalDocument({
   slug,
   lead,
   sections,
-  numbered = false,
 }: {
   slug: LegalSlug;
   lead?: ReactNode;
   sections: LegalSection[];
-  numbered?: boolean;
 }) {
   const doc = legalDoc(slug);
   return (
     <PublicFrame>
       <ScrollProgress />
-      <main className="w-legal" data-numbered={numbered || undefined}>
+      <main className="w-legal">
         <header className="w-legal-header">
           <h1>{doc.title}</h1>
           <p>

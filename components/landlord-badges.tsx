@@ -36,13 +36,13 @@ export function LandlordBadges({
         earned: averageRating >= 4.5 && reviewCount >= 5,
       },
       {
-        label: "5-star host",
+        label: "5-star owner",
         rule: "Perfect 5.0 average rating from at least 3 reviews",
         icon: Medal,
         earned: averageRating === 5 && reviewCount >= 3,
       },
       {
-        label: "Trusted host",
+        label: "Trusted owner",
         rule: "Member for at least 6 months with published reviews",
         icon: ShieldCheck,
         earned: ageMonths >= 6 && reviewCount >= 1,
@@ -59,7 +59,7 @@ export function LandlordBadges({
   return (
     <ul
       className={cn("w-host-badges", className)}
-      aria-label="Host recognition"
+      aria-label="Owner recognition"
     >
       {earned.map(({ label, rule, icon: BadgeIcon }) => (
         <li key={label} title={rule}>

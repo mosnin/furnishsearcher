@@ -47,7 +47,7 @@ function ReviewHistory() {
     <div className="ds-page">
       <PageHeader
         title="Reviews"
-        description="Reviews and host responses are published after staff moderation. For a stay arranged outside globe, open the property's review form and add the private stay details."
+        description="Reviews and owner responses are published after staff moderation. For a stay arranged outside globe, open the property's review form and add the private stay details."
         action={
           <ActionLink href="/dashboard/support">Contact support</ActionLink>
         }

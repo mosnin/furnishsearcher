@@ -9,6 +9,7 @@ import { SearchPill } from "@/components/public-experience/search-pill";
 import { Brand } from "@/components/brand";
 import { usePublicAuth } from "@/components/public-experience/auth-context";
 import { NotificationBell } from "@/components/notification-bell";
+import { SkipLink } from "@/components/skip-link";
 export default function Navbar(){
  const {isSignedIn,user}=useAuthState(),path=usePathname();
  const [scrolled,setScrolled]=useState(false),[menuOpen,setMenuOpen]=useState(false);
@@ -16,7 +17,7 @@ export default function Navbar(){
  useEffect(()=>{setMenuOpen(false);},[path]);
  const openAuth=usePublicAuth();
  const home=path==='/',showSearch=home||path.startsWith('/search')||path.startsWith('/listings');
- return <><header className="w-header" data-hero={home&&!scrolled} data-home={home}>
+ return <><SkipLink/><header className="w-header" data-hero={home&&!scrolled} data-home={home}>
    <Link href="/" className="w-brand"><Brand size={34}/></Link>
    {showSearch&&<div className="w-header-search"><Suspense fallback={<span>Start your search</span>}><SearchPill/></Suspense></div>}
    <div className="w-header-actions"><Link className="w-owner-link" href={isSignedIn?'/search':'/list-your-property'}>{isSignedIn?'Explore rentals':'For property owners'}</Link>{isSignedIn&&<NotificationBell variant="public"/>}{isSignedIn&&<Link href="/account" className="w-account-avatar" aria-label="Your account">{(user?.name||user?.email||'A').trim().slice(0,1).toUpperCase()||'A'}</Link>}
