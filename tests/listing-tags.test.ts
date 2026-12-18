@@ -430,3 +430,60 @@ describe("listing deletion and review", () => {
     expect(videos).toEqual([]);
   });
 });
+
+describe("search cursors across the searchTextV1 switch", () => {
+  const filtersFor = (query: string) =>
+    normalizeSearch(intentFilters(parseIntent(query)));
+
+  it("a cursor issued before the backfill finished restarts on the index path instead of failing", async () => {
+    vi.stubEnv("AI_SEARCH_ENABLED", "");
+    const { t, ids } = await world();
+    const filters = filtersFor("rustic winter cabin in Arizona");
+    const first: Page = await t.query(api.search.listings, {
+      ...filters,
+      paginationOpts: { numItems: 1, cursor: null },
+    });
+    expect(first.isDone).toBe(false);
+    expect(first.continueCursor.startsWith("txt:")).toBe(false);
+    // The migration completes between two page loads.
+    await backfill(t);
+    const next: Page = await t.query(api.search.listings, {
+      ...filters,
+      paginationOpts: { numItems: 24, cursor: first.continueCursor },
+    });
+    // Started over on the full-text index: every match, from the first.
+    expect(next.page.map((l) => l._id).sort()).toEqual(
+      [ids.cabin, ids.described].sort(),
+    );
+    if (!next.isDone) expect(next.continueCursor.startsWith("txt:")).toBe(true);
+  });
+
+  it("index-path cursors are tagged and page on; a tagged cursor on the ordinary path restarts", async () => {
+    vi.stubEnv("AI_SEARCH_ENABLED", "");
+    const { t, ids } = await world();
+    await backfill(t);
+    const filters = filtersFor("rustic winter cabin in Arizona");
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    for (let i = 0; i < 10; i++) {
+      const page: Page = await t.query(api.search.listings, {
+        ...filters,
+        paginationOpts: { numItems: 1, cursor },
+      });
+      seen.push(...page.page.map((l) => l._id));
+      if (page.isDone) break;
+      expect(page.continueCursor.startsWith("txt:")).toBe(true);
+      cursor = page.continueCursor;
+    }
+    expect(seen.sort()).toEqual([ids.cabin, ids.described].sort());
+    // The same tagged cursor given to a query on the ordinary index (here a
+    // price sort) is not a valid cursor there: it starts from the first page.
+    const priced: Page = await t.query(api.search.listings, {
+      ...filtersFor("cheapest rustic winter cabin in Arizona"),
+      paginationOpts: { numItems: 24, cursor: "txt:stale" },
+    });
+    expect(priced.page.map((l) => l._id).sort()).toEqual(
+      [ids.cabin, ids.described].sort(),
+    );
+  });
+});

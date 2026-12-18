@@ -16,6 +16,9 @@ import {
   SEARCH_TEXT_MIGRATION,
 } from "./lib/search";
 import { userError } from "./lib/errors";
+
+/** Prefix on cursors of the full-text (`search_text`) path. */
+const TEXT_CURSOR = "txt:";
 export const listings = query({
   args: { ...searchFields, paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(searchResult),
@@ -193,6 +196,12 @@ export const listings = query({
           : "",
       };
     }
+    // Cursors of the full-text path carry a `txt:` prefix (like `geo2:` on the
+    // map path). When the searchTextV1 migration completes mid-pagination, a
+    // cursor from the ordinary index is not valid on the search index (or the
+    // reverse): such a cursor starts the new path from its first page.
+    const cursor = paginationOpts.cursor;
+    const textCursor = cursor?.startsWith(TEXT_CURSOR) ? cursor : null;
     const terms = searchIndexTerms(filters);
     if (terms && filters.sort === "newest") {
       // Free words and tags read the full-text index, best match first. Until
@@ -218,6 +227,7 @@ export const listings = query({
           .filter((q) => q.neq(q.field("moderationHold"), true))
           .paginate({
             ...paginationOpts,
+            cursor: textCursor?.slice(TEXT_CURSOR.length) ?? null,
             numItems: Math.min(paginationOpts.numItems, 24),
           });
         const page = [];
@@ -225,7 +235,13 @@ export const listings = query({
           const match = await matchSearch(ctx, listing, filters);
           if (match) page.push(match);
         }
-        return { ...result, page };
+        return {
+          ...result,
+          continueCursor: result.continueCursor
+            ? `${TEXT_CURSOR}${result.continueCursor}`
+            : "",
+          page,
+        };
       }
     }
     const ready = await ctx.db
@@ -295,6 +311,7 @@ export const listings = query({
         ordered = ordered.filter((q) => q.eq(q.field(key), filters[key]!));
     const result = await ordered.paginate({
       ...paginationOpts,
+      cursor: textCursor ? null : cursor,
       numItems: Math.min(paginationOpts.numItems, 24),
       maximumRowsRead: 100,
     });
