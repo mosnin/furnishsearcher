@@ -15,7 +15,8 @@ import {
 import type { MutationCtx } from "./_generated/server";
 import type { Id, Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { sendListingMessage } from "./lib/messaging";
+import { pingConversation, sendListingMessage } from "./lib/messaging";
+import { eventAction } from "./validators/bookings";
 import { requireUser } from "./lib/auth";
 import {
   conversationKey,
@@ -31,6 +32,8 @@ import {
   messageOrigin,
   messageEmailStatus,
 } from "./validators/messaging";
+import { userError } from "./lib/errors";
+import { markGroupRead } from "./lib/notify";
 
 export const sendMessage = mutation({
   args: {
@@ -174,7 +177,7 @@ export const markRead = mutation({
     const user = await requireUser(ctx);
     const conv = await findConversationByKey(ctx, args.conversationId);
     if (user._id !== args.userId || !conv || !isParticipant(conv, user._id))
-      throw new Error("Conversation not found.");
+      throw userError("Conversation not found.");
     const latest = args.throughMessageId
       ? await ctx.db.get(args.throughMessageId)
       : await ctx.db
@@ -185,14 +188,18 @@ export const markRead = mutation({
           .order("desc")
           .first();
     if (args.throughMessageId && !latest)
-      throw new Error("Message is unavailable.");
+      throw userError("Message is unavailable.");
     if (latest && latest.conversationId !== args.conversationId)
-      throw new Error("Message does not belong to this conversation.");
+      throw userError("Message does not belong to this conversation.");
     const field =
       conv.tenantId === user._id
         ? "tenantReadGeneration"
         : "landlordReadGeneration";
     const generation = (conv[field] ?? 0) + 1;
+    // The inbox calls markRead on every focus change; only a real change of
+    // read state is worth an Ably ping (and an action run).
+    const wasUnread =
+      conv.tenantId === user._id ? !conv.tenantRead : !conv.landlordRead;
     await ctx.db.patch(conv._id, { [field]: generation });
     await readBatch(
       ctx,
@@ -201,7 +208,79 @@ export const markRead = mutation({
       latest?._creationTime ?? Date.now(),
       generation,
     );
+    // Reading the thread clears its bell item (groupKey from sendListingMessage).
+    await markGroupRead(ctx, user._id, `message:${conv._id}`);
+    if (wasUnread)
+      await pingConversation(ctx, conv._id, "read", { readerId: user._id });
     return null;
+  },
+});
+const THREAD_EVENT_INQUIRIES = 10;
+const THREAD_EVENTS_PER_INQUIRY = 30;
+/**
+ * Booking events of the stays linked to this conversation, oldest first, for
+ * inline rows in the thread. Read straight from `bookingEvents`: nothing is
+ * written into the message history. Bounded to the newest 10 stay requests
+ * and their newest 30 events each; the full history stays on the stay page.
+ * Uses the same inquiry match as `threadContext.inquiries`.
+ */
+export const threadEvents = query({
+  args: { conversationId: v.id("conversations") },
+  returns: v.array(
+    v.object({
+      _id: v.id("bookingEvents"),
+      inquiryId: v.id("bookingInquiries"),
+      action: eventAction,
+      mine: v.boolean(),
+      reason: v.string(),
+      beforeMoveIn: v.number(),
+      beforeMoveOut: v.number(),
+      afterMoveIn: v.number(),
+      afterMoveOut: v.number(),
+      createdAt: v.number(),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    const { user, conv } = await requireConversation(ctx, args.conversationId);
+    const inquiries = (
+      await ctx.db
+        .query("bookingInquiries")
+        .withIndex("by_listing_tenant", (q) =>
+          q.eq("listingId", conv.listingId).eq("tenantId", conv.tenantId),
+        )
+        .order("desc")
+        .take(THREAD_EVENT_INQUIRIES * 2)
+    )
+      .filter(
+        (i) =>
+          i.landlordId === conv.landlordId &&
+          (!i.conversationId || i.conversationId === conv._id),
+      )
+      .slice(0, THREAD_EVENT_INQUIRIES);
+    const batches = await Promise.all(
+      inquiries.map((i) =>
+        ctx.db
+          .query("bookingEvents")
+          .withIndex("by_inquiry", (q) => q.eq("inquiryId", i._id))
+          .order("desc")
+          .take(THREAD_EVENTS_PER_INQUIRY),
+      ),
+    );
+    return batches
+      .flat()
+      .map((e) => ({
+        _id: e._id,
+        inquiryId: e.inquiryId,
+        action: e.action,
+        mine: e.actorId === user._id,
+        reason: e.reason,
+        beforeMoveIn: e.beforeMoveIn,
+        beforeMoveOut: e.beforeMoveOut,
+        afterMoveIn: e.afterMoveIn,
+        afterMoveOut: e.afterMoveOut,
+        createdAt: e.createdAt,
+      }))
+      .sort((a, b) => a.createdAt - b.createdAt);
   },
 });
 export const continueRead = internalMutation({

@@ -1,7 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useClerk } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
+import { signOutTo } from "@/components/auth/use-account";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import {
@@ -14,6 +15,7 @@ import {
   SquaresFour,
   FileText,
   ShieldCheck,
+  LockSimple,
   SignOut,
 } from "@phosphor-icons/react";
 import { Modal } from "@/components/ui-system/primitives";
@@ -24,9 +26,10 @@ import {
   AccountEmpty,
   AccountLoading,
 } from "@/components/public-experience/account-state";
+import { errorMessage } from "@/lib/errors";
 export default function AccountPage() {
   const { account, loading, signedIn } = usePublicAccount(),
-    clerk = useClerk();
+    router = useRouter();
   const update = useMutation(api.users.updateProfile);
   const [open, setOpen] = useState(false),
     [name, setName] = useState(""),
@@ -89,7 +92,7 @@ export default function AccountPage() {
           >
             <UserCircle />
             <h3>Personal information</h3>
-            <p>Edit your profile</p>
+            <p>Edit the name people see.</p>
           </button>
           <Link
             className="w-account-card"
@@ -117,6 +120,11 @@ export default function AccountPage() {
                 : "Manage your account details and preferences."}
             </p>
           </Link>
+          <Link className="w-account-card" href="/account/security">
+            <LockSimple />
+            <h3>Sign-in and security</h3>
+            <p>Your email, password and devices.</p>
+          </Link>
           <Link className="w-account-card" href="/dashboard/support">
             <ChatCircle />
             <h3>Contact support</h3>
@@ -140,10 +148,7 @@ export default function AccountPage() {
           </Link>
         </div>
       </section>
-      <button
-        className="w-account-logout"
-        onClick={() => void clerk.signOut({ redirectUrl: "/" })}
-      >
+      <button className="w-account-logout" onClick={() => void signOutTo("/")}>
         <SignOut size={18} />
         Log out
       </button>
@@ -167,9 +172,7 @@ export default function AccountPage() {
               await update({ userId: account._id, displayName: value });
               setOpen(false);
             } catch (e) {
-              setError(
-                e instanceof Error ? e.message : "Could not save your name.",
-              );
+              setError(errorMessage(e, "Could not save your name."));
             } finally {
               setBusy(false);
             }
@@ -214,15 +217,12 @@ export default function AccountPage() {
               type="button"
               onClick={() => {
                 setOpen(false);
-                clerk.openUserProfile();
+                router.push("/account/security");
               }}
             >
               Account settings
             </button>
-            <button
-              type="button"
-              onClick={() => void clerk.signOut({ redirectUrl: "/" })}
-            >
+            <button type="button" onClick={() => void signOutTo("/")}>
               <SignOut size={18} />
               Log out
             </button>

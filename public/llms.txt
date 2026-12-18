@@ -1,0 +1,32 @@
+# globe
+
+> globe is a marketplace for furnished monthly rentals in the United States, for traveling professionals such as travel nurses, and for anyone who needs a home for a month or more. Property owners publish listings; travelers search, message owners and request stays.
+
+Listing pages show the city and state only. Street addresses are shared by the owner after a stay is arranged, so neither the pages nor the API below include them.
+
+## Public API
+
+A read-only JSON API, free to use without a key. Responses allow any origin and carry no cookies. Calls are limited to 60 a minute per visitor; over the limit the API answers 429 with a Retry-After header in seconds.
+
+- [OpenAPI description](/openapi.json): the full request and response schema.
+- `GET /api/v1/search?q=<text>`: search public listings. Free text such as "2 bedrooms in Austin, TX under $3,000 with parking" is read into filters. The filters of the /search page (city, state, minPrice, maxPrice, bedrooms, bathrooms, occupants, propertyType, amenity, petFriendly, parkingIncluded, utilitiesIncluded, moveIn, moveOut, sort) may be added and win over the text. Pages hold up to 24 results; pass `nextCursor` back as `cursor` for more.
+- `GET /api/v1/intent?q=<text>` or `POST /api/v1/intent` with `{"q": "<text>"}`: read a stay description into filters and a `searchUrl` to send a person to the matching results. Nothing is stored.
+- `GET /api/v1/listings/{id}`: one public listing with its rent, fees, rooms, amenities, house rules and owner profile link.
+
+Errors are `{"error": {"code": "...", "message": "..."}}`.
+
+## Pages
+
+- [Search monthly rentals](/search)
+- [Cities](/cities)
+- [Travel nurse housing guide](/guides/travel-nurse)
+- [List your property](/list-your-property)
+- [Plans and pricing](/pricing)
+- [Resources](/resources)
+- [Contact](/contact)
+
+## Notes for assistants
+
+- Prices are monthly rent in US dollars as set by the owner. Fees and deposits are listed separately when the owner supplied them.
+- Availability shown is what the owner published. Confirm dates and terms with the owner through globe before committing.
+- Link people to the listing page (`url` in each result) to message the owner or request a stay. Do not ask people to pay or share personal details outside globe.

@@ -9,9 +9,10 @@ import {
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { blockState, requireMessagingAllowed } from "./lib/messageAccess";
-import { requireUser } from "./lib/auth";
+import { isAccountBlocked, requireUser } from "./lib/auth";
 import { deliveryStatus } from "./validators/support";
 import { pageMetadata } from "./validators/reviews";
+import { userError } from "./lib/errors";
 export const requestReview = mutation({
   args: { inquiryId: v.id("bookingInquiries") },
   returns: v.id("reviewNotices"),
@@ -19,9 +20,9 @@ export const requestReview = mutation({
     const user = await requireUser(ctx),
       i = await ctx.db.get(args.inquiryId);
     if (!i || ![i.landlordId, i.tenantId].includes(user._id))
-      throw new Error("This stay is private.");
+      throw userError("This stay is private.");
     if (!reviewableBooking(i))
-      throw new Error("Request a review after the accepted stay has started.");
+      throw userError("Request a review after the accepted stay has started.");
     const recipientId = user._id === i.landlordId ? i.tenantId : i.landlordId;
     await requireMessagingAllowed(ctx, user._id, recipientId);
     const existing = await ctx.db
@@ -45,7 +46,7 @@ export const requestReview = mutation({
         (n) => n.kind === "invitation" && n.createdAt > Date.now() - 86400000,
       ).length >= 5
     )
-      throw new Error(
+      throw userError(
         "This recipient's review invitation limit has been reached.",
       );
     const id = await ctx.db.insert("reviewNotices", {
@@ -112,10 +113,10 @@ export const retry = mutation({
       (![notice.recipientId, notice.senderId].includes(user._id) &&
         user.role !== "admin")
     )
-      throw new Error("Not authorized.");
+      throw userError("Not authorized.");
     if (notice.emailStatus === "sent") return null;
     if ((notice.lastAttemptAt ?? 0) > Date.now() - 60000)
-      throw new Error("Wait a minute before retrying.");
+      throw userError("Wait a minute before retrying.");
     await ctx.db.patch(notice._id, {
       emailStatus: "pending",
       lastAttemptAt: Date.now(),
@@ -140,7 +141,7 @@ export const emailDetails = internalQuery({
     )
       return null;
     const user = await ctx.db.get(n.recipientId);
-    if (!user || user.clerkDeletedAt !== undefined) return null;
+    if (!user || isAccountBlocked(user)) return null;
     return {
       email: user.email,
       body: n.body,

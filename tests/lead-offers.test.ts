@@ -12,7 +12,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(now);
   vi.stubEnv("RESEND_API_KEY", "");
-  vi.stubEnv("CLERK_CONTACT_MODE", "test");
+  vi.stubEnv("AUTH_CONTACT_MODE", "test");
 });
 afterEach(() => {
   vi.clearAllTimers();
@@ -22,18 +22,18 @@ afterEach(() => {
 async function fixture(count = 3) {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
-    const create = (clerkId: string, role: "tenant" | "landlord") =>
+    const create = (authUserId: string, role: "tenant" | "landlord") =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId,
         role,
-        name: clerkId,
-        email: `${clerkId}@example.test`,
+        name: authUserId,
+        email: `${authUserId}@example.test`,
         createdAt: now,
         ...(role === "tenant"
           ? {
               phone: "+12025550123",
               phoneVerified: true,
-              phoneVerificationSource: "clerk" as const,
+              phoneVerificationSource: "betterAuth" as const,
               phoneVerificationMode: "test" as const,
               phoneVerifiedAt: now,
               phoneVerificationExpiresAt: now + 30 * DAY,
@@ -935,9 +935,32 @@ it("preserves the provider audit of an already claimed attempt while denying ano
 });
 it("continues paging past deleted leads without restoring them or losing older active requests", async () => {
   const f = await fixture(1);
+  // A traveler keeps at most 5 open requests (04 H3), so 30 leads come from six
+  // travelers with the same verified profile.
+  const travelers = await f.t.run(async (ctx) => {
+    const source = (await ctx.db.get(f.ids.tenant))!;
+    const { _id, _creationTime, ...profile } = source;
+    const out = [];
+    for (let k = 0; k < 6; k++) {
+      const authUserId = `offers-tenant-paging-${k}`;
+      out.push({ authUserId, id: await ctx.db.insert("users", { ...profile, authUserId }) });
+    }
+    return out;
+  });
   const ids = [];
-  for (let i = 0; i < 30; i++)
-    ids.push(await f.create({ description: `Request ${i}` }));
+  for (let i = 0; i < 30; i++) {
+    const traveler = travelers[i % travelers.length];
+    ids.push(
+      await f.t
+        .withIdentity({ subject: traveler.authUserId })
+        .mutation(api.housingRequests.create, {
+          ...f.criteria,
+          userId: traveler.id,
+          description: `Request ${i}`,
+        }),
+    );
+    await f.t.finishAllScheduledFunctions(vi.runAllTimers);
+  }
   const deliveries = await f.t.run((ctx) =>
     ctx.db
       .query("housingRequestDeliveries")

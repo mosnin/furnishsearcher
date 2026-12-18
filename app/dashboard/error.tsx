@@ -1,38 +1,56 @@
 "use client";
 
-import Link from "next/link";
-import { TriangleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useEffect } from "react";
+import { ArrowClockwise } from "@phosphor-icons/react";
+import {
+  ActionLink,
+  Button,
+  Empty,
+  Panel,
+} from "@/components/ui-system/primitives";
+import { dashboardErrorText } from "@/components/dashboard/error-text";
+import "@/components/dashboard/shell.css";
 
-interface ErrorProps {
-  error: Error & { digest?: string };
+/**
+ * Dashboard error boundary. It renders inside the dashboard shell, so the
+ * rail and bar stay usable. It shows a person-facing message only: the text
+ * of a `userError` from Convex, otherwise a fixed sentence. A render bug's
+ * own message ("Cannot read properties of undefined…") is never shown.
+ *
+ * "Try again" calls `retry()`, which re-fetches and re-renders the segment
+ * (Next 16.3+). `reset()` only clears the boundary and is the fallback.
+ */
+export default function DashboardError({
+  error,
+  retry,
+  reset,
+}: {
+  error: unknown;
+  retry?: () => void;
   reset: () => void;
-}
-
-export default function DashboardError({ error, reset }: ErrorProps) {
+}) {
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-white px-4">
-      <TriangleAlert className="h-12 w-12 text-amber-500" aria-hidden="true" />
-      <h1 className="mt-4 text-3xl font-semibold text-gray-900">
-        Something went wrong
-      </h1>
-      <p className="mt-3 max-w-sm text-center text-gray-500">
-        {error.message || "An unexpected error occurred"}
-      </p>
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Button
-          onClick={reset}
-          className="bg-[#1B2A6B] hover:bg-[#15236a] text-white"
+    <div className="ds-page">
+      <Panel role="alert">
+        <Empty
+          title="This page could not load"
+          action={
+            <div className="dashboard-error-actions">
+              <Button variant="primary" onClick={() => (retry ?? reset)()}>
+                <ArrowClockwise size={14} /> Try again
+              </Button>
+              <ActionLink variant="secondary" href="/dashboard">
+                Go to your dashboard
+              </ActionLink>
+            </div>
+          }
         >
-          Try Again
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/dashboard">Go to Dashboard</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/search">Browse Listings</Link>
-        </Button>
-      </div>
+          {dashboardErrorText(error)}
+        </Empty>
+      </Panel>
     </div>
   );
 }

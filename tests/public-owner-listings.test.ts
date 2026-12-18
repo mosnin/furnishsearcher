@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import schema from "../convex/schema";
 import { api } from "../convex/_generated/api";
 import { seedPublishedFixtures } from "./helpers/publication";
+import { searchPage } from "./helpers/search";
 const modules = import.meta.glob("../convex/**/*.ts"),
   now = Date.UTC(2026, 9, 26);
 beforeEach(() => {
@@ -20,14 +21,14 @@ async function fixture(count = 1) {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
     const user = async (
-      clerkId: string,
+      authUserId: string,
       role: "landlord" | "admin" | "tenant",
     ) =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId,
         role,
-        name: clerkId,
-        email: `${clerkId}@example.test`,
+        name: authUserId,
+        email: `${authUserId}@example.test`,
         createdAt: now,
       });
     const owner = await user("public-owner", "landlord"),
@@ -190,7 +191,7 @@ it("honors owner offboarding before paging and current creation order rather tha
   expect((await t.query(api.publicOwnerListings.list, args)).page[0]._id).toBe(
     ids.listings[0],
   );
-  await t.run((ctx) => ctx.db.patch(ids.owner, { clerkDeletedAt: now }));
+  await t.run((ctx) => ctx.db.patch(ids.owner, { offboardedAt: now }));
   expect(await t.query(api.publicOwnerListings.list, args)).toEqual({
     page: [],
     isDone: true,
@@ -410,12 +411,13 @@ it("legacy search and featured cards do not expose owner metadata or precise add
     }),
   );
   const results = [
-    ...(await t.query(api.listings.search, {})),
+    ...(await searchPage(t, {})),
     ...(await t.query(api.listings.getFeatured, {})),
   ];
   expect(results).toHaveLength(2);
   for (const row of results) {
-    expect(row.address).toBe("");
+    // Search rows carry no address at all; featured rows carry an empty one.
+    expect((row as { address?: string }).address ?? "").toBe("");
     for (const key of privateListingFields)
       expect(Object.hasOwn(row, key), key).toBe(false);
   }

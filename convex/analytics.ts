@@ -1,9 +1,11 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
 import { requireUser } from "./lib/auth";
-import { currentSupply } from "./lib/market";
+import { currentSupply, marketMode } from "./lib/market";
+import { PERFORMANCE_DAY } from "../lib/listing-performance";
 import type { QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { userError } from "./lib/errors";
 
 export const getPricesByCity = query({
   args: {},
@@ -75,10 +77,20 @@ export const getTopAmenities = query({
       .slice(0, 10);
   },
 });
+/** Window, in UTC days, that the compatibility statistics cover. */
+const STATS_DAYS = 90;
+
+/**
+ * Per-listing statistics for the owner (or staff), read from the daily
+ * listing-performance aggregates instead of counting conversations and saves
+ * (04 M8). At most 50 listings x 91 day rows, so the read stays bounded.
+ * `messages` = new traveler threads and `saved` = net saves, both over the last
+ * 90 UTC days; `views` stays the stored lifetime view count.
+ */
 async function ownerPerformance(ctx: QueryCtx, landlordId: Id<"users">) {
   const user = await requireUser(ctx);
   if (user._id !== landlordId && user.role !== "admin")
-    throw new Error("Not authorized to read these listing statistics.");
+    throw userError("Not authorized to read these listing statistics.");
   const listings = await ctx.db
     .query("listings")
     .withIndex("by_landlord", (q) => q.eq("landlordId", landlordId))
@@ -87,28 +99,30 @@ async function ownerPerformance(ctx: QueryCtx, landlordId: Id<"users">) {
     throw new Error(
       "Use the paginated listing-performance report for this account.",
     );
+  const mode = marketMode();
+  const end = Math.floor(Date.now() / PERFORMANCE_DAY) * PERFORMANCE_DAY + PERFORMANCE_DAY;
+  const start = end - STATS_DAYS * PERFORMANCE_DAY;
   const out = [];
   for (const listing of listings) {
-    const conversations = await ctx.db
-      .query("conversations")
-      .withIndex("by_listing", (q) => q.eq("listingId", listing._id))
-      .take(1001);
-    const saved = await ctx.db
-      .query("savedListings")
-      .withIndex("by_listing", (q) => q.eq("listingId", listing._id))
-      .take(1001);
-    if (conversations.length > 1000 || saved.length > 1000)
-      throw new Error(
-        "Use the dated listing-performance report for this property.",
-      );
+    const days = await ctx.db
+      .query("listingPerformanceDays")
+      .withIndex("by_listing_day", (q) =>
+        q
+          .eq("listingId", listing._id)
+          .eq("ownerId", landlordId)
+          .eq("mode", mode)
+          .gte("day", start)
+          .lt("day", end),
+      )
+      .take(STATS_DAYS + 1);
     out.push({
       _id: listing._id,
       title: listing.title,
       status: listing.status,
       price: listing.price,
       views: listing.views,
-      messages: conversations.filter((c) => c.landlordId === landlordId).length,
-      saved: saved.length,
+      messages: days.reduce((n, d) => n + d.threads, 0),
+      saved: Math.max(0, days.reduce((n, d) => n + d.saves - d.unsaves, 0)),
       createdAt: listing.createdAt,
     });
   }

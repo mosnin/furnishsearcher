@@ -20,7 +20,7 @@ async function fixture() {
   const t = convexTest(schema, modules);
   const ownerId = await t.run((ctx) =>
     ctx.db.insert("users", {
-      clerkId: "photo-owner",
+      authUserId: "photo-owner",
       name: "Owner",
       email: "owner@example.test",
       role: "landlord",
@@ -29,7 +29,7 @@ async function fixture() {
   );
   await t.run((ctx) =>
     ctx.db.insert("users", {
-      clerkId: "photo-other",
+      authUserId: "photo-other",
       name: "Other",
       email: "other@example.test",
       role: "landlord",
@@ -166,9 +166,7 @@ describe("authenticated property photos", () => {
     await expect(
       other.mutation(api.listings.create, {
         ...data,
-        landlordId: (await other.query(api.users.getByClerkId, {
-          clerkId: "photo-other",
-        }))!._id,
+        landlordId: (await other.query(api.users.current, {}))!._id,
         photoAssets: [{ storageId: first.storageId, caption: "stolen" }],
       }),
     ).rejects.toThrow("not owned");

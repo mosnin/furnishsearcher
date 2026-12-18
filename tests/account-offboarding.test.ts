@@ -5,6 +5,9 @@ import schema from "../convex/schema";
 import { api, internal } from "../convex/_generated/api";
 import { seedPublishedFixtures } from "./helpers/publication";
 import { conversationKey } from "../convex/lib/messageAccess";
+import { createFunctionHandle } from "convex/server";
+import { components } from "../convex/_generated/api";
+import { authUser } from "./helpers/auth";
 const modules = import.meta.glob("../convex/**/*.ts"),
   now = Date.UTC(2026, 9, 25),
   DAY = 86400000,
@@ -13,13 +16,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(now);
   for (const [k, v] of Object.entries({
-    CLERK_CONTACT_WEBHOOK_SECRET:
-      "whsec_" +
-      Buffer.from("synthetic-account-deletion-secret!").toString("base64"),
-    CLERK_CONTACT_WEBHOOK_INSTANCE_ID: "ins_fixture",
-    CLERK_CONTACT_WEBHOOK_MODE: "test",
-    CLERK_CONTACT_MODE: "test",
-    CLERK_EMAIL_MODE: "test",
+    AUTH_CONTACT_MODE: "test",
+    AUTH_EMAIL_MODE: "test",
     RESEND_API_KEY: "",
   }))
     vi.stubEnv(k, v);
@@ -32,23 +30,28 @@ afterEach(() => {
 async function fixture(count = 1) {
   const t = convexTest(schema, modules);
   await geospatial.register(t);
+  const auth = {
+    user_owner: await authUser(t, { email: "user_owner@example.test" }),
+    user_tenant: await authUser(t, { email: "user_tenant@example.test" }),
+    user_staff: await authUser(t, { email: "user_staff@example.test" }),
+  };
   const ids = await t.run(async (ctx) => {
-    const make = (clerkId: string, role: "landlord" | "tenant" | "admin") =>
+    const make = (name: keyof typeof auth, role: "landlord" | "tenant" | "admin") =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId: auth[name].authUserId,
         role,
-        name: "Synthetic " + clerkId,
-        email: clerkId + "@example.test",
+        name: "Synthetic " + name,
+        email: name + "@example.test",
         createdAt: now,
         phone: "+12025550123",
         phoneVerified: true,
-        phoneVerificationSource: "clerk",
+        phoneVerificationSource: "betterAuth",
         phoneVerificationMode: "test",
         phoneVerifiedAt: now,
         phoneVerificationExpiresAt: now + 30 * DAY,
         phoneRevision: 1,
         listingPhoneConsent: { revision: 1, expiresAt: now + 30 * DAY },
-        notificationEmail: clerkId + "@example.test",
+        notificationEmail: name + "@example.test",
         notificationEmailMode: "test",
         notificationEmailVerifiedAt: now,
         notificationEmailExpiresAt: now + 30 * DAY,
@@ -89,9 +92,9 @@ async function fixture(count = 1) {
     return { owner, tenant, staff, listings };
   });
   await seedPublishedFixtures(t);
-  const owner = t.withIdentity({ subject: "user_owner" }),
-    tenant = t.withIdentity({ subject: "user_tenant" }),
-    staff = t.withIdentity({ subject: "user_staff" }),
+  const owner = auth.user_owner.as,
+    tenant = auth.user_tenant.as,
+    staff = auth.user_staff.as,
     listingId = ids.listings[0];
   const inquiryId = await tenant.mutation(api.inquiries.create, {
     listingId,
@@ -114,17 +117,17 @@ async function fixture(count = 1) {
       .unique(),
   ))!;
   await t.finishAllScheduledFunctions(vi.runAllTimers);
-  const remove = (clerkId = "user_owner") =>
-    t.mutation(internal.clerkContactWebhook.apply, {
-      eventId: "msg_deletion",
-      payload: JSON.stringify({
-        object: "event",
-        instance_id: "ins_fixture",
-        type: "user.deleted",
-        timestamp: Date.now(),
-        data: { id: clerkId, deleted: true },
-      }),
+  // Deletes the Better Auth user the way Better Auth's adapter does, which fires the
+  // user.onDelete trigger in the same transaction (the account deletion path).
+  const removeAuthUser = (authUserId: string) =>
+    t.action(async (ctx) => {
+      await ctx.runMutation(components.betterAuth.adapter.deleteOne, {
+        input: { model: "user", where: [{ field: "_id", value: authUserId }] },
+        onDeleteHandle: await createFunctionHandle(internal.auth.onDelete),
+      });
     });
+  const remove = (name: keyof typeof auth = "user_owner") =>
+    removeAuthUser(auth[name].authUserId);
   return {
     t,
     ids,
@@ -134,7 +137,9 @@ async function fixture(count = 1) {
     listingId,
     inquiryId,
     conversation,
+    auth,
     remove,
+    removeAuthUser,
   };
 }
 it("immediately hides published rentals and phone contact before paged maintenance, while retaining native records", async () => {
@@ -155,7 +160,7 @@ it("immediately hides published rentals and phone contact before paged maintenan
     ).status,
   ).toBe("unavailable");
   expect(await f.t.run((ctx) => ctx.db.get(f.ids.owner))).toMatchObject({
-    clerkDeletedAt: expect.any(Number),
+    offboardedAt: expect.any(Number),
     role: "landlord",
     name: "Synthetic user_owner",
     messageEmailsEnabled: false,
@@ -181,12 +186,7 @@ it("blocks retained-token private access and legacy compatibility lookups, edits
     () => f.owner.query(api.bookings.get, { id: f.inquiryId }),
   ])
     await expect(query()).rejects.toThrow("no longer available");
-  expect(
-    await f.owner.query(api.users.getByClerkId, { clerkId: "user_owner" }),
-  ).toBeNull();
-  expect(
-    await f.owner.query(api.payments.resolveUserId, { clerkId: "user_owner" }),
-  ).toBeNull();
+  expect(await f.owner.query(api.users.current, {})).toBeNull();
   expect(
     await f.owner.query(api.messages.getConversations, { userId: f.ids.owner }),
   ).toEqual([]);
@@ -199,13 +199,8 @@ it("blocks retained-token private access and legacy compatibility lookups, edits
   await expect(
     f.owner.mutation(api.listings.publish, { id: f.listingId }),
   ).rejects.toThrow();
-  await expect(
-    f.owner.mutation(api.users.getOrCreate, {
-      clerkId: "user_owner",
-      name: "Recreate",
-      email: "recreated@example.test",
-    }),
-  ).rejects.toThrow("no longer available");
+  // The old token's subject no longer has a sign-in account to set up again.
+  await expect(f.owner.mutation(api.users.ensureCurrent, {})).rejects.toThrow();
   await f.t.finishAllScheduledFunctions(vi.runAllTimers);
 });
 it("preserves the surviving participant's stay and message history but denies new contact and calendar changes", async () => {
@@ -313,59 +308,61 @@ it("deactivates more than twenty-five rental spaces and keeps billing/booking hi
     "accepted",
   );
 });
-it("does not resurrect a deleted subject through replayed updates or fresh native onboarding", async () => {
+it("does not resurrect a deleted account through a replayed trigger or a fresh sign-up", async () => {
   const f = await fixture();
+  const deleted = await f.t.run(async (ctx) => {
+    const row = (await ctx.db.get(f.ids.owner))!;
+    return { _id: row.authUserId!, email: row.email };
+  });
   await f.remove();
   await f.t.finishAllScheduledFunctions(vi.runAllTimers);
   const before = await f.t.run((ctx) => ctx.db.get(f.ids.owner));
-  await f.remove();
+  // A replayed deletion trigger is a no-op on an offboarded row.
+  await f.t.mutation(internal.auth.onDelete, { model: "user", doc: deleted });
   expect(await f.t.run((ctx) => ctx.db.get(f.ids.owner))).toEqual(before);
-  await f.t.run((ctx) =>
-    ctx.db.patch(f.ids.owner, { clerkDeletedAt: undefined }),
-  );
-  expect(
-    await f.owner.query(api.users.getByClerkId, { clerkId: "user_owner" }),
-  ).toBeNull();
+  expect(await f.owner.query(api.users.current, {})).toBeNull();
   expect(await f.t.query(api.listings.getById, { id: f.listingId })).toBeNull();
-  await expect(
-    f.owner.mutation(api.users.getOrCreate, {
-      clerkId: "user_owner",
-      name: "Native retry",
-      email: "retry@example.test",
-    }),
-  ).rejects.toThrow("no longer available");
-  await f.t.mutation(internal.accountOffboarding.reconcile, { cursor: null });
-  await f.t.finishAllScheduledFunctions(vi.runAllTimers);
-  expect(
-    (await f.t.run((ctx) => ctx.db.get(f.ids.owner)))?.clerkDeletedAt,
-  ).toBeDefined();
+  // The same email can sign up again; it gets a new, separate pending account.
+  const again = await authUser(f.t, { email: "user_owner@example.test" });
+  const result = await again.as.mutation(api.users.ensureCurrent, {});
+  expect(result.status).toBe("pending_type");
+  expect(result.user?._id).not.toBe(f.ids.owner);
+  expect(result.user?.role).toBe("tenant");
+  // Listings of the offboarded owner stay unpublished when reconciled again.
   await f.t.run((ctx) => ctx.db.patch(f.listingId, { status: "active" }));
-  await f.t.mutation(internal.accountOffboarding.reconcile, { cursor: null });
+  await f.t.mutation(internal.publication.reconcileOwner, {
+    userId: f.ids.owner,
+    cursor: null,
+  });
   await f.t.finishAllScheduledFunctions(vi.runAllTimers);
   expect((await f.t.run((ctx) => ctx.db.get(f.listingId)))?.status).toBe(
     "inactive",
   );
 });
-it("keeps a deletion delivered before onboarding authoritative and leaves unrelated users available", async () => {
+it("treats a deletion before onboarding as final and leaves unrelated users available", async () => {
   const f = await fixture();
-  await f.remove("user_not_onboarded");
-  const missing = f.t.withIdentity({ subject: "user_not_onboarded" });
-  await expect(
-    missing.mutation(api.users.getOrCreate, {
-      clerkId: "user_not_onboarded",
-      name: "Late signup",
-      email: "late@example.test",
-    }),
-  ).rejects.toThrow("no longer available");
+  const early = await authUser(f.t, { email: "late@example.test" });
+  await f.removeAuthUser(early.authUserId);
+  await expect(early.as.mutation(api.users.ensureCurrent, {})).rejects.toThrow(
+    "sign-in expired",
+  );
   expect(
-    await f.tenant.query(api.users.getByClerkId, { clerkId: "user_tenant" }),
-  ).not.toBeNull();
+    await f.t.run((ctx) =>
+      ctx.db
+        .query("users")
+        .withIndex("by_auth_user_id", (q) => q.eq("authUserId", early.authUserId))
+        .unique(),
+    ),
+  ).toBeNull();
+  expect(await f.tenant.query(api.users.current, {})).not.toBeNull();
   await f.t.finishAllScheduledFunctions(vi.runAllTimers);
 });
-it("revokes a deleted staff account's authority and keeps internal financial reconciliation lookup available", async () => {
+it("revokes a deleted staff account's authority and retains the row for financial history", async () => {
   const f = await fixture();
   await f.remove("user_staff");
-  await expect(f.staff.query(api.users.getAll, {})).resolves.toEqual([]);
+  await expect(
+    f.staff.query(api.admin.users, { paginationOpts: { cursor: null, numItems: 5 } }),
+  ).rejects.toThrow();
   await expect(
     f.staff.mutation(api.users.updateRole, {
       userId: f.ids.tenant,
@@ -373,13 +370,9 @@ it("revokes a deleted staff account's authority and keeps internal financial rec
     }),
   ).rejects.toThrow();
   await f.remove();
-  expect(
-    (
-      await f.t.query(internal.payments.findUserByClerkId, {
-        clerkId: "user_owner",
-      })
-    )?._id,
-  ).toBe(f.ids.owner);
+  expect((await f.t.run((ctx) => ctx.db.get(f.ids.owner)))?._id).toBe(
+    f.ids.owner,
+  );
   expect(
     await f.t.query(internal.accountOffboarding.activeOwnerRecipient, {
       userId: f.ids.owner,

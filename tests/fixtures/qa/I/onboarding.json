@@ -1,0 +1,26 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010008user",
+      "name": "Alex Morgan",
+      "email": "alex.morgan@example.test"
+    }
+  },
+  "results": {
+    "users:current": null,
+    "users:ensureCurrent": {
+      "status": "pending_type",
+      "user": {
+        "_creationTime": 1796914800001.0645,
+        "_id": "000000000000000000000010067users",
+        "accountTypePending": true,
+        "authUserId": "0000000000000000000000010008user",
+        "createdAt": 1796914800001,
+        "email": "alex.morgan@example.test",
+        "name": "Alex Morgan",
+        "phoneVerified": false,
+        "role": "tenant"
+      }
+    }
+  }
+}

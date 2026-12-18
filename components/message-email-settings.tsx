@@ -1,72 +1,97 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth, useClerk, useUser } from "@clerk/nextjs";
 import { useMutation, useQuery, usePaginatedQuery } from "convex/react";
 import Link from "next/link";
-import { confirmContact } from "@/lib/confirm-contact";
 import { api } from "@/convex/_generated/api";
-import { Button } from "@/components/ui/button";
+import { ActionLink, Button, Input } from "@/components/ui-system/primitives";
+import { useAuthState } from "@/components/auth/use-account";
+import { authClient } from "@/lib/auth-client";
+import { errorMessage } from "@/lib/errors";
+import {
+  Turnstile,
+  captchaHeaders,
+  turnstileEnabled,
+} from "@/components/turnstile";
+import styles from "./message-email-settings.module.css";
 
 export function MessageEmailSettings() {
-  const { user } = useUser();
-  return user ? <AccountEmailSettings key={user.id} /> : null;
+  const { authUserId } = useAuthState();
+  return authUserId ? <AccountEmailSettings key={authUserId} /> : null;
 }
 
+/**
+ * Message-email notifications go to the sign-in email, and only once the server has
+ * read that email as verified from the sign-in account (`setMessageEmails`).
+ */
 function AccountEmailSettings() {
   const settings = useQuery(api.emailContacts.settings, {});
   const setEmails = useMutation(api.emailContacts.setMessageEmails);
-  const { getToken } = useAuth(),
-    { user } = useUser(),
-    clerk = useClerk();
+  const { user } = useAuthState();
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  async function enable() {
+    [error, setError] = useState(""),
+    [codeSent, setCodeSent] = useState(false),
+    [code, setCode] = useState(""),
+    [captcha, setCaptcha] = useState<string | null>(null),
+    [captchaReset, setCaptchaReset] = useState(0);
+  // Sending a code goes through the captcha check when Turnstile is on.
+  const needsCode = Boolean(user && !user.emailVerified);
+  async function run(action: () => Promise<void>, failure: string) {
     setBusy(true);
     setError("");
     try {
-      if (!user) throw new Error("Please sign in again.");
-      await user.reload();
-      if (user.primaryEmailAddress?.verification.status !== "verified")
-        throw new Error(
-          "Confirm your primary email using Manage account email, then try again.",
-        );
-      const token = await getToken({ template: "convex", skipCache: true });
-      if (!token) throw new Error("Please sign in again.");
-      await confirmContact(token, { kind: "email", clerkId: user.id });
+      await action();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not save email settings.",
-      );
+      setError(errorMessage(err, failure));
     } finally {
       setBusy(false);
     }
   }
-  async function disable() {
-    setBusy(true);
-    setError("");
-    try {
+  const enable = () =>
+    run(async () => {
       if (!user) throw new Error("Please sign in again.");
-      await setEmails({ clerkId: user.id, enabled: false });
-    } catch {
-      setError("Could not turn off message emails. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
+      if (!user.emailVerified) {
+        const sent = await authClient.emailOtp.sendVerificationOtp(
+          { email: user.email, type: "email-verification" },
+          captchaHeaders(captcha),
+        );
+        // A Turnstile token is single use.
+        if (turnstileEnabled) setCaptchaReset((n) => n + 1);
+        if (sent.error) throw new Error("Could not send a code. Try again.");
+        setCodeSent(true);
+        return;
+      }
+      await setEmails({ enabled: true });
+    }, "Could not save email settings.");
+  const confirmCode = () =>
+    run(async () => {
+      if (!user) throw new Error("Please sign in again.");
+      const result = await authClient.emailOtp.verifyEmail({
+        email: user.email,
+        otp: code,
+      });
+      if (result.error) throw new Error("That code is not right. Try again.");
+      setCodeSent(false);
+      setCode("");
+      await setEmails({ enabled: true });
+    }, "Could not confirm your email.");
+  const disable = () =>
+    run(
+      () => setEmails({ enabled: false }).then(() => undefined),
+      "Could not turn off message emails. Please try again.",
+    );
   return (
-    <section aria-labelledby="message-email-heading" className="space-y-3">
-      <h2
-        id="message-email-heading"
-        className="text-base font-semibold text-gray-900"
-      >
+    <section aria-labelledby="message-email-heading" className={styles.root}>
+      <h2 id="message-email-heading" className={styles.heading}>
         Message emails
       </h2>
       {settings === undefined ? (
-        <p role="status">Loading email settings…</p>
+        <p role="status" className={styles.note}>
+          Loading email settings…
+        </p>
       ) : (
         <>
-          <p className="text-sm text-gray-600">
+          <p className={styles.state}>
             {settings.enabled && settings.confirmed
               ? `Message email notifications are on for ${settings.email}.`
               : settings.enabled
@@ -74,26 +99,32 @@ function AccountEmailSettings() {
                 : "Message email notifications are off."}
           </p>
           {settings.confirmed && settings.expiresAt && (
-            <p className="text-xs text-gray-500">
+            <p className={styles.note}>
               Confirmation expires{" "}
               {new Date(settings.expiresAt).toLocaleDateString()}. Refresh after
               changing your account email.
             </p>
           )}
           {settings.mode === "test" && (
-            <p className="text-xs text-amber-700">
+            <p className={styles.caution}>
               Test account confirmation. Production email setup and delivery
               remain unverified.
             </p>
           )}
-          <p className="text-sm text-gray-600">
+          <p className={styles.note}>
             Notifications may contain a message preview. Turning them off keeps
             your conversations available in the inbox. Emails already sent
             cannot be recalled. Only notifications that explicitly offer email
             replies can accept one. You can always reply in your inbox.
           </p>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" disabled={busy} onClick={enable}>
+          {needsCode && (
+            <Turnstile onToken={setCaptcha} resetKey={captchaReset} />
+          )}
+          <div className={styles.actions}>
+            <Button
+              disabled={busy || (needsCode && turnstileEnabled && !captcha)}
+              onClick={enable}
+            >
               {busy
                 ? "Saving…"
                 : settings.enabled
@@ -101,28 +132,43 @@ function AccountEmailSettings() {
                   : "Turn on message emails"}
             </Button>
             {settings.enabled && (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy}
-                onClick={disable}
-              >
+              <Button variant="secondary" disabled={busy} onClick={disable}>
                 Turn off message emails
               </Button>
             )}
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={() => clerk.openUserProfile()}
-            >
+            <ActionLink href="/account/security">
               Manage account email
-            </Button>
+            </ActionLink>
           </div>
+          {codeSent && (
+            <form
+              className={styles.codeForm}
+              onSubmit={(event) => {
+                event.preventDefault();
+                void confirmCode();
+              }}
+            >
+              <label className="ds-field">
+                Code sent to {user?.email}
+                <Input
+                  className={styles.code}
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                  disabled={busy}
+                />
+              </label>
+              <Button type="submit" disabled={busy || code.length !== 6}>
+                Confirm email
+              </Button>
+            </form>
+          )}
         </>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className={styles.error}>
           {error}
         </p>
       )}
@@ -151,25 +197,27 @@ function EmailReplyActivity() {
     message_too_long:
       "Send up to 2,000 characters of new reply text, or reply in your inbox.",
     blocked: "Messaging is unavailable between these accounts.",
+    rate_limited:
+      "You reached the message limit for now. Wait a little, then reply in your inbox.",
     conversation_unavailable: "The original conversation is unavailable.",
   };
   return (
-    <div className="space-y-2 pt-3">
-      <h3 className="text-sm font-semibold">Email reply activity</h3>
+    <div className={styles.activity}>
+      <h3 className={styles.subheading}>Email reply activity</h3>
       {status === "LoadingFirstPage" ? (
-        <p role="status" className="text-sm">
+        <p role="status" className={styles.note}>
           Loading reply activity…
         </p>
       ) : results.length === 0 ? (
-        <p className="text-xs text-gray-500">
+        <p className={styles.note}>
           No email replies are recorded for your account. Replies without a
           recognized private reply address cannot appear here.
         </p>
       ) : (
-        <ul className="space-y-2">
+        <ul className={styles.replies}>
           {results.map((row) => (
-            <li key={row.id} className="text-sm border rounded-lg p-3">
-              <p>
+            <li key={row.id}>
+              <p className={styles.state}>
                 {row.state === "accepted"
                   ? "Added to conversation"
                   : row.state === "rejected"
@@ -178,19 +226,19 @@ function EmailReplyActivity() {
                 · {new Date(row.createdAt).toLocaleString()}
               </p>
               {row.reason && (
-                <p className="text-xs text-gray-600">
+                <p className={styles.note}>
                   {reasons[row.reason] ??
                     "This email could not be imported. Reply in your inbox."}
                 </p>
               )}
               {row.attachmentsOmitted && (
-                <p className="text-xs text-gray-600">
+                <p className={styles.note}>
                   Images and attachments were not included.
                 </p>
               )}
               {row.conversationId && (
                 <Link
-                  className="text-xs underline"
+                  className="ds-link"
                   href={`/dashboard/messages?conv=${row.conversationId}`}
                 >
                   Open conversation
@@ -201,12 +249,16 @@ function EmailReplyActivity() {
         </ul>
       )}
       {status === "CanLoadMore" && (
-        <Button type="button" variant="outline" onClick={() => loadMore(10)}>
+        <Button
+          variant="secondary"
+          className={styles.more}
+          onClick={() => loadMore(10)}
+        >
           More reply activity
         </Button>
       )}
       {status === "LoadingMore" && (
-        <p role="status" className="text-xs">
+        <p role="status" className={styles.note}>
           Loading more…
         </p>
       )}

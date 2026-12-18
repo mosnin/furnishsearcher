@@ -1,3 +1,4 @@
+import { userError } from "../convex/lib/errors";
 export const PERFORMANCE_DAY = 86400000;
 export const PERFORMANCE_METRICS = [
   "impressions",
@@ -30,7 +31,7 @@ export function emptyPerformance() {
   ) as Record<PerformanceMetric, number>;
 }
 export function performanceWindow(days: number, now = Date.now()) {
-  if (![7, 30, 90].includes(days)) throw new Error("Choose 7, 30 or 90 days.");
+  if (![7, 30, 90].includes(days)) throw userError("Choose 7, 30 or 90 days.");
   const today = Math.floor(now / PERFORMANCE_DAY) * PERFORMANCE_DAY;
   return {
     start: today - (days - 1) * PERFORMANCE_DAY,

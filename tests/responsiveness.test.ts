@@ -26,11 +26,11 @@ afterEach(() => {
 async function setup() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
-    const user = (clerkId: string, role: "landlord" | "tenant") =>
+    const user = (authUserId: string, role: "landlord" | "tenant") =>
       ctx.db.insert("users", {
-        clerkId,
-        name: clerkId,
-        email: `${clerkId}@example.test`,
+        authUserId,
+        name: authUserId,
+        email: `${authUserId}@example.test`,
         role,
         createdAt: now,
       });
@@ -98,7 +98,7 @@ async function historical(
 ) {
   return f.t.run(async (ctx) => {
     const tenantId = await ctx.db.insert("users", {
-      clerkId: `history-${startedAt}-${Math.random()}`,
+      authUserId: `history-${startedAt}-${Math.random()}`,
       role: "tenant",
       name: "Synthetic traveler",
       email: "history@example.test",

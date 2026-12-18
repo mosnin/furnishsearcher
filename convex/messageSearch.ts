@@ -23,6 +23,7 @@ import {
   currentNameMatches,
   participantSearchName,
 } from "../lib/message-search";
+import { userError } from "./lib/errors";
 const NAMES_MIGRATION = "conversation-visible-name-search-v2";
 const scope = v.union(
   v.literal("everywhere"),
@@ -38,7 +39,7 @@ const args = {
 };
 function options(value: { numItems: number; cursor: string | null }) {
   if (!Number.isSafeInteger(value.numItems) || value.numItems < 1)
-    throw new Error("Choose a valid search page size.");
+    throw userError("Choose a valid search page size.");
   return {
     ...value,
     numItems: Math.min(20, value.numItems),

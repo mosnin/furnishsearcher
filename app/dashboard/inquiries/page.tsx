@@ -2,201 +2,290 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
-import { PageHeader, Empty } from "@/components/ui-system/primitives";
-import {
-  useConvexAuth,
-  useMutation,
-  usePaginatedQuery,
-  useQuery,
-} from "convex/react";
+import { useConvexAuth, useMutation, usePaginatedQuery } from "convex/react";
+import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { toast } from "sonner";
+import {
+  ActionLink,
+  Button,
+  Empty,
+  PageHeader,
+  Status,
+  Widget,
+} from "@/components/ui-system/primitives";
+import { MotionText } from "@/components/public-experience/motion";
+import { useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
+import {
+  formatCents,
+  isPastAnswerBy,
+  stayRange,
+  statusLabel,
+  statusTone,
+} from "@/lib/stays";
+import styles from "@/components/booking.module.css";
 
-const date = (value: number) =>
-  new Date(value).toLocaleDateString("en-US", { timeZone: "UTC" });
+const moment = (n: number) =>
+  new Date(n).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
 export default function InquiriesPage() {
   const { isAuthenticated } = useConvexAuth();
-  const { userId } = useAuth();
-  const me = useQuery(
-    api.users.getByClerkId,
-    isAuthenticated && userId ? { clerkId: userId } : "skip",
-  );
+  const me = useCurrentAccount();
   const as = me?.role === "landlord" ? "landlord" : "tenant";
+  const host = as === "landlord";
   const [busy, setBusy] = useState<string | null>(null);
   const { results, status, loadMore } = usePaginatedQuery(
     api.inquiries.getMine,
-    me && me.role !== "admin" ? { as } : "skip",
+    isAuthenticated && me && me.role !== "admin" ? { as } : "skip",
     { initialNumItems: 20 },
   );
   const respond = useMutation(api.inquiries.respond);
+  const respondToOffer = useMutation(api.inquiries.respondToOffer);
   const invite = useMutation(api.reviewNotices.requestReview);
-  async function decide(
+  async function act(
     id: Id<"bookingInquiries">,
-    decision: "accepted" | "declined" | "withdrawn",
+    fn: () => Promise<unknown>,
+    success: string,
   ) {
     setBusy(id);
     try {
-      await respond({ id, decision });
-      toast.success(`Inquiry ${decision}`);
+      await fn();
+      toast.success(success);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Unable to update inquiry.");
+      toast.error(errorMessage(e, "Could not update this stay."));
     } finally {
       setBusy(null);
     }
   }
+  const open = results.filter(
+    (i) =>
+      (i.status === "pending" || i.status === "offered") && !isPastAnswerBy(i),
+  ).length;
   return (
     <div className="ds-page">
       <PageHeader
-        title={as === "landlord" ? "Inquiries & stays" : "My inquiries & stays"}
+        eyebrow="Bookings"
+        title={host ? "Inquiries & stays" : "My inquiries & stays"}
         description={
-          as === "landlord"
-            ? "Review traveler inquiries, agreed dates and the next step for each property."
-            : "Keep track of your rental inquiries and agreed stay dates."
+          host
+            ? "Answer stay requests before they expire, send special offers and keep confirmed stays on track."
+            : "Track your stay requests, special offers from owners and confirmed stays."
+        }
+        action={
+          host ? (
+            <ActionLink href="/dashboard/landlord/calendar">
+              Calendar
+            </ActionLink>
+          ) : (
+            <ActionLink href="/search">Browse rentals</ActionLink>
+          )
         }
       />
-      {status === "LoadingFirstPage" ? (
-        <p role="status">Loading inquiries…</p>
-      ) : results.length === 0 ? (
-        <Empty
-          title="No inquiries yet"
-          children={
-            as === "landlord"
-              ? "New traveler inquiries will appear here."
-              : "Find a rental and send the owner your proposed stay dates."
-          }
-          action={
-            <Button asChild variant="outline">
-              <Link
-                href={
-                  as === "landlord" ? "/dashboard/landlord/listings" : "/search"
-                }
+      <Widget
+        title={host ? "Requests and stays" : "Your requests and stays"}
+        description={
+          status === "LoadingFirstPage"
+            ? undefined
+            : open
+              ? `${open} waiting for ${host ? "an answer" : "a reply"}`
+              : "Nothing waiting for an answer"
+        }
+      >
+        {status === "LoadingFirstPage" ? (
+          <Empty title="Loading inquiries…" />
+        ) : results.length === 0 ? (
+          <Empty
+            title="No inquiries yet"
+            action={
+              <ActionLink
+                href={host ? "/dashboard/landlord/listings" : "/search"}
               >
-                {as === "landlord" ? "Manage listings" : "Browse rentals"}
-              </Link>
+                {host ? "Manage listings" : "Browse rentals"}
+              </ActionLink>
+            }
+          >
+            {host
+              ? "Stay requests from travelers appear here. You can also send a special offer from any conversation."
+              : "Find a rental and send the owner your proposed stay dates."}
+          </Empty>
+        ) : (
+          <div className="ds-table-wrap">
+            <table className={`ds-table ${styles.stackTable}`}>
+              <thead>
+                <tr>
+                  <th>Stay</th>
+                  <th>{host ? "Traveler" : "Owner"}</th>
+                  <th>Status</th>
+                  <th>
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {results.map((i) => {
+                  const expired = isPastAnswerBy(i);
+                  const label = expired
+                    ? i.origin === "offer"
+                      ? "Offer expired"
+                      : "Expired"
+                    : statusLabel(
+                        i.status,
+                        i.origin,
+                        host ? "owner" : "traveler",
+                      );
+                  return (
+                    <tr key={i._id}>
+                      <td>
+                        <Link
+                          className={styles.titleLink}
+                          href={`/dashboard/inquiries/${i._id}`}
+                        >
+                          {i.title}
+                        </Link>
+                        <span className={styles.tableSub}>
+                          {stayRange(i.moveIn, i.moveOut)} · {i.occupants}{" "}
+                          {i.occupants === 1 ? "occupant" : "occupants"}
+                          {i.pets ? " · pets" : ""}
+                          {i.offerMonthlyRateCents !== undefined &&
+                            ` · ${formatCents(i.offerMonthlyRateCents)}/mo offered`}
+                        </span>
+                      </td>
+                      <td>
+                        {host ? (
+                          <Link
+                            className={styles.titleLink}
+                            href={`/travelers/${i.tenantId}`}
+                          >
+                            {i.otherName}
+                          </Link>
+                        ) : (
+                          i.otherName
+                        )}
+                      </td>
+                      <td>
+                        <Status
+                          tone={expired ? "neutral" : statusTone(i.status)}
+                        >
+                          <MotionText text={label} />
+                        </Status>
+                        {!expired &&
+                          i.expiresAt &&
+                          (i.status === "pending" ||
+                            i.status === "offered") && (
+                            <span className={styles.tableSub}>
+                              Answer by {moment(i.expiresAt)}
+                            </span>
+                          )}
+                      </td>
+                      <td>
+                        <div className={styles.tableActions}>
+                          {!expired && i.status === "offered" && !host && (
+                            <>
+                              <Button
+                                variant="primary"
+                                disabled={busy !== null}
+                                onClick={() =>
+                                  act(
+                                    i._id,
+                                    () =>
+                                      respondToOffer({
+                                        id: i._id,
+                                        decision: "accepted",
+                                      }),
+                                    "Offer accepted. Your stay is confirmed.",
+                                  )
+                                }
+                              >
+                                Accept offer
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                disabled={busy !== null}
+                                onClick={() =>
+                                  act(
+                                    i._id,
+                                    () =>
+                                      respondToOffer({
+                                        id: i._id,
+                                        decision: "declined",
+                                      }),
+                                    "Offer declined",
+                                  )
+                                }
+                              >
+                                Decline
+                              </Button>
+                            </>
+                          )}
+                          {!expired && i.status === "pending" && host && (
+                            <Button
+                              variant="primary"
+                              disabled={busy !== null}
+                              onClick={() =>
+                                act(
+                                  i._id,
+                                  () =>
+                                    respond({
+                                      id: i._id,
+                                      decision: "accepted",
+                                    }),
+                                  "Stay confirmed and dates reserved",
+                                )
+                              }
+                            >
+                              Accept
+                            </Button>
+                          )}
+                          {i.canReview && (
+                            <Button
+                              variant="ghost"
+                              disabled={busy !== null}
+                              onClick={() =>
+                                act(
+                                  i._id,
+                                  () => invite({ inquiryId: i._id }),
+                                  "Review invitation saved",
+                                )
+                              }
+                            >
+                              Ask for a review
+                            </Button>
+                          )}
+                          <ActionLink
+                            variant="secondary"
+                            href={`/dashboard/inquiries/${i._id}`}
+                          >
+                            {i.status === "pending" && host && !expired
+                              ? "Review"
+                              : "Details"}
+                          </ActionLink>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {(status === "CanLoadMore" || status === "LoadingMore") && (
+          <div className="ds-widget-footer">
+            <Button
+              variant="secondary"
+              disabled={status === "LoadingMore"}
+              onClick={() => loadMore(20)}
+            >
+              {status === "LoadingMore" ? "Loading…" : "Load more"}
             </Button>
-          }
-        />
-      ) : (
-        results.map((i) => (
-          <Card key={i._id}>
-            <CardContent className="space-y-3 p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <Link
-                    href={`/listings/${i.listingId}`}
-                    className="font-semibold hover:underline"
-                  >
-                    {i.title}
-                  </Link>
-                  <p className="text-sm text-slate-600">
-                    {as === "landlord" ? (
-                      <Link
-                        className="underline"
-                        href={`/travelers/${i.tenantId}`}
-                      >
-                        {i.otherName}
-                      </Link>
-                    ) : (
-                      i.otherName
-                    )}{" "}
-                    · {date(i.moveIn)} – {date(i.moveOut)}
-                  </p>
-                </div>
-                <Badge variant="secondary">
-                  {i.status === "accepted" ? "confirmed" : i.status}
-                </Badge>
-              </div>
-              <p className="text-sm">
-                {i.occupants} occupant{i.occupants === 1 ? "" : "s"}
-                {i.pets ? " · Traveling with pets" : ""}
-              </p>
-              <p className="whitespace-pre-wrap text-sm text-slate-700">
-                {i.message}
-              </p>
-              <Button asChild variant="outline">
-                <Link href={`/dashboard/inquiries/${i._id}`}>
-                  Stay details, changes and history
-                </Link>
-              </Button>
-              {i.status === "pending" && (
-                <div className="flex flex-wrap gap-2">
-                  {as === "landlord" ? (
-                    <>
-                      <Button
-                        disabled={busy !== null}
-                        onClick={() => decide(i._id, "accepted")}
-                      >
-                        Accept & block dates
-                      </Button>
-                      <Button
-                        variant="outline"
-                        disabled={busy !== null}
-                        onClick={() => decide(i._id, "declined")}
-                      >
-                        Decline
-                      </Button>
-                    </>
-                  ) : (
-                    <Button
-                      variant="outline"
-                      disabled={busy !== null}
-                      onClick={() => decide(i._id, "withdrawn")}
-                    >
-                      Withdraw inquiry
-                    </Button>
-                  )}
-                </div>
-              )}
-              {i.canReview && (
-                <Button asChild variant="outline">
-                  <Link href={`/dashboard/reviews?inquiry=${i._id}`}>
-                    Review stay
-                  </Link>
-                </Button>
-              )}
-              {i.canReview && (
-                <Button
-                  variant="outline"
-                  onClick={async () => {
-                    try {
-                      await invite({ inquiryId: i._id });
-                      toast.success(
-                        "Review invitation saved. Email delivery is tracked separately.",
-                      );
-                    } catch (e) {
-                      toast.error(
-                        e instanceof Error
-                          ? e.message
-                          : "Could not request review.",
-                      );
-                    }
-                  }}
-                >
-                  Ask stay partner for a review
-                </Button>
-              )}
-              {i.status === "accepted" && (
-                <p className="text-sm text-slate-600">
-                  The owner has blocked these dates. Agree on the lease and
-                  payment details directly before moving in.
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        ))
-      )}
-      {status === "CanLoadMore" && (
-        <Button variant="outline" onClick={() => loadMore(20)}>
-          Load more
-        </Button>
-      )}
-      {status === "LoadingMore" && <p role="status">Loading more…</p>}
+          </div>
+        )}
+      </Widget>
     </div>
   );
 }

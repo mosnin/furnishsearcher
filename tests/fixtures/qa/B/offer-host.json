@@ -1,0 +1,95 @@
+{
+  "inquiryId": "0000000000010073bookingInquiries",
+  "clock": 1798988400000,
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "bookings:get": {
+      "arrival": {
+        "address": "915 Kenwood Ave",
+        "checkInInstructions": null,
+        "city": "Austin",
+        "state": "TX",
+        "zip": "78704"
+      },
+      "calendarReserved": null,
+      "canReview": false,
+      "cancellationPolicy": null,
+      "cannotMessage": false,
+      "city": "Austin",
+      "fees": [],
+      "inquiry": {
+        "_creationTime": 1798988400001.001,
+        "_id": "0000000000010073bookingInquiries",
+        "clientRequestId": "6f1d0b8e-2c4a-4f3e-9a51-0b7c2e1d4a90",
+        "conversationId": "0000000000000010033conversations",
+        "createdAt": 1798988400001,
+        "expiresAt": 1799161200001,
+        "landlordId": "000000000000000000000010001users",
+        "lifecycleRevision": 0,
+        "listingId": "000000000000000000010006listings",
+        "message": "Hi Priya, the yard is fenced on all sides, so your dog is welcome. I can do $3,200 a month for these dates, utilities included.",
+        "moveIn": 1799366400000,
+        "moveOut": 1802995200000,
+        "occupants": 1,
+        "offerMonthlyRateCents": 320000,
+        "offeredMoveIn": 1799366400000,
+        "offeredMoveOut": 1802995200000,
+        "origin": "offer",
+        "pets": true,
+        "status": "offered",
+        "tenantId": "000000000000000000000010003users",
+        "updatedAt": 1798988400001
+      },
+      "monthlyRateCents": 320000,
+      "otherName": "Priya Shah",
+      "phase": null,
+      "reviewEnd": 1802995200000,
+      "revision": 0,
+      "state": "TX",
+      "title": "Quiet Travis Heights bungalow",
+      "viewer": "owner"
+    },
+    "bookings:changes": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "bookings:events": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_id": "0000000000000010076bookingEvents",
+          "action": "offer_sent",
+          "actorId": "000000000000000000000010001users",
+          "afterMoveIn": 1799366400000,
+          "afterMoveOut": 1802995200000,
+          "beforeMoveIn": 1799366400000,
+          "beforeMoveOut": 1802995200000,
+          "createdAt": 1798988400001,
+          "emailAttempt": 1,
+          "emailStatus": "sent",
+          "reason": "Owner sent a special offer",
+          "recipientId": "000000000000000000000010003users"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "rentalTools:list": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

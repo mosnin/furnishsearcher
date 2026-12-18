@@ -1,15 +1,15 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { useAuth } from "@clerk/nextjs";
 import { useAction, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
 
 type Plan = "landlord_pro" | "landlord_premium" | "tenant_plus";
 
@@ -17,34 +17,29 @@ type Props = {
   plan: Plan;
   label: string;
   className?: string;
-  variant?: "default" | "outline";
 };
 
 export function SubscriptionCheckoutButton({
   plan,
   label,
   className,
-  variant = "default",
 }: Props) {
-  const { userId: clerkId, isSignedIn } = useAuth();
+  const { isSignedIn } = useAuthState();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const requestId = useRef<string | null>(null);
 
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    clerkId ? { clerkId } : "skip",
-  ) as { _id: Id<"users">; email: string } | null | undefined;
+  const convexUser = useCurrentAccount() as { _id: Id<"users">; email: string } | null | undefined;
 
   const createCheckout = useAction(api.creem.createSubscriptionCheckout);
 
   const handleClick = async () => {
     if (!isSignedIn) {
-      router.push(`/sign-in?redirect_url=/pricing`);
+      router.push("/sign-in?redirect=%2Fpricing");
       return;
     }
     if (!convexUser?._id) {
-      toast.error("Please finish onboarding first");
+      toast.error("Finish setting up your account first.");
       router.push("/onboarding");
       return;
     }
@@ -65,31 +60,23 @@ export function SubscriptionCheckoutButton({
         window.location.href = result.checkoutUrl;
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Checkout failed";
+      const message = errorMessage(err, "Checkout failed");
       toast.error(message);
       setLoading(false);
     }
   };
 
+  // A public pill (pricing page); the label changes in place while checkout opens.
   return (
-    <Button
+    <button
+      type="button"
       onClick={handleClick}
       disabled={loading}
-      variant={variant}
-      className={cn(
-        variant === "default" && "bg-primary hover:bg-primary",
-        className,
-      )}
+      aria-busy={loading || undefined}
+      className={cn("w-black-button", className)}
     >
-      {loading ? (
-        <>
-          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-          Redirecting…
-        </>
-      ) : (
-        label
-      )}
-    </Button>
+      {loading ? "Opening checkout…" : label}
+    </button>
   );
 }
 
@@ -102,15 +89,12 @@ export function FeatureListingButton({
   listingId,
   className,
 }: FeatureListingProps) {
-  const { userId: clerkId, isSignedIn } = useAuth();
+  const { isSignedIn } = useAuthState();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const requestId = useRef<string | null>(null);
 
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    clerkId ? { clerkId } : "skip",
-  ) as { _id: Id<"users">; email: string } | null | undefined;
+  const convexUser = useCurrentAccount() as { _id: Id<"users">; email: string } | null | undefined;
 
   const createCheckout = useAction(api.creem.createFeatureListingCheckout);
 
@@ -120,7 +104,7 @@ export function FeatureListingButton({
       return;
     }
     if (!convexUser?._id) {
-      toast.error("Please complete your account setup first");
+      toast.error("Finish setting up your account first.");
       return;
     }
     setLoading(true);
@@ -140,7 +124,7 @@ export function FeatureListingButton({
         window.location.href = result.checkoutUrl;
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Checkout failed";
+      const message = errorMessage(err, "Checkout failed");
       toast.error(message);
       setLoading(false);
     }
@@ -148,21 +132,13 @@ export function FeatureListingButton({
 
   return (
     <Button
+      variant="secondary"
       onClick={handleClick}
       disabled={loading}
-      className={cn(
-        "bg-amber-400 hover:bg-amber-500 text-slate-900 font-semibold",
-        className,
-      )}
+      aria-busy={loading || undefined}
+      className={className}
     >
-      {loading ? (
-        <>
-          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-          Redirecting…
-        </>
-      ) : (
-        "Feature this listing"
-      )}
+      {loading ? "Opening checkout…" : "Feature this listing"}
     </Button>
   );
 }

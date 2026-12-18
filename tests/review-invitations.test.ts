@@ -3,7 +3,7 @@ import { convexTest } from "convex-test";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import schema from "../convex/schema";
 import { api, internal } from "../convex/_generated/api";
-import { contactHash } from "../lib/clerk-contact-event";
+import { authUser, registerAuth } from "./helpers/auth";
 const send = vi.hoisted(() => vi.fn());
 vi.mock("resend", () => ({
   Resend: class {
@@ -17,9 +17,7 @@ const modules = import.meta.glob("../convex/**/*.ts"),
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(now);
-  vi.stubEnv("CLERK_CONTACT_WEBHOOK_INSTANCE_ID", "ins_synthetic");
-  vi.stubEnv("CLERK_CONTACT_WEBHOOK_MODE", "test");
-  vi.stubEnv("CLERK_EMAIL_MODE", "test");
+  vi.stubEnv("AUTH_EMAIL_MODE", "test");
   vi.stubEnv("RESEND_API_KEY", "");
 });
 afterEach(() => {
@@ -30,30 +28,34 @@ afterEach(() => {
 });
 async function fixture() {
   const t = convexTest(schema, modules);
-  const make = async (name: string, role: "landlord" | "tenant" = "tenant") =>
-    t.run(async (ctx) => {
-      const email = `${name}@example.test`,
-        id = await ctx.db.insert("users", {
-          clerkId: name,
-          name: `${name} PRIVATE_SURNAME`,
-          email,
-          role,
-          createdAt: Date.now(),
-        });
-      const snapshot = await ctx.db.insert("clerkContactSnapshots", {
-        clerkId: name,
-        mode: "test",
-        instanceId: "ins_synthetic",
-        updatedAt: Date.now(),
-        eventAt: Date.now(),
-        deleted: false,
-        uncertain: false,
-        emailHash: await contactHash(email),
-        phoneHash: null,
-        eventId: `evt-${name}`,
-        appliedAt: Date.now(),
-      });
-      return { id, email, snapshot };
+  const signedIn = new Map<string, Awaited<ReturnType<typeof authUser>>>();
+  // Each account is a real auth user whose verified sign-in email is the lookup key.
+  const make = async (name: string, role: "landlord" | "tenant" = "tenant") => {
+    const email = `${name}@example.test`,
+      auth = await authUser(t, { email });
+    signedIn.set(name, auth);
+    const id = await t.run((ctx) =>
+      ctx.db.insert("users", {
+        authUserId: auth.authUserId,
+        name: `${name} PRIVATE_SURNAME`,
+        email,
+        role,
+        createdAt: Date.now(),
+      }),
+    );
+    return { id, email, authUserId: auth.authUserId };
+  };
+  // Test-only direct write to the component user (no trigger needed for these cases).
+  const setAuthUser = (
+    authUserId: string,
+    update: { email?: string; emailVerified?: boolean },
+  ) =>
+    t.mutation(registerAuth(t).adapter.updateOne, {
+      input: {
+        model: "user",
+        where: [{ field: "_id", value: authUserId }],
+        update,
+      },
     });
   const owner = await make("owner", "landlord"),
     tenant = await make("tenant"),
@@ -84,12 +86,7 @@ async function fixture() {
       views: 0,
     }),
   );
-  const identity = (name: string) =>
-    t.withIdentity({
-      subject: name,
-      email: `${name}@example.test`,
-      emailVerified: true,
-    });
+  const identity = (name: string) => signedIn.get(name)!.as;
   const o = identity("owner"),
     traveler = identity("tenant"),
     other = identity("stranger");
@@ -126,6 +123,7 @@ async function fixture() {
     other,
     make,
     identity,
+    setAuthUser,
     request,
     input,
   };
@@ -187,44 +185,33 @@ describe("account-email review invitations", () => {
       await f.t.run((ctx) => ctx.db.query("bookingInquiries").take(1)),
     ).toHaveLength(0);
   });
-  it("ignores self-edited user email, ambiguous snapshots, unverified contacts and wrong provider instances", async () => {
+  it("ignores self-edited user email, unverified sign-in emails and blocked accounts", async () => {
     const f = await fixture();
+    // The app row's email is self-edited profile data, never the lookup key.
     await f.t.run((ctx) =>
       ctx.db.patch(f.stranger.id, { email: "victim@example.test" }),
     );
     expect((await f.request(f.o, "victim@example.test")).status).toBe(
       "unavailable",
     );
-    await f.t.run((ctx) =>
-      ctx.db.patch(f.tenant.snapshot, { uncertain: true }),
-    );
+    // A recipient whose sign-in email is not verified cannot be resolved.
+    await f.setAuthUser(f.tenant.authUserId, { emailVerified: false });
+    expect((await f.request()).status).toBe("unavailable");
+    await f.setAuthUser(f.tenant.authUserId, { emailVerified: true });
+    // A suspended recipient is not an available account.
+    await f.t.run((ctx) => ctx.db.patch(f.tenant.id, { suspendedAt: now }));
     expect((await f.request()).status).toBe("unavailable");
     await f.t.run((ctx) =>
-      ctx.db.patch(f.tenant.snapshot, {
-        uncertain: false,
-        instanceId: "ins_foreign",
-      }),
+      ctx.db.patch(f.tenant.id, { suspendedAt: undefined }),
     );
-    expect((await f.request()).status).toBe("unavailable");
-    await f.t.run(async (ctx) => {
-      await ctx.db.patch(f.tenant.snapshot, { instanceId: "ins_synthetic" });
-      await ctx.db.patch(f.stranger.snapshot, {
-        emailHash: await contactHash(f.tenant.email),
-      });
-    });
-    expect((await f.request()).status).toBe("unavailable");
-    await expect(
-      f.request(
-        f.t.withIdentity({
-          subject: "owner",
-          email: f.owner.email,
-          emailVerified: false,
-        }),
-      ),
-    ).rejects.toThrow("Confirm your sign-in email");
+    // The requester's own sign-in email must be verified.
+    await f.setAuthUser(f.owner.authUserId, { emailVerified: false });
+    await expect(f.request(f.o)).rejects.toThrow("Confirm your sign-in email");
+    await f.setAuthUser(f.owner.authUserId, { emailVerified: true });
     await expect(
       f.request(f.o, f.tenant.email, { agreed: false }),
     ).rejects.toThrow("honest review");
+    expect((await f.request()).status).toBe("created");
   });
   it("limits failed account lookups and replays without disclosing account details", async () => {
     const f = await fixture();
@@ -380,14 +367,12 @@ describe("account-email review invitations", () => {
           }),
         );
       if (reason === "changed-email")
-        await f.t.run(async (ctx) =>
-          ctx.db.patch(f.tenant.snapshot, {
-            emailHash: await contactHash("changed@example.test"),
-          }),
-        );
+        await f.setAuthUser(f.tenant.authUserId, {
+          email: "changed@example.test",
+        });
       if (reason === "deleted")
         await f.t.run((ctx) =>
-          ctx.db.patch(f.owner.id, { clerkDeletedAt: now }),
+          ctx.db.patch(f.owner.id, { offboardedAt: now }),
         );
       if (reason === "expiry") {
         vi.setSystemTime(now + 31 * day);

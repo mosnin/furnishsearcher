@@ -4,8 +4,9 @@ import { useAction, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { SearchFilters } from "@/lib/search";
 import type { PlaceCandidate } from "@/lib/geo";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+import { Switch } from "@base-ui/react/switch";
+import { CaretDown } from "@phosphor-icons/react";
+import { errorMessage } from "@/lib/errors";
 export function LocationSearch({
   filters,
   onChange,
@@ -43,81 +44,84 @@ export function LocationSearch({
             : "No location matched. Include a city or a full address.",
         );
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Location lookup failed.");
+      setMessage(errorMessage(e, "Location lookup failed."));
     } finally {
       setBusy(false);
     }
   }
+  const active = filters.nearLatitude !== undefined;
   return (
-    <details className="rounded-xl border bg-white p-3">
-      <summary className="cursor-pointer text-sm font-medium">
-        {filters.nearLatitude !== undefined
-          ? `Within ${filters.radiusMiles} miles of ${filters.nearLabel ?? "your reference location"}`
-          : capabilities?.placeNames
-            ? "Search near a workplace, address, ZIP or neighborhood"
-            : "Search near a workplace or street address"}
+    <details className="w-near-search" open={active || undefined}>
+      <summary>
+        <span>
+          {active
+            ? `Within ${filters.radiusMiles} miles of ${filters.nearLabel ?? "your reference location"}`
+            : capabilities?.placeNames
+              ? "Search near a workplace, address or ZIP"
+              : "Search near a workplace or street address"}
+        </span>
+        <CaretDown size={16} aria-hidden="true" />
       </summary>
-      <div className="mt-3 space-y-3">
-        <p className="text-xs text-slate-600">
+      <div className="w-near-body">
+        <p>
           {capabilities?.placeNames
             ? "Search by a US address, workplace, neighborhood or ZIP."
             : "Enter a full US street address. Place-name and neighborhood lookup is not available here yet."}{" "}
           Distances use approximate property areas and are straight-line
           estimates, not commute times.
         </p>
-        <div className="flex flex-wrap gap-2">
-          <label className="flex-1 min-w-48 text-sm">
+        <div className="w-near-row">
+          <label className="w-field">
             Reference location
-            <Input
+            <input
               value={text}
               onChange={(e) => setText(e.target.value)}
               maxLength={200}
-              placeholder="Hospital address, workplace, neighborhood or ZIP"
+              placeholder="Hospital, workplace or street address"
             />
           </label>
-          <label className="text-sm">
-            Miles
-            <select
-              className="block rounded border p-2"
-              value={radius}
-              onChange={(e) => setRadius(e.target.value)}
-            >
+          <label className="w-field">
+            Distance
+            <select value={radius} onChange={(e) => setRadius(e.target.value)}>
               {[0.5, 1, 2, 5, 10, 15, 25, 50, 100].map((n) => (
                 <option key={n} value={n}>
-                  {n}
+                  {n} {n === 1 ? "mile" : "miles"}
                 </option>
               ))}
             </select>
           </label>
         </div>
-        <label className="flex items-start gap-2 text-xs text-slate-600">
-          <input
-            type="checkbox"
-            checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
-          />
+        <label className="w-switch-row">
           <span>
             Send this search to{" "}
             {capabilities?.provider === "geoapify"
               ? "Geoapify"
-              : "the US Census Bureau's geocoder"}
-            . Do not include confidential information.
+              : "the US Census Bureau’s geocoder"}
+            <small>Do not include confidential information.</small>
           </span>
+          <Switch.Root
+            className="w-switch"
+            checked={consent}
+            onCheckedChange={setConsent}
+          >
+            <Switch.Thumb className="w-switch-thumb" />
+          </Switch.Root>
         </label>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
+        <div className="w-inline-actions">
+          <button
+            type="button"
+            className="w-black-button"
             disabled={
               busy || !capabilities || !consent || text.trim().length < 3
             }
             onClick={find}
           >
             {busy ? "Finding location…" : "Find location"}
-          </Button>
-          {filters.nearLatitude !== undefined && (
-            <Button
-              size="sm"
-              variant="outline"
+          </button>
+          {active && (
+            <button
+              type="button"
+              className="w-text-button"
               onClick={() =>
                 onChange({
                   ...filters,
@@ -129,43 +133,45 @@ export function LocationSearch({
               }
             >
               Clear distance filter
-            </Button>
+            </button>
           )}
         </div>
         {message && (
-          <p role="status" className="text-sm text-amber-800">
+          <p role="status" className="w-status" data-tone="caution">
             {message}
           </p>
         )}
-        <ul className="space-y-2">
-          {places.map((p, i) => (
-            <li key={`${p.label}-${i}`}>
-              <Button
-                className="h-auto whitespace-normal text-left"
-                variant="outline"
-                onClick={() =>
-                  onChange({
-                    ...filters,
-                    location: undefined,
-                    city: undefined,
-                    state: undefined,
-                    propertyId: undefined,
-                    mapBounds: undefined,
-                    nearLatitude: p.latitude,
-                    nearLongitude: p.longitude,
-                    radiusMiles: Number(radius),
-                    nearLabel: p.label.slice(0, 200),
-                  })
-                }
-              >
-                {p.label} · Search within {radius} miles
-              </Button>
-            </li>
-          ))}
-        </ul>
+        {places.length > 0 && (
+          <ul className="w-near-results">
+            {places.map((p, i) => (
+              <li key={`${p.label}-${i}`}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      ...filters,
+                      location: undefined,
+                      city: undefined,
+                      state: undefined,
+                      propertyId: undefined,
+                      mapBounds: undefined,
+                      nearLatitude: p.latitude,
+                      nearLongitude: p.longitude,
+                      radiusMiles: Number(radius),
+                      nearLabel: p.label.slice(0, 200),
+                    })
+                  }
+                >
+                  {p.label}
+                  <small>Search within {radius} miles</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         {places.some((p) => p.provider === "geoapify") && (
           <a
-            className="text-xs underline"
+            className="w-field-note"
             href="https://www.geoapify.com/"
             target="_blank"
             rel="noreferrer"

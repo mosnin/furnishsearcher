@@ -278,10 +278,30 @@
   filter: blur(1px);
   transition: none;
 }
-.t-digit-group,
-.t-digit-visual {
-  display: inline-flex;
+/* No flex here: flex items are block-level, and innerText puts a line break
+   around every block, even an empty one. Inline boxes keep "3 matches". */
+.t-digit-group {
+  display: inline;
   font-variant-numeric: tabular-nums;
+}
+.t-digit-visual {
+  display: inline-block;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* NumberPop's readable value: visually hidden, but inline rather than
+   absolutely positioned, so innerText does not break the line around it. */
+.t-digit-value {
+  display: inline-block;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.t-digit::before {
+  content: attr(data-digit);
 }
 .t-digit {
   display: inline-block;
@@ -588,6 +608,181 @@ a:focus-visible .t-learn-arrow {
     translate: 0 calc(var(--reel-target) * -24px);
   }
 }
+/* ---- Micro-interactions (01 section 12). Globe tokens only; every class is in the
+   reduced-motion block below. Motion never delays or replaces the state change. ---- */
+
+/* Press scale. Text controls use --motion-scale (.98); round icon controls of 40px or less
+   use .95. `scale` composes with any transform a control already has. Existing transitions
+   are restated because `transition` is a shorthand. */
+.furnish-ui .ds-button {
+  transition:
+    background 120ms,
+    box-shadow 120ms,
+    scale var(--motion-fast) var(--motion-ease);
+}
+.furnish-ui
+  :is(
+    .w-owner-link,
+    .w-filter-trigger,
+    .w-destinations > button,
+    .w-account-pill,
+    .w-counter-row button,
+    .w-filter-counter button,
+    .w-property-round-action,
+    .w-segmented button,
+    .w-date-flex button
+  ) {
+  transition: scale var(--motion-fast) var(--motion-ease);
+}
+.furnish-ui .w-filter-pills button {
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast),
+    scale var(--motion-fast) var(--motion-ease);
+}
+.furnish-ui .w-account-card {
+  transition:
+    border-color 150ms,
+    background 150ms,
+    scale var(--motion-fast) var(--motion-ease);
+}
+.furnish-ui
+  :is(
+    .ds-button,
+    .w-owner-link,
+    .w-filter-trigger,
+    .w-filter-pills button,
+    .w-destinations > button,
+    .w-account-pill,
+    .w-account-card
+  ):active:not(:disabled, [data-disabled], [aria-disabled="true"]) {
+  scale: var(--motion-scale);
+}
+.furnish-ui
+  :is(
+    .w-counter-row button,
+    .w-filter-counter button,
+    .w-property-round-action
+  ):active:not(:disabled, [data-disabled], [aria-disabled="true"]) {
+  scale: 0.95;
+}
+
+/* Chip pop on selection. A transition (not a keyframe) drives it, so it runs only when
+   aria-pressed changes to true and never on mount. --chip-pop goes 0 -> 1 and the scale
+   traces 1 -> .975 -> 1.025 -> 1. Deselecting snaps back with no motion. */
+@property --chip-pop {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.furnish-ui
+  :is(
+    .w-filter-pills button,
+    .w-segmented button,
+    .w-date-flex button,
+    .w-property-pill,
+    .w-account-pill,
+    .w-calendar-days > button
+  )[aria-pressed="true"] {
+  --chip-pop: 1;
+  scale: calc(1 - sin(var(--chip-pop) * 1turn) * 0.025);
+  transition:
+    background var(--motion-fast),
+    border-color var(--motion-fast),
+    --chip-pop var(--motion-normal) var(--motion-ease);
+}
+/* property.css gives this pill a transform press; keep it. Doubled class outranks the list above. */
+.furnish-ui .w-property-pill.w-property-pill[aria-pressed="true"] {
+  transition:
+    background 150ms ease-out,
+    transform 150ms ease-out,
+    --chip-pop var(--motion-normal) var(--motion-ease);
+}
+
+/* Reveal on scroll (Reveal / useReveal in public-experience/motion.tsx). Without JS, and for
+   anything already on screen at hydration, no attribute is set and content is simply visible.
+   Below-the-fold content gets data-revealed="false" after hydration and "true" once seen. */
+.t-reveal[data-revealed="false"] {
+  opacity: 0;
+}
+.t-reveal[data-revealed="true"] {
+  animation: t-content-reveal var(--reveal-dur) var(--motion-ease)
+    calc(var(--reveal-index, 0) * 35ms) both;
+}
+
+/* Scroll progress (ScrollProgress). A 2px ink bar under the 72px public header. It follows
+   scroll position directly through transform, with no transition. */
+.t-scroll-progress {
+  position: fixed;
+  inset: var(--scroll-progress-top, 72px) 0 auto;
+  height: 2px;
+  z-index: 55;
+  pointer-events: none;
+}
+.t-scroll-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--w-ink, #242424);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+@media (max-width: 760px) {
+  .t-scroll-progress {
+    --scroll-progress-top: 64px;
+  }
+}
+.t-scroll-progress--contained {
+  position: sticky;
+  inset: 0 0 auto;
+  margin-bottom: -2px;
+}
+@media print {
+  .t-reveal[data-revealed] {
+    opacity: 1;
+    animation: none;
+  }
+  .t-scroll-progress {
+    display: none;
+  }
+}
+
+/* Card skeleton (CardSkeleton). Matches the public property card: a square 12px photo in the
+   photo placeholder grey and two text bars. It pulses once (t-skeleton), never loops. */
+.t-card-skeleton {
+  min-width: 0;
+}
+.t-card-skeleton > span {
+  display: block;
+  background: #f4f4f4;
+}
+.t-card-skeleton > span:first-child {
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+.t-card-skeleton > span:nth-child(2) {
+  height: 12px;
+  width: 72%;
+  border-radius: 4px;
+  margin-top: 12px;
+}
+.t-card-skeleton > span:nth-child(3) {
+  height: 12px;
+  width: 44%;
+  border-radius: 4px;
+  margin-top: 8px;
+}
+.t-card-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--skeleton-columns, 3), minmax(0, 1fr));
+  gap: 32px 16px;
+}
+@media (max-width: 760px) {
+  .t-card-skeleton-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 12px;
+  }
+}
+
 @media (max-width: 900px) {
   .ds-motion-grid {
     grid-template-columns: 1fr 1fr;
@@ -636,10 +831,36 @@ a:focus-visible .t-learn-arrow {
   .w-hero-copy h1,
   .w-hero-copy p,
   .t-learn-arrow,
-  [data-sonner-toast] {
+  [data-sonner-toast],
+  .t-reveal,
+  .t-scroll-progress > span,
+  .t-card-skeleton > span {
     animation: none !important;
     transition: none !important;
     filter: none !important;
+  }
+  .furnish-ui
+    :is(
+      .ds-button,
+      .w-owner-link,
+      .w-filter-trigger,
+      .w-filter-pills button,
+      .w-destinations > button,
+      .w-account-pill,
+      .w-account-card,
+      .w-counter-row button,
+      .w-filter-counter button,
+      .w-property-round-action,
+      .w-segmented button,
+      .w-date-flex button,
+      .w-property-pill,
+      .w-calendar-days > button
+    ) {
+    transition: none !important;
+    scale: none !important;
+  }
+  .t-reveal[data-revealed] {
+    opacity: 1;
   }
   .t-text-swap[data-phase],
   .t-content-reveal,
@@ -671,5 +892,19 @@ a:focus-visible .t-learn-arrow {
   .w-account-menu {
     transition: none !important;
     clip-path: none !important;
+  }
+}
+/* /cities sort pills and city links: colour only. */
+.w-cities-sort button,
+.w-cities-link {
+  transition:
+    color var(--motion-fast) var(--motion-ease),
+    background-color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .w-cities-sort button,
+  .w-cities-link {
+    transition: none !important;
   }
 }

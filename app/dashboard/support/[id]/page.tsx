@@ -9,36 +9,98 @@ import {
 } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import {
+  PageHeader,
+  Panel,
+  Widget,
+  Button,
+  ActionLink,
+  SelectField,
+  CheckField,
+  Empty,
+  Status,
+} from "@/components/ui-system/primitives";
+import {
+  CaseState,
+  Textarea,
+  caseKinds,
+  formatDateTime,
+  subjectLabel,
+} from "@/components/admin/admin-ui";
+import { errorMessage } from "@/lib/errors";
 
-function Audit({ id }: { id: Id<"supportCases"> }) {
+type CaseStatus = "open" | "reviewing" | "resolved" | "dismissed";
+type Action = "none" | "hold" | "release";
+const statusOptions = [
+  { value: "open", label: "Open" },
+  { value: "reviewing", label: "In review" },
+  { value: "resolved", label: "Resolved" },
+  { value: "dismissed", label: "Closed" },
+];
+const reviewParts: Record<string, string> = {
+  open: "Set to open",
+  reviewing: "Set to in review",
+  resolved: "Resolved",
+  dismissed: "Closed",
+  reopened: "Reopened by requester",
+  listing_hold: "listing held",
+  listing_release: "listing hold released",
+  contact_hold: "contact disabled",
+  contact_release: "contact restriction released",
+};
+/** Review actions are stored as "status[:listing_x][:contact_y]". */
+const reviewAction = (action: string) =>
+  action
+    .split(":")
+    .map((part) => reviewParts[part] ?? part)
+    .join(", ");
+const emailLabels: Record<string, string> = {
+  pending: "Sending",
+  sent: "Sent",
+  failed: "Failed",
+  unconfigured: "Email not set up",
+};
+
+const replyEmail: Record<string, string> = {
+  pending: "Sending email",
+  sent: "Emailed",
+  failed: "Email failed",
+  unconfigured: "Email not set up",
+};
+
+function History({ id }: { id: Id<"supportCases"> }) {
   const { results, status, loadMore } = usePaginatedQuery(
     api.support.audit,
     { id },
     { initialNumItems: 20 },
   );
+  if (status === "LoadingFirstPage") return null;
   return (
-    <section className="border-t pt-4 space-y-3">
-      <h2 className="font-semibold">Staff review history</h2>
-      {results.map((a) => (
-        <div key={a._id} className="text-sm">
-          <p>
-            {a.action} · {new Date(a.createdAt).toLocaleString()}
-          </p>
-          <p className="whitespace-pre-wrap">{a.note}</p>
-        </div>
-      ))}
+    <div className="ds-admin-history">
+      <h3>Review history</h3>
+      {!results.length ? (
+        <p className="ds-caption">No review actions yet.</p>
+      ) : (
+        results.map((a) => (
+          <div key={a._id}>
+            <p className="ds-admin-meta">
+              <strong>{reviewAction(a.action)}</strong>
+              <span>{formatDateTime(a.createdAt)}</span>
+            </p>
+            <p className="ds-admin-quote">{a.note}</p>
+          </div>
+        ))
+      )}
       {status === "CanLoadMore" && (
-        <Button variant="outline" onClick={() => loadMore(20)}>
+        <Button variant="secondary" onClick={() => loadMore(20)}>
           Older actions
         </Button>
       )}
-    </section>
+    </div>
   );
 }
+
 export default function CasePage({
   params,
 }: {
@@ -59,296 +121,317 @@ export default function CasePage({
   const [body, setBody] = useState(""),
     [internal, setInternal] = useState(false),
     [busy, setBusy] = useState(false);
-  const [nextStatus, setNextStatus] = useState<
-    "open" | "reviewing" | "resolved" | "dismissed"
-  >("reviewing");
+  const [nextStatus, setNextStatus] = useState<CaseStatus>("reviewing");
   const [note, setNote] = useState(""),
-    [listingAction, setListingAction] = useState<"none" | "hold" | "release">(
-      "none",
-    );
-  const [contactAction, setContactAction] = useState<
-    "none" | "hold" | "release"
-  >("none");
-  const [contactRevision, setContactRevision] = useState<number | null>(null);
+    [listingAction, setListingAction] = useState<Action>("none"),
+    [contactAction, setContactAction] = useState<Action>("none"),
+    [contactRevision, setContactRevision] = useState<number | null>(null);
+
   async function perform(action: () => Promise<unknown>, success: string) {
     setBusy(true);
     try {
       await action();
       toast.success(success);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to save.");
+      toast.error(errorMessage(error, "Could not save. Try again."));
     } finally {
       setBusy(false);
     }
   }
-  if (!ticket) return <div className="p-6">Loading case…</div>;
+
+  if (ticket === undefined)
+    return (
+      <div className="ds-page">
+        <Empty title="Loading case…" />
+      </div>
+    );
+  const back = ticket.isStaff
+    ? "/dashboard/admin/support"
+    : "/dashboard/support";
   return (
-    <div className="max-w-4xl mx-auto p-6 space-y-6">
-      <Link
-        className="underline text-sm"
-        href={
-          ticket.isStaff ? "/dashboard/admin/support" : "/dashboard/support"
-        }
-      >
-        Back to cases
-      </Link>
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold">{ticket.subject}</h1>
-        <p className="text-sm text-slate-500 break-all">
-          Reference: {id} · {ticket.status}
-        </p>
-        {ticket.category && <p>{ticket.category}</p>}
-      </header>
-      <section className="rounded-xl border bg-white p-5 space-y-3">
-        <p className="font-medium">{ticket.name}</p>
-        <p className="whitespace-pre-wrap break-words">{ticket.body}</p>
-        {ticket.isStaff && (
-          <p className="text-sm break-all">Contact: {ticket.email}</p>
-        )}
-      </section>
-      {ticket.isStaff && (
-        <section className="rounded-xl border bg-white p-5 space-y-4">
-          <h2 className="font-semibold">Staff review</h2>
-          <p className="text-sm">
-            Notification email: {ticket.notificationStatus}
-          </p>
-          {["failed", "unconfigured"].includes(ticket.notificationStatus) && (
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() =>
-                perform(() => retry({ id }), "Notification queued")
-              }
-            >
-              Retry staff notification
-            </Button>
-          )}
-          {ticket.evidence && (
-            <details>
-              <summary className="cursor-pointer">
-                Original reported content
-              </summary>
-              <pre className="mt-3 whitespace-pre-wrap break-all text-xs">
-                {ticket.evidence}
-              </pre>
-            </details>
-          )}
-          {ticket.listingId && (
-            <p className="text-sm">
-              Property:{" "}
-              <Link
-                href={`/listings/${ticket.listingId}`}
-                className="underline"
-              >
-                {ticket.listingId}
-              </Link>{" "}
-              ·{" "}
-              {ticket.listingHeld ? "On moderation hold" : "No moderation hold"}
-            </p>
-          )}
-          <form
-            className="space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              perform(async () => {
-                await review({
-                  id,
-                  status: nextStatus,
-                  note,
-                  listingAction:
-                    listingAction === "none" ? undefined : listingAction,
-                  ...(contactAction === "none"
-                    ? {}
-                    : {
-                        contactAction,
-                        expectedContactRevision: contactRevision ?? undefined,
-                      }),
-                });
-                setNote("");
-                setListingAction("none");
-                setContactAction("none");
-                setContactRevision(null);
-              }, "Review saved");
-            }}
-          >
-            <label className="flex flex-col gap-2 sm:flex-row sm:gap-3 sm:items-center">
-              Set status
-              <select
-                className="w-full min-w-0 max-w-full rounded border p-2 sm:w-auto"
-                value={nextStatus}
-                onChange={(e) =>
-                  setNextStatus(e.target.value as typeof nextStatus)
-                }
-              >
-                {["open", "reviewing", "resolved", "dismissed"].map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
-            {ticket.listingId && (
-              <label className="flex flex-col gap-2 sm:flex-row sm:gap-3 sm:items-center">
-                Listing action
-                <select
-                  className="w-full min-w-0 max-w-full rounded border p-2 sm:w-auto"
-                  value={listingAction}
-                  onChange={(e) =>
-                    setListingAction(e.target.value as typeof listingAction)
-                  }
-                >
-                  <option value="none">No action</option>
-                  <option value="hold">
-                    Hide listing and prevent publishing
-                  </option>
-                  <option value="release">
-                    Release hold, keep current visibility
-                  </option>
-                </select>
-              </label>
-            )}
-            {ticket.contactReview && (
-              <div className="rounded-lg border p-3 space-y-3">
-                <p className="text-sm break-words">
-                  Reported account: {ticket.contactReview.name}
-                </p>
-                <p className="text-sm">
-                  {ticket.contactReview.restricted
-                    ? "Contact is disabled during review."
-                    : "No active contact review."}{" "}
-                  {ticket.contactReview.restricted &&
-                  !ticket.contactReview.caseRestricted
-                    ? "Another case still restricts this account."
-                    : ""}
-                </p>
-                <Label htmlFor="contact-review-action">
-                  Account contact action
-                </Label>
-                <select
-                  id="contact-review-action"
-                  className="w-full max-w-full rounded border p-2 text-sm"
-                  disabled={busy || !ticket.contactReview.canReview}
-                  value={contactAction}
-                  onChange={(e) => {
-                    setContactAction(e.target.value as typeof contactAction);
-                    setContactRevision(ticket.contactReview!.revision);
-                  }}
-                >
-                  <option value="none">No action</option>
-                  <option value="hold">
-                    Disable contact during this review
-                  </option>
-                  <option value="release">
-                    Release this case’s contact restriction
-                  </option>
-                </select>
-                <p className="text-xs text-slate-500">
-                  Applies to the reported account across the marketplace. Pauses
-                  new messages and contact disclosure; keeps existing history
-                  and support access. Releasing this case does not release
-                  restrictions from other cases or undo user blocks. Review
-                  notes remain private.
-                </p>
-              </div>
-            )}
-            <Label htmlFor="review-note">Private review note</Label>
-            <Textarea
-              id="review-note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              required
-              minLength={3}
-              maxLength={2000}
-            />
-            <p className="text-xs text-slate-500">
-              Review actions are logged privately. Use a reply below to explain
-              the outcome to the requester.
-            </p>
-            <Button disabled={busy}>Save review</Button>
-          </form>
-          <Audit id={id} />
-        </section>
-      )}
-      <section className="space-y-4">
-        <h2 className="font-semibold">Replies · newest first</h2>
-        {status === "LoadingFirstPage" && <p>Loading replies…</p>}
-        {results.map((r) => (
-          <article
-            key={r._id}
-            className="rounded-xl border bg-white p-4 space-y-2"
-          >
-            <p className="text-sm text-slate-500">
-              {r.internal
-                ? "Private staff note"
-                : r.staff
-                  ? "Support team"
-                  : "Requester"}{" "}
-              · {new Date(r.createdAt).toLocaleString()}
-            </p>
-            <p className="whitespace-pre-wrap break-words">{r.body}</p>
-            {ticket.isStaff && r.emailStatus && (
-              <p className="text-xs">Email: {r.emailStatus}</p>
+    <div className="ds-page">
+      <PageHeader
+        eyebrow={caseKinds[ticket.kind] ?? "Support case"}
+        title={subjectLabel(ticket.subject)}
+        description={`Reference ${id}`}
+        action={<ActionLink href={back}>Back to cases</ActionLink>}
+      />
+      <div className="ds-home-grid">
+        <Widget
+          title={ticket.name}
+          description={ticket.category ?? undefined}
+          action={<CaseState status={ticket.status} />}
+          className={ticket.isStaff ? undefined : "ds-full"}
+        >
+          <div className="ds-admin-card">
+            <p className="ds-admin-quote">{ticket.body}</p>
+            {ticket.isStaff && (
+              <dl className="ds-admin-facts">
+                <dt>Contact</dt>
+                <dd>{ticket.email}</dd>
+                <dt>Staff email</dt>
+                <dd>{emailLabels[ticket.notificationStatus]}</dd>
+                {ticket.listingId && (
+                  <>
+                    <dt>Property</dt>
+                    <dd>
+                      <Link
+                        className="ds-link"
+                        href={`/listings/${ticket.listingId}`}
+                      >
+                        Open listing
+                      </Link>{" "}
+                      ·{" "}
+                      {ticket.listingHeld
+                        ? "On moderation hold"
+                        : "No moderation hold"}
+                    </dd>
+                  </>
+                )}
+              </dl>
             )}
             {ticket.isStaff &&
-              r.emailStatus &&
-              ["failed", "unconfigured"].includes(r.emailStatus) && (
-                <Button
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    perform(
-                      () => retry({ id, replyId: r._id }),
-                      "Reply email queued",
-                    )
-                  }
-                >
-                  Retry email
-                </Button>
+              ["failed", "unconfigured"].includes(
+                ticket.notificationStatus,
+              ) && (
+                <div className="ds-admin-actions">
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() =>
+                      perform(() => retry({ id }), "Notification queued")
+                    }
+                  >
+                    Retry staff notification
+                  </Button>
+                </div>
               )}
-          </article>
-        ))}
-        {status === "CanLoadMore" && (
-          <Button variant="outline" onClick={() => loadMore(20)}>
-            Older replies
-          </Button>
-        )}
-      </section>
-      <form
-        className="space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          perform(
-            async () => {
-              await reply({ id, body, internal });
-              setBody("");
-            },
-            internal ? "Private note saved" : "Reply saved",
-          );
-        }}
-      >
-        <Label htmlFor="reply">
-          {internal ? "Private staff note" : "Follow-up message"}
-        </Label>
-        <Textarea
-          id="reply"
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          required
-          maxLength={5000}
-          rows={5}
-        />
+            {ticket.isStaff && ticket.evidence && (
+              <details className="ds-admin-history">
+                <summary>Original reported content</summary>
+                <pre>{ticket.evidence}</pre>
+              </details>
+            )}
+          </div>
+        </Widget>
         {ticket.isStaff && (
-          <label className="flex gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={internal}
-              onChange={(e) => setInternal(e.target.checked)}
-            />
-            Staff only (never emailed to requester)
-          </label>
+          <Widget
+            title="Staff review"
+            description="Actions are logged privately."
+          >
+            <form
+              className="ds-admin-card"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void perform(async () => {
+                  await review({
+                    id,
+                    status: nextStatus,
+                    note,
+                    listingAction:
+                      listingAction === "none" ? undefined : listingAction,
+                    ...(contactAction === "none"
+                      ? {}
+                      : {
+                          contactAction,
+                          expectedContactRevision: contactRevision ?? undefined,
+                        }),
+                  });
+                  setNote("");
+                  setListingAction("none");
+                  setContactAction("none");
+                  setContactRevision(null);
+                }, "Review saved");
+              }}
+            >
+              <SelectField
+                label="Set status"
+                value={nextStatus}
+                onValueChange={(v) => setNextStatus(v as CaseStatus)}
+                options={statusOptions}
+              />
+              {ticket.listingId && (
+                <SelectField
+                  label="Listing action"
+                  value={listingAction}
+                  onValueChange={(v) => setListingAction(v as Action)}
+                  options={[
+                    { value: "none", label: "No action" },
+                    {
+                      value: "hold",
+                      label: "Hide listing and block publishing",
+                    },
+                    {
+                      value: "release",
+                      label: "Release hold, keep current visibility",
+                    },
+                  ]}
+                />
+              )}
+              {ticket.contactReview && (
+                <div className="ds-admin-note">
+                  <p>
+                    <strong>{ticket.contactReview.name}</strong>{" "}
+                    {ticket.contactReview.restricted ? (
+                      <Status tone="critical">Contact disabled</Status>
+                    ) : (
+                      <Status>No contact review</Status>
+                    )}
+                  </p>
+                  {ticket.contactReview.restricted &&
+                    !ticket.contactReview.caseRestricted && (
+                      <p>Another case still restricts this account.</p>
+                    )}
+                  {ticket.contactReview.canReview ? (
+                    <SelectField
+                      label="Account contact action"
+                      value={contactAction}
+                      onValueChange={(v) => {
+                        setContactAction(v as Action);
+                        setContactRevision(ticket.contactReview!.revision);
+                      }}
+                      options={[
+                        { value: "none", label: "No action" },
+                        {
+                          value: "hold",
+                          label: "Disable contact during this review",
+                        },
+                        {
+                          value: "release",
+                          label: "Release this case's restriction",
+                        },
+                      ]}
+                    />
+                  ) : null}
+                  <p className="ds-caption">
+                    Pauses new messages and contact details across the
+                    marketplace. History and support access stay. Releasing this
+                    case does not release other cases or undo blocks.
+                  </p>
+                </div>
+              )}
+              <label className="ds-field">
+                Private review note
+                <Textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  required
+                  minLength={3}
+                  maxLength={2000}
+                  placeholder="What you checked and why"
+                />
+              </label>
+              <div className="ds-admin-actions ds-admin-actions--end">
+                <Button type="submit" disabled={busy || note.trim().length < 3}>
+                  {busy ? "Saving…" : "Save review"}
+                </Button>
+              </div>
+              <History id={id} />
+            </form>
+          </Widget>
         )}
-        <Button disabled={busy}>
-          {busy ? "Saving…" : internal ? "Save private note" : "Send reply"}
-        </Button>
-      </form>
+        <Widget
+          title="Conversation"
+          description="Newest first"
+          className="ds-full"
+        >
+          <div className="ds-admin-card">
+            <form
+              className="ds-admin-list"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void perform(
+                  async () => {
+                    await reply({ id, body, internal });
+                    setBody("");
+                  },
+                  internal ? "Private note saved" : "Reply sent",
+                );
+              }}
+            >
+              <label className="ds-field">
+                {internal
+                  ? "Private staff note"
+                  : ticket.isStaff
+                    ? "Reply to requester"
+                    : "Add a message"}
+                <Textarea
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  required
+                  maxLength={5000}
+                  rows={4}
+                />
+              </label>
+              <div className="ds-admin-actions ds-admin-actions--end">
+                {ticket.isStaff && (
+                  <CheckField checked={internal} onCheckedChange={setInternal}>
+                    Staff only, never emailed
+                  </CheckField>
+                )}
+                <Button type="submit" disabled={busy || !body.trim()}>
+                  {busy ? "Saving…" : internal ? "Save private note" : "Send"}
+                </Button>
+              </div>
+            </form>
+            {status === "LoadingFirstPage" ? (
+              <p className="ds-caption">Loading replies…</p>
+            ) : !results.length ? (
+              <p className="ds-caption">No replies yet.</p>
+            ) : (
+              <div className="ds-admin-list">
+                {results.map((r) => (
+                  <Panel key={r._id} className="ds-admin-card">
+                    <p className="ds-admin-meta">
+                      <strong>
+                        {r.internal
+                          ? "Private staff note"
+                          : r.staff
+                            ? "Support team"
+                            : "Requester"}
+                      </strong>
+                      <span>{formatDateTime(r.createdAt)}</span>
+                      {ticket.isStaff && r.emailStatus && (
+                        <Status
+                          tone={
+                            r.emailStatus === "failed" ? "critical" : "neutral"
+                          }
+                        >
+                          {replyEmail[r.emailStatus]}
+                        </Status>
+                      )}
+                    </p>
+                    <p className="ds-admin-quote">{r.body}</p>
+                    {ticket.isStaff &&
+                      r.emailStatus &&
+                      ["failed", "unconfigured"].includes(r.emailStatus) && (
+                        <div className="ds-admin-actions">
+                          <Button
+                            variant="secondary"
+                            disabled={busy}
+                            onClick={() =>
+                              perform(
+                                () => retry({ id, replyId: r._id }),
+                                "Reply email queued",
+                              )
+                            }
+                          >
+                            Retry email
+                          </Button>
+                        </div>
+                      )}
+                  </Panel>
+                ))}
+              </div>
+            )}
+            {status === "CanLoadMore" && (
+              <Button variant="secondary" onClick={() => loadMore(20)}>
+                Older replies
+              </Button>
+            )}
+          </div>
+        </Widget>
+      </div>
     </div>
   );
 }

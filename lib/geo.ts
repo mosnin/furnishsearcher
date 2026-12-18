@@ -1,4 +1,5 @@
 import { normalizeState } from "./locations";
+import { userError } from "../convex/lib/errors";
 export type Point = { latitude: number; longitude: number };
 export type Bounds = {
   south: number;
@@ -14,7 +15,7 @@ export function validatePoint(p: Point) {
     p.longitude < -180 ||
     p.longitude > 180
   )
-    throw new Error("Choose a valid map location.");
+    throw userError("Choose a valid map location.");
   return p;
 }
 export function validateBounds(b: Bounds) {
@@ -22,7 +23,7 @@ export function validateBounds(b: Bounds) {
   validatePoint({ latitude: b.north, longitude: b.east });
   const span = (b.east - b.west + 360) % 360;
   if (b.south >= b.north || span === 0 || span >= 180)
-    throw new Error("Zoom in to a map area narrower than half the globe.");
+    throw userError("Zoom in to a map area narrower than half the globe.");
   return b;
 }
 /** Public cell centers only. Exact source coordinates must never reach public filters or the spatial index. */

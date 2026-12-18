@@ -20,12 +20,12 @@ afterEach(() => {
 async function fixture(count = 2) {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
-    const user = async (clerkId: string, role: "tenant" | "landlord") =>
+    const user = async (authUserId: string, role: "tenant" | "landlord") =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId,
         role,
-        name: clerkId,
-        email: `${clerkId}@example.test`,
+        name: authUserId,
+        email: `${authUserId}@example.test`,
         phone: "PRIVATE PHONE",
         createdAt: day,
       });
@@ -135,7 +135,7 @@ it("binds both dashboard reads to the active account and keeps stay contact/mess
     "PRIVATE DRAFT",
   ])
     expect(JSON.stringify(rows)).not.toContain(secret);
-  await t.run((ctx) => ctx.db.patch(ids.tenant, { clerkDeletedAt: day }));
+  await t.run((ctx) => ctx.db.patch(ids.tenant, { offboardedAt: day }));
   await expect(tenant.query(api.travelerDashboard.account, {})).rejects.toThrow(
     "no longer available",
   );

@@ -1,0 +1,212 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010002user",
+      "name": "Jordan Lee",
+      "email": "jordan.lee@example.test"
+    }
+  },
+  "results": {
+    "saved:summary": {
+      "count": 2,
+      "hasMore": false,
+      "recent": [
+        {
+          "_creationTime": 1796914800001.0547,
+          "_id": "0000000000000010057savedListings",
+          "listing": {
+            "_id": "000000000000000000010007listings",
+            "availableFrom": 1797724800000,
+            "bathrooms": 1,
+            "bedrooms": 0,
+            "city": "Austin",
+            "landlordId": "000000000000000000000010001users",
+            "minStay": 1,
+            "parkingIncluded": true,
+            "petFriendly": true,
+            "photos": [
+              "/media/globe-hero-poster.jpg",
+              "/brand/globe-concept.png"
+            ],
+            "price": 1890,
+            "propertyType": "Studio",
+            "publicId": "FS-204813",
+            "state": "TX",
+            "title": "Mueller garden studio",
+            "utilitiesIncluded": true
+          },
+          "listingId": "000000000000000000010007listings",
+          "savedAt": 1796914800001,
+          "tenantId": "000000000000000000000010002users"
+        },
+        {
+          "_creationTime": 1796914800001.0518,
+          "_id": "0000000000000010054savedListings",
+          "listing": {
+            "_id": "000000000000000000010006listings",
+            "availableFrom": 1797724800000,
+            "bathrooms": 1,
+            "bedrooms": 2,
+            "city": "Austin",
+            "landlordId": "000000000000000000000010001users",
+            "minStay": 1,
+            "parkingIncluded": true,
+            "petFriendly": true,
+            "photos": [
+              "/media/globe-hero-poster.jpg",
+              "/brand/globe-concept.png"
+            ],
+            "price": 3400,
+            "propertyType": "House",
+            "publicId": "FS-204812",
+            "state": "TX",
+            "title": "Quiet Travis Heights bungalow",
+            "utilitiesIncluded": true
+          },
+          "listingId": "000000000000000000010006listings",
+          "savedAt": 1796914800001,
+          "tenantId": "000000000000000000000010002users"
+        }
+      ]
+    },
+    "savedSearches:getByUser": [
+      {
+        "_creationTime": 1796914800001.0557,
+        "_id": "0000000000000010058savedSearches",
+        "city": "Austin",
+        "createdAt": 1796914800001,
+        "emailAlerts": true,
+        "maxPrice": 3000,
+        "name": "Austin under $3,000",
+        "sort": "newest",
+        "state": "TX",
+        "userId": "000000000000000000000010002users"
+      }
+    ],
+    "housingRequests:getByUser": [
+      {
+        "_creationTime": 1796914800001.0605,
+        "_id": "00000000000010063housingRequests",
+        "allowUnmatched": false,
+        "amenities": [],
+        "bedrooms": 1,
+        "city": "Austin",
+        "contactPreference": "platform",
+        "createdAt": 1796914800001,
+        "description": "Travel nurse starting at St. David's South in January. Furnished one-bedroom with parking.",
+        "duration": 3,
+        "matchedProperties": 0,
+        "matchingStatus": "matching",
+        "maxBudget": 3000,
+        "moveInDate": 1799539200000,
+        "moveOutDate": 1807315200000,
+        "nearbyCities": [],
+        "petFriendly": false,
+        "requesterType": "traveler",
+        "state": "TX",
+        "status": "open",
+        "userId": "000000000000000000000010002users"
+      }
+    ],
+    "listings:getFeatured": [
+      {
+        "_id": "000000000000000000010007listings",
+        "address": "",
+        "availableFrom": 1797724800000,
+        "bathrooms": 1,
+        "bedrooms": 0,
+        "city": "Austin",
+        "featured": false,
+        "landlordId": "000000000000000000000010001users",
+        "minStay": 1,
+        "parkingIncluded": true,
+        "petFriendly": true,
+        "photos": [
+          "/media/globe-hero-poster.jpg"
+        ],
+        "price": 1890,
+        "propertyType": "Studio",
+        "state": "TX",
+        "title": "Mueller garden studio",
+        "utilitiesIncluded": true
+      },
+      {
+        "_id": "000000000000000000010006listings",
+        "address": "",
+        "availableFrom": 1797724800000,
+        "bathrooms": 1,
+        "bedrooms": 2,
+        "city": "Austin",
+        "featured": false,
+        "landlordId": "000000000000000000000010001users",
+        "minStay": 1,
+        "parkingIncluded": true,
+        "petFriendly": true,
+        "photos": [
+          "/media/globe-hero-poster.jpg"
+        ],
+        "price": 3400,
+        "propertyType": "House",
+        "state": "TX",
+        "title": "Quiet Travis Heights bungalow",
+        "utilitiesIncluded": true
+      },
+      {
+        "_id": "000000000000000000010005listings",
+        "address": "",
+        "availableFrom": 1797724800000,
+        "bathrooms": 1,
+        "bedrooms": 1,
+        "city": "Austin",
+        "featured": false,
+        "landlordId": "000000000000000000000010001users",
+        "minStay": 1,
+        "parkingIncluded": true,
+        "petFriendly": true,
+        "photos": [
+          "/media/globe-hero-poster.jpg"
+        ],
+        "price": 2650,
+        "propertyType": "Apartment",
+        "state": "TX",
+        "title": "Sunlit South Congress loft",
+        "utilitiesIncluded": true
+      }
+    ],
+    "travelerDashboard:account": {
+      "checkedAt": 1796914800001,
+      "day": 1796860800000,
+      "nextDay": 1796947200000,
+      "tasks": [
+        {
+          "detail": "Add an optional introduction so owners can learn about your trip.",
+          "href": "/dashboard/profile#traveler-introduction",
+          "id": "introduction",
+          "optional": true,
+          "title": "Introduce yourself to owners"
+        },
+        {
+          "detail": "Reopen your saved criteria and check current public rentals.",
+          "href": "/search?city=Austin&state=TX&maxPrice=3000",
+          "id": "resume-search",
+          "optional": false,
+          "title": "Continue your saved search: Austin under $3,000"
+        },
+        {
+          "detail": "Compare your saved rentals and check their current availability. Unavailable entries remain removable from your saved list.",
+          "href": "/dashboard/tenant/saved",
+          "id": "saved",
+          "optional": false,
+          "title": "Review your saved rentals"
+        }
+      ]
+    },
+    "travelerDashboard:stays": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

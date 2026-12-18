@@ -91,7 +91,7 @@ export function PerformanceWidget({ enabled }: { enabled: boolean }) {
   return (
     <Widget
       title="Rental activity"
-      description="Last 30 UTC days"
+      description="Last 30 days"
       action={
         <ActionLink variant="ghost" href="/dashboard/landlord/analytics">
           View report
@@ -176,8 +176,10 @@ export function PerformanceWidget({ enabled }: { enabled: boolean }) {
       <footer className="ds-widget-footer">
         {report ? (
           <>
-            Environment: {report.mode === "test" ? "development" : "production"}
-            . Uncollected history stays unknown.{" "}
+            {process.env.NODE_ENV !== "production" && report.mode === "test"
+              ? "Development data. "
+              : ""}
+            Views and booking requests on your listings.{" "}
             <Link href="/dashboard/landlord/analytics" className="ds-link">
               Open data table
             </Link>

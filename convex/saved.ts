@@ -11,6 +11,7 @@ import { publiclyVisible } from "./lib/publication";
 import { listingPhotos } from "./lib/photos";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { userError } from "./lib/errors";
 
 const card = v.object({
   _id: v.id("listings"),
@@ -114,11 +115,11 @@ export const save = mutation({
   returns: v.id("savedListings"),
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller) throw new Error("User not found");
-    if (caller._id !== args.tenantId) throw new Error("Not authorized");
+    if (!caller) throw userError("User not found");
+    if (caller._id !== args.tenantId) throw userError("Not authorized");
 
     const existing = await ctx.db
       .query("savedListings")
@@ -130,10 +131,10 @@ export const save = mutation({
     if (existing) return existing._id;
 
     const listing = await ctx.db.get(args.listingId);
-    if (!listing) throw new Error(`Listing ${args.listingId} not found`);
+    if (!listing) throw userError("Listing not found");
 
     if (!(await publiclyVisible(ctx, listing)))
-      throw new Error("This listing is unavailable.");
+      throw userError("This listing is unavailable.");
     if (caller._id !== listing.landlordId && caller.role !== "admin")
       await recordPerformance(ctx, listing, "saves");
     return await ctx.db.insert("savedListings", {
@@ -152,11 +153,11 @@ export const unsave = mutation({
   returns: v.union(v.id("savedListings"), v.null()),
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller) throw new Error("User not found");
-    if (caller._id !== args.tenantId) throw new Error("Not authorized");
+    if (!caller) throw userError("User not found");
+    if (caller._id !== args.tenantId) throw userError("Not authorized");
 
     const existing = await ctx.db
       .query("savedListings")

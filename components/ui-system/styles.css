@@ -89,6 +89,48 @@
   min-width: 100px;
   justify-content: flex-end;
 }
+.dashboard-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e8e8e8;
+  color: #242424;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: box-shadow 120ms;
+}
+.dashboard-avatar:hover,
+.dashboard-avatar[data-popup-open] {
+  box-shadow: 0 0 0 2px #ffffff55;
+}
+.dashboard-avatar:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 2px;
+}
+.dashboard-account-menu {
+  min-width: 220px;
+}
+.dashboard-account-menu-id {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 9px 8px;
+  font-size: 12px;
+  min-width: 0;
+}
+.dashboard-account-menu-id small {
+  color: #6b6b6b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dashboard-account-menu-rule {
+  height: 1px;
+  background: #e8e8e8;
+  margin: 4px -5px;
+}
 .dashboard-bar-right > a {
   font-size: 12px;
   color: #d4d4d4;
@@ -488,6 +530,10 @@
   border-color: var(--ds-focus);
   box-shadow: 0 0 0 1px var(--ds-focus);
 }
+/* The border plus ring above is the field's focus indicator; no second outline. */
+.ds-input:focus-visible {
+  outline: none;
+}
 .ds-field {
   display: flex;
   flex-direction: column;
@@ -500,18 +546,23 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   text-align: left;
   font-weight: 400;
 }
 .ds-check-label {
   display: inline-flex;
-  align-items: center;
+  /* Top-aligned so a wrapped label keeps the box beside its first line. */
+  align-items: flex-start;
   gap: 7px;
   font-size: 12px;
   font-weight: 400;
   cursor: pointer;
 }
 .ds-checkbox {
+  /* A long label must not squeeze the box (it rendered as a sliver on mobile). */
+  flex: none;
+  margin-top: 1px;
   height: 16px;
   width: 16px;
   border: 1px solid #8a8a8a;
@@ -619,6 +670,15 @@
   padding: 12px 18px;
   border-top: 1px solid #e2e2e2;
   margin-top: 16px;
+}
+/* Danger text tones (01 section 2.2): inline form errors and ghost delete actions. */
+.ds-form-error {
+  font-size: 12px;
+  color: #8e1f17;
+  margin: 0;
+}
+.ds-danger-text {
+  color: #b42318;
 }
 .ds-tabs [role="tablist"] {
   display: flex;
@@ -1333,4 +1393,66 @@
 }
 .dashboard-main :where(th) {
   font-weight: 550;
+}
+/* Component library specimens for public (w-*) controls and motion primitives. */
+.ds-public-specimen {
+  font-family:
+    "Instrument Sans",
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  letter-spacing: -0.25px;
+  color: #242424;
+  font-size: 14px;
+}
+.ds-interaction-grid {
+  margin-top: 16px;
+}
+.ds-interaction-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+.ds-interaction-number {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+.ds-library-samples.ds-flush {
+  padding: 0;
+}
+.ds-reveal-scroller {
+  position: relative;
+  height: 220px;
+  overflow: auto;
+  margin: 0 18px 18px;
+  border: 1px solid var(--ds-line);
+  border-radius: 8px;
+  padding: 0 14px 14px;
+}
+.ds-reveal-scroller > .ds-caption {
+  padding-top: 12px;
+}
+.ds-reveal-sample {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 14px;
+  padding: 18px 16px;
+  border-radius: 12px;
+  background: #f7f7f7;
+}
+.ds-reveal-sample span {
+  color: #777;
+}
+.ds-motion-grid .ds-button {
+  max-width: 100%;
+  white-space: normal;
+}
+.ds-public-specimen .w-filter-trigger {
+  position: static;
+}
+.ds-reveal-scroller > .t-scroll-progress--contained {
+  margin-inline: -14px;
 }

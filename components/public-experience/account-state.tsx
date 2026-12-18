@@ -1,22 +1,17 @@
 "use client";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
-import { useConvexAuth, useQuery } from "convex/react";
-import { api } from "@/convex/_generated/api";
+import { useConvexAuth } from "convex/react";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 import { usePublicAuth } from "./auth-context";
 import { dashboardHome } from "@/lib/dashboard-access";
 export function usePublicAccount() {
-  const { userId, isLoaded } = useAuth();
-  const { isAuthenticated, isLoading } = useConvexAuth();
-  const account = useQuery(
-    api.users.getByClerkId,
-    isAuthenticated && userId ? { clerkId: userId } : "skip",
-  );
+  const { isSignedIn, isLoaded } = useAuthState();
+  const { isLoading } = useConvexAuth();
+  const account = useCurrentAccount();
   return {
     account,
-    signedIn: Boolean(userId),
-    loading:
-      !isLoaded || isLoading || (Boolean(userId) && account === undefined),
+    signedIn: isSignedIn,
+    loading: !isLoaded || isLoading || (isSignedIn && account === undefined),
   };
 }
 export function AccountEmpty({

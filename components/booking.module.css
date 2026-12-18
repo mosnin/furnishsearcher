@@ -1,0 +1,573 @@
+/* Area B (booking lifecycle and host calendar). Dashboard surfaces only: these
+   extend the ds-* vocabulary in components/ui-system/styles.css with layout
+   that no shared class covers. Neutral palette and ds tokens only. */
+
+/* Two-column booking page: main flow and a summary rail. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  gap: 16px;
+  align-items: start;
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+@media (max-width: 1000px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Key/value rows inside a widget (stay summary, arrival). */
+.facts {
+  margin: 0;
+  padding: 0 18px 14px;
+}
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid #ebebeb;
+  font-size: 12px;
+}
+.facts > div:first-child {
+  border-top: 0;
+}
+.facts dt {
+  color: var(--ds-muted);
+}
+.facts dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.total {
+  font-size: 13px;
+}
+.total dd {
+  font-weight: 650;
+}
+
+/* Prose blocks inside a widget body. */
+.body {
+  padding: 0 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 12px;
+  min-width: 0;
+}
+.body p {
+  margin: 0;
+  line-height: 1.55;
+}
+.muted {
+  color: var(--ds-muted);
+}
+.quote {
+  margin: 0;
+  padding: 10px 12px;
+  background: #f7f7f7;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.address {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.5;
+  font-style: normal;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 540px) {
+  .grid2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.headline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.offerRate {
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.offerRate small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ds-muted);
+  letter-spacing: 0;
+  margin-left: 4px;
+}
+.locked {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  color: var(--ds-muted);
+}
+.locked svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* Booking history timeline. */
+.history {
+  list-style: none;
+  margin: 0;
+  padding: 0 18px 8px;
+}
+.history li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid #ebebeb;
+  font-size: 12px;
+}
+.history li:first-child {
+  border-top: 0;
+}
+.history li > span {
+  width: 7px;
+  height: 7px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: #a4a4a4;
+}
+.history li[data-latest] > span {
+  background: #303030;
+}
+.history strong {
+  font-weight: 550;
+}
+.history p {
+  margin: 3px 0 0;
+  color: var(--ds-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Inquiry list rows. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 16px;
+  align-items: center;
+  padding: 14px 18px;
+  border-top: 1px solid #ebebeb;
+}
+.row:first-child {
+  border-top: 0;
+}
+.row h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 550;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.row h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+.row h3 a:hover {
+  text-decoration: underline;
+}
+.row p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ds-muted);
+  overflow-wrap: anywhere;
+}
+.rowActions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+@media (max-width: 700px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rowActions {
+    justify-content: flex-start;
+  }
+}
+
+/* Host calendar timeline. */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.toolbar strong {
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 120px;
+  text-align: center;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 0 18px 14px;
+  color: var(--ds-muted);
+  font-size: 11px;
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend i {
+  width: 14px;
+  height: 8px;
+  border-radius: 3px;
+}
+.timeline {
+  --day: 34px;
+  --name: 220px;
+  position: relative;
+  overflow-x: auto;
+  border-top: 1px solid #ebebeb;
+}
+.timelineGrid {
+  display: grid;
+  grid-template-columns: var(--name) repeat(var(--days), var(--day));
+  min-width: max-content;
+}
+.corner,
+.dayHead,
+.name,
+.cell {
+  border-bottom: 1px solid #ebebeb;
+}
+.corner {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: #f7f7f7;
+  padding: 8px 16px;
+  font-size: 11px;
+  font-weight: 550;
+  color: #555;
+  border-right: 1px solid #ebebeb;
+}
+.dayHead {
+  background: #f7f7f7;
+  text-align: center;
+  font-size: 10px;
+  color: #777;
+  padding: 5px 0 4px;
+  line-height: 1.25;
+  border-left: 1px solid #f0f0f0;
+}
+.dayHead b {
+  display: block;
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--ds-ink);
+  font-variant-numeric: tabular-nums;
+}
+.dayHead[data-today] b {
+  display: grid;
+  margin: 0 auto;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #303030;
+  color: #fff;
+}
+.dayHead[data-weekend],
+.cell[data-weekend] {
+  background-color: #fbfbfb;
+}
+.name {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #fff;
+  padding: 9px 16px;
+  border-right: 1px solid #ebebeb;
+  min-width: 0;
+}
+.name a {
+  display: block;
+  font-size: 12px;
+  font-weight: 550;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.name a:hover {
+  text-decoration: underline;
+}
+.name small {
+  display: block;
+  font-size: 11px;
+  color: var(--ds-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cell {
+  min-height: 48px;
+  border-left: 1px solid #f0f0f0;
+}
+.cell[data-today] {
+  background: #f4f4f6;
+}
+.lane {
+  grid-column: 2 / -1;
+  position: relative;
+  pointer-events: none;
+}
+.bar {
+  position: absolute;
+  top: 9px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: none;
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+.bar[data-source="booking"] {
+  background: #303030;
+  color: #fff;
+}
+.bar[data-source="manual"] {
+  background: #e3e3e6;
+  color: #444;
+}
+.bar[data-source="imported"] {
+  background: #fff;
+  color: #555;
+  border: 1px solid #a4a4a4;
+}
+.bar[data-source="pending"],
+.bar[data-source="offered"] {
+  background: #fff8e1;
+  color: #684b00;
+  border: 1px dashed #c9a227;
+}
+.bar[data-clipped-start] {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.bar[data-clipped-end] {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+a.bar:hover {
+  filter: brightness(0.94);
+}
+.swatchBooking {
+  background: #303030;
+}
+.swatchManual {
+  background: #e3e3e6;
+}
+.swatchImported {
+  background: #fff;
+  border: 1px solid #a4a4a4;
+}
+.swatchHold {
+  background: #fff8e1;
+  border: 1px dashed #c9a227;
+}
+
+/* Compact field stack used by the offer dialog and policy fields. */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.counter {
+  font-size: 11px;
+  color: var(--ds-muted);
+  text-align: right;
+}
+.sectionDivider {
+  border-top: 1px solid var(--ds-line);
+  padding-top: 16px;
+}
+.policyNote {
+  margin: 0;
+  font-size: 11px;
+  color: var(--ds-muted);
+  line-height: 1.5;
+}
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.error {
+  margin: 0;
+  font-size: 12px;
+  color: #8e1f17;
+}
+.sectionTitle {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.disclosure summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.disclosure[open] > summary {
+  margin-bottom: 12px;
+}
+
+/* Inquiry table cells. */
+.tableSub {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--ds-muted);
+}
+.tableActions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* Stay request loading state: the page's own shape, in quiet grey. */
+.skeleton {
+  display: block;
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+.skeletonMain {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.skeletonCard {
+  border: 1px solid #e8e8e8;
+  border-radius: 18px;
+  padding: 26px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.skeletonRow {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.policyCardTerms {
+  margin-top: 12px;
+}
+
+/* Lead inbox rows reuse the body stack without its padding. */
+.leadBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+@media (max-width: 700px) {
+  .timeline {
+    --day: 30px;
+    --name: 128px;
+  }
+  .corner,
+  .name {
+    padding-inline: 10px;
+  }
+}
+.titleLink {
+  color: inherit;
+  font-weight: 550;
+  text-decoration: none;
+}
+.titleLink:hover {
+  text-decoration: underline;
+}
+
+/* On phones each inquiry row becomes a stacked card instead of a wide table. */
+@media (max-width: 700px) {
+  table.stackTable {
+    min-width: 0;
+    white-space: normal;
+  }
+  table.stackTable thead {
+    display: none;
+  }
+  table.stackTable tr {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 18px;
+    border-bottom: 1px solid #ebebeb;
+  }
+  table.stackTable tbody tr:last-child {
+    border-bottom: 0;
+  }
+  table.stackTable td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  table.stackTable .tableActions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+.leadBody > p,
+.leadBody > h3 {
+  margin: 0;
+}
+.leadBody > .actions,
+.leadBody > .fields {
+  margin-top: 8px;
+}
+/* Status labels are written in sentence case already. */
+span.sentenceCase {
+  text-transform: none;
+}

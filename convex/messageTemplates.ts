@@ -2,10 +2,11 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireUser } from "./lib/auth";
 import { templateDoc } from "./validators/messaging";
+import { userError } from "./lib/errors";
 function clean(value: string, field: string, max: number) {
   const result = value.trim();
   if (!result || result.length > max)
-    throw new Error(`${field} must contain 1–${max} characters.`);
+    throw userError(`${field} must contain 1–${max} characters.`);
   return result;
 }
 export const getSettings = query({
@@ -18,7 +19,7 @@ export const getSettings = query({
       .withIndex("by_user", (q) => q.eq("userId", user._id))
       .take(11);
     if (templates.length > 10)
-      throw new Error("Template limit requires review.");
+      throw userError("Template limit requires review.");
     const prefs = await ctx.db
       .query("messagingPreferences")
       .withIndex("by_user", (q) => q.eq("userId", user._id))
@@ -45,11 +46,11 @@ export const save = mutation({
       )
       .unique();
     if (duplicate && duplicate._id !== args.id)
-      throw new Error("A template already uses this name.");
+      throw userError("A template already uses this name.");
     if (args.id) {
       const existing = await ctx.db.get(args.id);
       if (!existing || existing.userId !== user._id)
-        throw new Error("Template not found.");
+        throw userError("Template not found.");
       await ctx.db.patch(args.id, {
         name,
         normalizedName,
@@ -63,7 +64,7 @@ export const save = mutation({
       .withIndex("by_user", (q) => q.eq("userId", user._id))
       .take(10);
     if (existing.length >= 10)
-      throw new Error("You can save up to 10 templates.");
+      throw userError("You can save up to 10 templates.");
     return ctx.db.insert("messageTemplates", {
       userId: user._id,
       name,
@@ -81,7 +82,7 @@ export const remove = mutation({
     const user = await requireUser(ctx),
       template = await ctx.db.get(args.id);
     if (!template || template.userId !== user._id)
-      throw new Error("Template not found.");
+      throw userError("Template not found.");
     await ctx.db.delete(args.id);
     return null;
   },
@@ -93,7 +94,7 @@ export const saveSignature = mutation({
     const user = await requireUser(ctx),
       signature = args.signature.trim();
     if (signature.length > 500)
-      throw new Error("Signature must be at most 500 characters.");
+      throw userError("Signature must be at most 500 characters.");
     const existing = await ctx.db
       .query("messagingPreferences")
       .withIndex("by_user", (q) => q.eq("userId", user._id))

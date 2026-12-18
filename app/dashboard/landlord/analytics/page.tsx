@@ -1,10 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
-import { PageHeader, SelectField } from "@/components/ui-system/primitives";
+import {
+  ActionLink,
+  Button,
+  PageHeader,
+  SelectField,
+} from "@/components/ui-system/primitives";
+import styles from "./page.module.css";
 import { ResponseRatePanel } from "@/components/response-rate-panel";
 import { MapEligibilityPanel } from "@/components/map-eligibility-panel";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
 import { usePaginatedQuery, useQuery, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -19,8 +24,6 @@ import {
   metricRecorded,
   type PerformanceMetric,
 } from "@/lib/listing-performance";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import {
   ResponsiveContainer,
   BarChart,
@@ -28,24 +31,27 @@ import {
   XAxis,
   YAxis,
   Tooltip,
+  CartesianGrid,
 } from "recharts";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 export default function LandlordAnalyticsPage() {
-  const { userId, isLoaded } = useAuth();
+  const { authUserId: userId, isLoaded } = useAuthState();
   return !isLoaded ? (
-    <p role="status">Loading account…</p>
+    <p role="status" className="ds-caption">
+      Loading account…
+    </p>
   ) : userId ? (
     <AccountPerformance key={userId} />
   ) : (
-    <p>Please sign in to view your listing performance.</p>
+    <p className="ds-caption">
+      Please sign in to view your listing performance.
+    </p>
   );
 }
 function AccountPerformance() {
   const { isAuthenticated } = useConvexAuth();
-  const { userId } = useAuth();
-  const me = useQuery(
-    api.users.getByClerkId,
-    isAuthenticated && userId ? { clerkId: userId } : "skip",
-  );
+  const { authUserId: userId } = useAuthState();
+  const me = useCurrentAccount();
   const { results, status, loadMore } = usePaginatedQuery(
     api.listingPerformance.properties,
     isAuthenticated && me ? {} : "skip",
@@ -99,15 +105,21 @@ function AccountPerformance() {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  if (me === undefined) return <p role="status">Loading account…</p>;
-  if (!me) return <p>Complete your account profile first.</p>;
+  if (me === undefined)
+    return (
+      <p role="status" className="ds-caption">
+        Loading account…
+      </p>
+    );
+  if (!me)
+    return <p className="ds-caption">Complete your account profile first.</p>;
   return (
-    <div className="space-y-6 min-w-0 w-full">
+    <div className={`ds-page ${styles.page}`}>
       <PageHeader
         title="Listing performance"
         description="Recorded daily activity for each rental space. Dates use UTC. Browser observations are not verified unique people."
       />
-      <div className="flex flex-wrap items-end gap-4">
+      <div className={styles.filters}>
         <SelectField
           label="Property or unit"
           value={listingId ?? ""}
@@ -123,7 +135,7 @@ function AccountPerformance() {
           ]}
         />
         {status === "CanLoadMore" && (
-          <Button variant="outline" onClick={() => loadMore(30)}>
+          <Button variant="secondary" onClick={() => loadMore(30)}>
             Load more rental spaces
           </Button>
         )}
@@ -138,7 +150,7 @@ function AccountPerformance() {
         />
       </div>
       {report && (
-        <p className="text-sm text-slate-600">
+        <p className={styles.note}>
           Reporting dates: {new Date(report.start).toISOString().slice(0, 10)}{" "}
           through {new Date(report.end - 86400000).toISOString().slice(0, 10)}{" "}
           UTC. Checked{" "}
@@ -155,40 +167,47 @@ function AccountPerformance() {
         refreshKey={refreshKey}
       />
       {status === "LoadingFirstPage" || status === "LoadingMore" ? (
-        <p role="status">Loading rental spaces…</p>
+        <p role="status" className={styles.note}>
+          Loading rental spaces…
+        </p>
       ) : results.length === 0 ? (
-        <p>
+        <p className={styles.note}>
           No rental spaces are associated with this account.{" "}
-          <Link className="underline" href="/dashboard/landlord/listings">
+          <Link
+            className={styles.inlineLink}
+            href="/dashboard/landlord/listings"
+          >
             Manage listings
           </Link>
         </p>
       ) : null}
       {me && report === undefined ? (
-        <p role="status">Loading private activity…</p>
+        <p role="status" className={styles.note}>
+          Loading private activity…
+        </p>
       ) : (
         report && (
           <>
-            <div className="flex flex-wrap justify-between items-center gap-3">
-              <h2 className="font-semibold">
+            <div className={styles.reportHeader}>
+              <h2>
                 {report.title}
                 {report.price !== null
                   ? ` · ${formatPrice(report.price)}/month`
                   : ""}
               </h2>
-              <Button variant="outline" onClick={download}>
+              <Button variant="secondary" onClick={download}>
                 Download daily CSV
               </Button>
             </div>
-            <p className="text-sm text-slate-600">
+            <p className={styles.note}>
               {report.startedAt === null
                 ? "No dated activity has been recorded for this owner and rental space. Earlier daily history is unavailable."
                 : `First recorded activity: ${new Date(report.startedAt).toISOString().replace("T", " ").slice(0, 19)} UTC. The first collection day may be partial; earlier days are unavailable.`}{" "}
-              {report.mode === "test"
-                ? "Test-environment activity; production figures are separate."
-                : "Production-environment activity."}
+              {process.env.NODE_ENV !== "production" && report.mode === "test"
+                ? "Development data; production figures are separate."
+                : ""}
             </p>
-            <p className="text-sm text-slate-600">
+            <p className={styles.note}>
               {report.phoneStartedAt === null
                 ? "Phone reveal history is unavailable until the first counted reveal."
                 : `Phone reveal collection began ${new Date(report.phoneStartedAt).toISOString().replace("T", " ").slice(0, 19)} UTC. Earlier phone history is unavailable and its first day may be partial.`}{" "}
@@ -196,7 +215,7 @@ function AccountPerformance() {
               account/rental space/UTC day. Staff and the owner are excluded.
               This records access to the number, not a completed call or text.
             </p>
-            <p className="text-sm text-slate-600">
+            <p className={styles.note}>
               {report.unmatchedStartedAt === null
                 ? "Unmatched lead history is unavailable until the first counted partial match."
                 : `Unmatched lead collection began ${new Date(report.unmatchedStartedAt).toISOString().replace("T", " ").slice(0, 19)} UTC. Earlier unmatched history is unavailable and its first day may be partial.`}{" "}
@@ -205,14 +224,12 @@ function AccountPerformance() {
               qualifying matches, rather than the number of currently open
               leads.
             </p>
-            <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className={styles.metrics}>
               {PERFORMANCE_METRICS.map((key) => (
-                <Card key={key}>
-                  <CardContent className="p-5">
-                    <p className="text-sm text-slate-500">
-                      {metricLabels[key]}
-                    </p>
-                    <p className="text-2xl font-semibold mt-2">
+                <div className={styles.metric} key={key}>
+                  <div>
+                    <p>{metricLabels[key]}</p>
+                    <strong>
                       {(key === "phoneReveals"
                         ? report.phoneStartedAt
                         : key === "unmatchedLeads"
@@ -220,9 +237,9 @@ function AccountPerformance() {
                           : report.startedAt) === null
                         ? "Unavailable"
                         : totals[key].toLocaleString()}
-                    </p>
-                  </CardContent>
-                </Card>
+                    </strong>
+                  </div>
+                </div>
               ))}
             </div>
             <MapEligibilityPanel
@@ -232,7 +249,7 @@ function AccountPerformance() {
               refreshKey={refreshKey}
             />
             <section
-              className="rounded-xl border bg-white p-4 space-y-4"
+              className={`ds-panel ${styles.chartPanel}`}
               aria-label="Daily listing activity"
             >
               <SelectField
@@ -249,9 +266,9 @@ function AccountPerformance() {
                 : metric === "unmatchedLeads"
                   ? report.unmatchedStartedAt
                   : report.startedAt) === null ? (
-                <p>No dated activity to chart yet.</p>
+                <p className={styles.note}>No dated activity to chart yet.</p>
               ) : (
-                <div className="h-64">
+                <div className={styles.chart}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={rows.map((row) => ({
@@ -260,50 +277,57 @@ function AccountPerformance() {
                         value: metricRecorded(row, metric) ? row[metric] : null,
                       }))}
                     >
-                      <XAxis dataKey="date" minTickGap={40} />
-                      <YAxis allowDecimals={false} />
-                      <Tooltip />
+                      <CartesianGrid vertical={false} stroke="#ececec" />
+                      <XAxis
+                        dataKey="date"
+                        minTickGap={40}
+                        tickLine={false}
+                        axisLine={false}
+                        tick={{ fontSize: 10, fill: "#616161" }}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        tickLine={false}
+                        axisLine={false}
+                        width={28}
+                        tick={{ fontSize: 10, fill: "#616161" }}
+                      />
+                      <Tooltip cursor={{ fill: "#f4f4f4" }} />
                       <Bar
                         dataKey="value"
                         name={metricLabels[metric]}
-                        fill="#1e3a8a"
+                        fill="#303030"
+                        radius={[3, 3, 0, 0]}
                       />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
               )}
               <details>
-                <summary className="cursor-pointer font-medium">
-                  Daily data table
-                </summary>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <caption className="text-left py-3">
+                <summary>Daily data table</summary>
+                <div className="ds-table-wrap">
+                  <table className={`ds-table ${styles.table}`}>
+                    <caption>
                       Unavailable days have no reconstructed daily values. A
                       recorded zero means no accepted events, not confirmed
                       absence of traffic.
                     </caption>
                     <thead>
                       <tr>
-                        <th className="text-left">UTC date</th>
+                        <th>Date (UTC)</th>
                         {PERFORMANCE_METRICS.map((key) => (
-                          <th className="text-left p-2" key={key}>
-                            {metricLabels[key]}
-                          </th>
+                          <th key={key}>{metricLabels[key]}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {rows.map((row) => (
-                        <tr key={row.day} className="border-t">
-                          <th
-                            scope="row"
-                            className="text-left py-2 font-normal"
-                          >
+                        <tr key={row.day}>
+                          <th scope="row">
                             {new Date(row.day).toISOString().slice(0, 10)}
                           </th>
                           {PERFORMANCE_METRICS.map((key) => (
-                            <td className="p-2" key={key}>
+                            <td key={key}>
                               {metricRecorded(row, key)
                                 ? row[key].toLocaleString()
                                 : "Unavailable"}
@@ -316,7 +340,7 @@ function AccountPerformance() {
                 </div>
               </details>
             </section>
-            <div className="text-xs text-slate-600 space-y-2">
+            <div className={styles.footnotes}>
               <p>
                 Search appearances count visible cards or individual map pins,
                 with a one-second visibility delay. Grouped map spaces count
@@ -354,20 +378,18 @@ function AccountPerformance() {
               </p>
             </div>
             {report.listingId && (
-              <Link
-                className="inline-block underline text-sm"
-                href={`/dashboard/landlord/listings/${report.listingId}/edit`}
-              >
-                Manage this rental space
-              </Link>
+              <div>
+                <ActionLink
+                  href={`/dashboard/landlord/listings/${report.listingId}/edit`}
+                >
+                  Manage this rental space
+                </ActionLink>
+              </div>
             )}
           </>
         )
       )}
-      <Link
-        className="inline-block text-sm underline text-primary"
-        href="/market-insights"
-      >
+      <Link className={styles.inlineLink} href="/market-insights">
         Explore market supply and recorded demand
       </Link>
     </div>

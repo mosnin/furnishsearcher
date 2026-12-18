@@ -1,254 +1,70 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
-import Link from "next/link";
-import { useSearchParams, useRouter } from "next/navigation";
-import { useAuth } from "@clerk/nextjs";
+import "@/components/messaging.css";
+import { Fragment, Suspense, useState, useEffect, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   useQuery,
   useMutation,
   usePaginatedQuery,
   useConvexAuth,
-  useConvex,
 } from "convex/react";
-import type { FunctionReturnType } from "convex/server";
-import { api } from "@/convex/_generated/api";
-import type { Id, Doc } from "@/convex/_generated/dataModel";
-import { cn, formatDate } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { MessageSearch } from "@/components/message-search";
-import { ConversationDetails } from "@/components/conversation-details";
-import { ReportDialog } from "@/components/report-dialog";
-import { MessageComposerTools } from "@/components/message-composer-tools";
+import { Menu } from "@base-ui/react/menu";
+import { Tabs } from "@base-ui/react/tabs";
 import { toast } from "sonner";
 import {
-  MessageSquare,
-  Send,
   ArrowLeft,
-  Home,
-  Clock,
-  Check,
-  CheckCheck,
-} from "lucide-react";
+  ChatCircle,
+  DotsThree,
+  House,
+  PaperPlaneRight,
+} from "@phosphor-icons/react";
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
+import { formatDate } from "@/lib/utils";
+import { errorMessage } from "@/lib/errors";
+import { useConversationPresence } from "@/lib/realtime";
+import {
+  ActionLink,
+  Button,
+  Empty,
+} from "@/components/ui-system/primitives";
+import { NumberPop } from "@/components/public-experience/motion";
+import { MessageSearch } from "@/components/message-search";
+import { ConversationDetails } from "@/components/conversation-details";
+import { MessageComposerTools } from "@/components/message-composer-tools";
+import { PresenceDot, TypingIndicator } from "@/components/typing-indicator";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import {
+  Avatar,
+  BlockedUsers,
+  ConversationItem,
+  MessageBubble,
+  PendingBubble,
+  ThreadEventRow,
+  type ThreadEvent,
+} from "./thread-parts";
 
-type Conversation = FunctionReturnType<typeof api.inbox.list>["page"][number];
 type Folder = "all" | "unread" | "archived" | "blocked";
-function ConversationItem({
-  conv,
-  selected,
-  userId,
-  onClick,
-}: {
-  conv: Conversation;
-  selected: boolean;
-  userId: Id<"users">;
-  onClick: () => void;
-}) {
-  const unread =
-    conv.tenantId === userId ? !conv.tenantRead : !conv.landlordRead;
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        "w-full text-left flex items-start gap-3 px-4 py-3 border-b border-slate-100",
-        selected
-          ? "bg-primary/5 border-r-2 border-r-primary"
-          : "hover:bg-slate-50",
-      )}
-    >
-      <div className="h-10 w-10 shrink-0 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden">
-        {conv.otherUser?.avatar ? (
-          <img
-            src={conv.otherUser.avatar}
-            alt=""
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <span>{conv.otherUser?.name[0]?.toUpperCase() ?? "?"}</span>
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex justify-between gap-2">
-          <span
-            className={cn(
-              "text-sm truncate",
-              unread ? "font-bold" : "font-medium",
-            )}
-          >
-            {unread && <span aria-label="Unread">● </span>}
-            {conv.otherUser?.name ?? "Deleted account"}
-          </span>
-          <span className="text-[11px] text-slate-400 shrink-0">
-            {new Date(conv.lastMessageAt).toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-            })}
-          </span>
-        </div>
-        <p className="text-xs text-slate-500 truncate mt-0.5">
-          {conv.listing?.title ?? "Unavailable property"}
-        </p>
-        <p className="text-xs text-slate-500 truncate mt-0.5">
-          {conv.lastMessage}
-        </p>
-      </div>
-    </button>
-  );
-}
-function MessageBubble({
-  message,
-  mine,
-}: {
-  message: Doc<"messages">;
-  mine: boolean;
-}) {
-  const convex = useConvex(),
-    router = useRouter();
-  const [openingOffer, setOpeningOffer] = useState(false);
-  async function openOffer() {
-    setOpeningOffer(true);
-    try {
-      const offer = await convex.query(api.housingRequests.offerLink, {
-        messageId: message._id,
-      });
-      if (!offer) {
-        toast.error("This offered rental is no longer available to view.");
-        return;
-      }
-      const params = new URLSearchParams({
-        moveIn: new Date(offer.moveIn).toISOString().slice(0, 10),
-        moveOut: new Date(offer.moveOut).toISOString().slice(0, 10),
-      });
-      router.push(`/listings/${offer.listingId}?${params}`);
-    } catch {
-      toast.error("Unable to open this offer. Please try again.");
-    } finally {
-      setOpeningOffer(false);
-    }
-  }
-  return (
-    <div className={cn("flex", mine ? "justify-end" : "justify-start")}>
-      <div
-        className={cn(
-          "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm",
-          mine
-            ? "bg-primary text-white rounded-br-sm"
-            : "bg-slate-100 text-slate-900 rounded-bl-sm",
-        )}
-      >
-        <p className="whitespace-pre-wrap break-words">{message.content}</p>
-        {message.origin === "housing_request" && message.housingRequestId && (
-          <button
-            type="button"
-            disabled={openingOffer}
-            onClick={() => void openOffer()}
-            className="mt-2 text-xs underline underline-offset-2 disabled:opacity-60"
-          >
-            {openingOffer ? "Opening rental…" : "View offered rental"}
-          </button>
-        )}
-        {message.origin === "email" && (
-          <p className="text-xs mt-1 opacity-75">
-            Sent by email
-            {message.emailAttachmentsOmitted
-              ? " · Images and attachments not included"
-              : ""}
-          </p>
-        )}
-        {!mine && <ReportDialog messageId={message._id} />}
-        <div
-          className={cn(
-            "flex items-center gap-2 text-[11px] mt-1",
-            mine ? "text-white/70 justify-end" : "text-slate-500",
-          )}
-        >
-          <time dateTime={new Date(message.createdAt).toISOString()}>
-            {new Date(message.createdAt).toLocaleTimeString("en-US", {
-              hour: "numeric",
-              minute: "2-digit",
-            })}
-          </time>
-          {mine &&
-            (message.origin === "inbox" || message.origin === "email") && (
-              <span
-                className="inline-flex gap-1 items-center"
-                title={
-                  message.read
-                    ? "Recipient opened the conversation"
-                    : "Saved in the recipient's inbox"
-                }
-              >
-                {message.read ? (
-                  <CheckCheck className="h-4 w-4 text-sky-300" />
-                ) : (
-                  <Check className="h-4 w-4" />
-                )}
-                {message.read ? "Read" : "Sent"}
-              </span>
-            )}
-        </div>
-      </div>
-    </div>
-  );
-}
-function BlockedUsers() {
-  const { results, status, loadMore } = usePaginatedQuery(
-    api.messages.blockedUsers,
-    {},
-    { initialNumItems: 20 },
-  );
-  const unblock = useMutation(api.messages.unblockUser);
-  const [busy, setBusy] = useState(false);
-  return (
-    <div className="border-b p-3 space-y-3">
-      <p className="text-xs text-slate-500">
-        Messaging stays paused until you unblock. Any block set by the other
-        person still applies.
-      </p>
-      {results.map((user) => (
-        <div key={user.userId} className="flex items-center gap-2 text-sm">
-          <span className="flex-1 truncate">{user.name}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={async () => {
-              if (!window.confirm(`Unblock ${user.name}?`)) return;
-              setBusy(true);
-              try {
-                await unblock({ userId: user.userId });
-              } catch {
-                toast.error("Unable to unblock user.");
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            Unblock
-          </Button>
-        </div>
-      ))}
-      {status === "CanLoadMore" && (
-        <Button size="sm" variant="outline" onClick={() => loadMore(20)}>
-          More blocked users
-        </Button>
-      )}
-      {status === "LoadingFirstPage" && <p>Loading…</p>}
-    </div>
-  );
-}
+const FOLDERS: { value: Folder; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "unread", label: "Unread" },
+  { value: "archived", label: "Archived" },
+  { value: "blocked", label: "Blocked" },
+];
+
 export default function MessagesPage() {
-  const { userId } = useAuth();
-  return <AccountMessages key={userId ?? "signed-out"} />;
+  const { authUserId: userId } = useAuthState();
+  // useSearchParams needs a Suspense boundary so the route can prerender.
+  return (
+    <Suspense fallback={<Empty title="Loading messages…" />}>
+      <AccountMessages key={userId ?? "signed-out"} />
+    </Suspense>
+  );
 }
 function AccountMessages() {
   const searchParams = useSearchParams(),
-    { userId } = useAuth(),
     { isAuthenticated } = useConvexAuth();
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    isAuthenticated && userId ? { clerkId: userId } : "skip",
-  );
+  const convexUser = useCurrentAccount();
   const [selectedId, setSelectedId] = useState<string | null>(
     searchParams.get("conv"),
   );
@@ -306,6 +122,13 @@ function AccountMessages() {
       ? { conversationId: selected._id, messageId: focusMessage }
       : "skip",
   );
+  const events = useQuery(
+    api.messages.threadEvents,
+    selected && isAuthenticated ? { conversationId: selected._id } : "skip",
+  );
+  const { presence, setTyping } = useConversationPresence(
+    selected && !selected.cannotMessage ? selected._id : undefined,
+  );
   const newestFirst = focusMessage ? (matchWindow?.messages ?? []) : liveNewest;
   const messages = [...newestFirst].reverse(),
     latestId = newestFirst[0]?._id;
@@ -323,6 +146,7 @@ function AccountMessages() {
   const draft = selectedId ? (drafts[selectedId] ?? "") : "";
   function updateDraft(value: string) {
     if (selectedId) setDrafts((prev) => ({ ...prev, [selectedId]: value }));
+    setTyping(value.trim().length > 0);
   }
   useEffect(() => {
     const conv = searchParams.get("conv");
@@ -379,9 +203,13 @@ function AccountMessages() {
   ]);
   useEffect(() => {
     if (focusMessage) matchRef.current?.scrollIntoView({ block: "center" });
-    else endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [latestId, sending, focusMessage]);
-  const filtered = conversations;
+    else endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [latestId, sending, focusMessage, presence.otherTyping]);
+  function openConversation(id: string, messageId?: Id<"messages"> | null) {
+    setSelectedId(id);
+    setFocusMessage(messageId ?? null);
+    setMobileThread(true);
+  }
   async function perform(
     action: () => Promise<unknown>,
     success: string,
@@ -396,9 +224,7 @@ function AccountMessages() {
         setMobileThread(false);
       }
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Unable to update conversation.",
-      );
+      toast.error(errorMessage(err, "Unable to update conversation."));
     } finally {
       setBusy(false);
     }
@@ -424,6 +250,7 @@ function AccountMessages() {
     const attempt = { conversationId: selected._id, content, requestId };
     sendingLock.current = true;
     setSending(attempt);
+    setTyping(false);
     setFailedSends((prev) => {
       const next = { ...prev };
       delete next[conversation._id];
@@ -453,9 +280,7 @@ function AccountMessages() {
     } catch (err) {
       setFailedSends((prev) => ({ ...prev, [conversation._id]: attempt }));
       toast.error(
-        err instanceof Error
-          ? err.message
-          : "Unable to send. Your draft is saved on this page.",
+        errorMessage(err, "Unable to send. Your draft is saved on this page."),
       );
     } finally {
       setSending(null);
@@ -464,50 +289,79 @@ function AccountMessages() {
   }
   if (isAuthenticated && convexUser === null)
     return (
-      <div className="p-6">
-        <p>Complete your profile to use messaging.</p>
-        <Link href="/onboarding" className="underline">
-          Set up your account
-        </Link>
+      <div className="ds-inbox" data-view="list">
+        <Empty
+          title="Finish setting up your account"
+          action={
+            <ActionLink variant="primary" href="/onboarding">
+              Set up your account
+            </ActionLink>
+          }
+        >
+          Complete your profile to use messaging.
+        </Empty>
       </div>
     );
+
+  // Booking events join the thread only inside the time span of the loaded
+  // messages, so paging older history never shows an event out of place.
+  const historyComplete = !focusMessage && status === "Exhausted";
+  const from = historyComplete ? -Infinity : (messages[0]?.createdAt ?? Infinity);
+  const to = focusMessage
+    ? (messages[messages.length - 1]?.createdAt ?? -Infinity)
+    : Infinity;
+  const timeline: (
+    | { kind: "message"; at: number; message: (typeof messages)[number] }
+    | { kind: "event"; at: number; event: ThreadEvent }
+  )[] = [
+    ...messages.map((message) => ({
+      kind: "message" as const,
+      at: message.createdAt,
+      message,
+    })),
+    ...(events ?? [])
+      .filter((event) => event.createdAt >= from && event.createdAt <= to)
+      .map((event) => ({ kind: "event" as const, at: event.createdAt, event })),
+  ].sort((a, b) => a.at - b.at);
+  const otherName = selected?.otherUser?.name ?? "Deleted account";
+  const counts: Partial<Record<Folder, number>> = inboxSummary?.ready
+    ? { unread: inboxSummary.unread, blocked: inboxSummary.blocked }
+    : {};
+  const threadLoading = focusMessage
+    ? matchWindow === undefined
+    : status === "LoadingFirstPage";
+
   return (
-    <div className="flex h-full overflow-hidden">
-      <aside
-        className={cn(
-          "w-full md:w-80 border-r border-slate-200 bg-white flex flex-col shrink-0",
-          mobileThread ? "hidden md:flex" : "flex",
-        )}
-      >
-        <header className="p-4 border-b">
-          <h1 className="text-lg font-semibold text-slate-900">Messages</h1>
-          <div
-            className="flex flex-wrap gap-1 mt-3"
-            aria-label="Message folders"
+    <div className="ds-inbox" data-view={mobileThread ? "thread" : "list"}>
+      <aside className="ds-inbox-list" aria-label="Conversations">
+        <header className="ds-inbox-head">
+          <h1>Messages</h1>
+          <Tabs.Root
+            className="ds-tabs"
+            value={folder}
+            onValueChange={(value) => {
+              setFolder(value as Folder);
+              setFocusMessage(null);
+              setSelectedId(null);
+              setMobileThread(false);
+            }}
           >
-            {(["all", "unread", "archived", "blocked"] as const).map((f) => (
-              <button
-                key={f}
-                aria-pressed={folder === f}
-                className={cn(
-                  "text-xs rounded-md px-2 py-1.5 capitalize",
-                  folder === f
-                    ? "bg-primary text-white"
-                    : "bg-slate-100 text-slate-600",
-                )}
-                onClick={() => {
-                  setFolder(f);
-                  setFocusMessage(null);
-                  setSelectedId(null);
-                  setMobileThread(false);
-                }}
-              >
-                {f === "blocked" ? "Blocked users" : f}
-              </button>
-            ))}
-          </div>
+            <Tabs.List aria-label="Message folders" data-motion-tabs>
+              <Tabs.Indicator className="ds-tab-indicator" />
+              {FOLDERS.map((f) => (
+                <Tabs.Tab key={f.value} value={f.value} className="ds-tab">
+                  {f.label}
+                  {!!counts[f.value] && (
+                    <small>
+                      <NumberPop value={counts[f.value]!} />
+                    </small>
+                  )}
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+          </Tabs.Root>
         </header>
-        <div className="flex-1 overflow-y-auto">
+        <div className="ds-inbox-scroll">
           {convexUser && isAuthenticated && (
             <MessageSearch
               key={convexUser._id}
@@ -516,11 +370,7 @@ function AccountMessages() {
                 setSearching(active);
                 if (!active) setFocusMessage(null);
               }}
-              onSelect={(id, messageId) => {
-                setSelectedId(id);
-                setFocusMessage(messageId ?? null);
-                setMobileThread(true);
-              }}
+              onSelect={(id, messageId) => openConversation(id, messageId)}
             />
           )}
           {!searching && (
@@ -529,47 +379,53 @@ function AccountMessages() {
                 <BlockedUsers />
               )}
               {inboxSummary && !inboxSummary.ready && (
-                <p role="status" className="p-3 text-xs text-slate-500">
+                <p role="status" className="ds-inbox-note">
                   Updating inbox history and folder counts…
                 </p>
               )}
               {inboxStatus === "LoadingFirstPage" ? (
-                <p className="p-5 text-sm text-slate-500">
+                <p role="status" className="ds-inbox-note">
                   Loading conversations…
                 </p>
-              ) : !filtered?.length ? (
-                <div className="p-6 text-center text-sm text-slate-500">
-                  <MessageSquare className="h-10 w-10 mx-auto mb-3 text-slate-300" />
-                  {inboxStatus === "CanLoadMore" || !inboxSummary?.ready
-                    ? "No conversations loaded yet. More history may still be available."
-                    : "No conversations in this folder."}
-                </div>
+              ) : !conversations.length ? (
+                folder !== "blocked" && (
+                  <Empty
+                    title={
+                      folder === "all"
+                        ? "No conversations yet"
+                        : `No ${folder} conversations`
+                    }
+                  >
+                    {inboxStatus === "CanLoadMore" || !inboxSummary?.ready
+                      ? "No conversations shown yet. Older conversations may still be on the way."
+                      : folder === "all"
+                        ? "Messages with travelers and property owners appear here."
+                        : "Conversations you move to this folder appear here."}
+                  </Empty>
+                )
               ) : (
-                filtered.map((conv) => (
+                conversations.map((conv) => (
                   <ConversationItem
                     key={conv._id}
                     conv={conv}
                     selected={selectedId === conv._id}
                     userId={convexUser!._id}
-                    onClick={() => {
-                      setSelectedId(conv._id);
-                      setFocusMessage(null);
-                      setMobileThread(true);
-                    }}
+                    onClick={() => openConversation(conv._id)}
                   />
                 ))
               )}
               {inboxStatus === "CanLoadMore" && (
-                <Button
-                  className="m-3"
-                  variant="outline"
-                  onClick={() => loadConversations(20)}
-                >
-                  More conversations
-                </Button>
+                <div className="ds-inbox-more">
+                  <Button
+                    variant="secondary"
+                    onClick={() => loadConversations(20)}
+                  >
+                    More conversations
+                  </Button>
+                </div>
               )}
               {inboxStatus === "LoadingMore" && (
-                <p role="status" className="p-3 text-sm">
+                <p role="status" className="ds-inbox-note">
                   Loading more conversations…
                 </p>
               )}
@@ -577,137 +433,112 @@ function AccountMessages() {
           )}
         </div>
       </aside>
-      <section
-        className={cn(
-          "flex-1 flex-col bg-white min-w-0",
-          mobileThread ? "flex" : "hidden md:flex",
-        )}
-      >
+      <section className="ds-thread" aria-label="Conversation">
         {!selected ? (
-          <div className="flex-1 flex flex-col items-center justify-center text-slate-500 p-8 text-center">
-            <MessageSquare className="h-14 w-14 text-slate-300 mb-4" />
-            <h2 className="font-medium">
+          <div className="ds-empty ds-inbox-empty" style={{ flex: 1 }}>
+            <ChatCircle size={40} aria-hidden="true" />
+            <h3>
               {selectedId
                 ? selected === undefined
                   ? "Loading conversation…"
                   : "Conversation unavailable"
                 : "Select a conversation"}
-            </h2>
-            <p className="text-sm mt-2">
-              Choose a conversation to read and reply.
-            </p>
+            </h3>
+            <p>Choose a conversation to read and reply.</p>
           </div>
         ) : (
           <>
-            <header className="bg-white border-b p-4 space-y-3">
+            <header className="ds-thread-head">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="ds-thread-back"
+                aria-label="Back to conversations"
+                onClick={() => setMobileThread(false)}
+              >
+                <ArrowLeft size={16} />
+              </Button>
+              <Avatar
+                name={selected.otherUser?.name}
+                src={selected.otherUser?.avatar}
+              />
+              <div>
+                <h2>
+                  <span>{otherName}</span>
+                  <PresenceDot presence={presence} />
+                </h2>
+                <p>
+                  <House size={12} aria-hidden="true" />
+                  <span>{selected.listing?.title ?? "Unavailable property"}</span>
+                </p>
+              </div>
+              <ConversationActions
+                busy={busy}
+                archived={selected.archived}
+                blockedByMe={selected.blockedByMe}
+                onUnread={() =>
+                  perform(
+                    () => setUnread({ conversationId: selected._id }),
+                    "Marked unread",
+                    true,
+                  )
+                }
+                onArchive={() =>
+                  perform(
+                    () =>
+                      archive({
+                        conversationId: selected._id,
+                        archived: !selected.archived,
+                      }),
+                    selected.archived
+                      ? "Conversation restored"
+                      : "Conversation archived",
+                    true,
+                  )
+                }
+                onBlock={() => {
+                  if (
+                    window.confirm(
+                      selected.blockedByMe
+                        ? "Unblock this person? Any block they set still applies."
+                        : "Block this person? Messaging in both directions stops across all properties.",
+                    )
+                  )
+                    void perform(
+                      () =>
+                        block({
+                          conversationId: selected._id,
+                          blocked: !selected.blockedByMe,
+                        }),
+                      selected.blockedByMe ? "Unblocked" : "Blocked",
+                      true,
+                    );
+                }}
+              />
+            </header>
+            <div className="ds-thread-context">
               <ConversationDetails
                 key={selected._id}
                 conversationId={selected._id}
                 listingId={selected.listingId}
               />
-              <div className="flex items-center gap-3">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="md:hidden"
-                  aria-label="Back to conversations"
-                  onClick={() => setMobileThread(false)}
-                >
-                  <ArrowLeft className="h-5 w-5" />
-                </Button>
-                <div className="flex-1 min-w-0">
-                  <h2 className="font-semibold truncate">
-                    {selected.otherUser?.name ?? "Deleted account"}
-                  </h2>
-                  <p className="text-xs text-slate-500 flex gap-1 items-center">
-                    <Home className="h-3 w-3" />
-                    {selected.listing?.title ?? "Unavailable property"}
-                  </p>
-                </div>
-              </div>
-              <div className="flex gap-2 flex-wrap">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() =>
-                    perform(
-                      () => setUnread({ conversationId: selected._id }),
-                      "Marked unread",
-                      true,
-                    )
-                  }
-                >
-                  Mark unread
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() =>
-                    perform(
-                      () =>
-                        archive({
-                          conversationId: selected._id,
-                          archived: !selected.archived,
-                        }),
-                      selected.archived
-                        ? "Conversation restored"
-                        : "Conversation archived",
-                      true,
-                    )
-                  }
-                >
-                  {selected.archived ? "Unarchive" : "Archive"}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        selected.blockedByMe
-                          ? "Unblock this user? Any block they set still applies."
-                          : "Block this user? Messaging in both directions will stop across all properties.",
-                      )
-                    )
-                      perform(
-                        () =>
-                          block({
-                            conversationId: selected._id,
-                            blocked: !selected.blockedByMe,
-                          }),
-                        selected.blockedByMe
-                          ? "User unblocked"
-                          : "User blocked",
-                        true,
-                      );
-                  }}
-                >
-                  {selected.blockedByMe ? "Unblock user" : "Block user"}
-                </Button>
-              </div>
-            </header>
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {(
-                focusMessage
-                  ? matchWindow === undefined
-                  : status === "LoadingFirstPage"
-              ) ? (
-                <p>Loading messages…</p>
+            </div>
+            <div className="ds-thread-body" aria-live="polite">
+              {threadLoading ? (
+                <p className="ds-thread-status" role="status">
+                  Loading messages…
+                </p>
               ) : (
                 <>
                   {focusMessage && (
-                    <div className="rounded-lg border bg-white p-3 text-sm space-y-2">
-                      <p>
+                    <div className="ds-thread-notice">
+                      <span>
                         {matchWindow
                           ? "Showing the search match and nearby messages."
                           : "This saved message is unavailable."}
-                      </p>
+                      </span>
                       <Button
-                        variant="outline"
-                        size="sm"
+                        variant="secondary"
                         onClick={() => setFocusMessage(null)}
                       >
                         View latest messages
@@ -715,75 +546,71 @@ function AccountMessages() {
                     </div>
                   )}
                   {!focusMessage && status === "CanLoadMore" && (
-                    <Button variant="outline" onClick={() => loadMore(50)}>
+                    <Button
+                      variant="secondary"
+                      className="ds-thread-older"
+                      onClick={() => loadMore(50)}
+                    >
                       Load older messages
                     </Button>
                   )}
                   {!focusMessage && status === "LoadingMore" && (
-                    <p>Loading older messages…</p>
+                    <p className="ds-thread-status" role="status">
+                      Loading older messages…
+                    </p>
                   )}
-                  {messages.map((message, i) => (
-                    <div
-                      key={message._id}
-                      ref={message._id === focusMessage ? matchRef : undefined}
-                      className={
-                        message._id === focusMessage
-                          ? "rounded-lg ring-2 ring-ring/30 p-2"
-                          : undefined
-                      }
-                      aria-label={
-                        message._id === focusMessage
-                          ? "Search match"
-                          : undefined
+                  {timeline.map((item, i) => (
+                    <Fragment
+                      key={
+                        item.kind === "message" ? item.message._id : item.event._id
                       }
                     >
                       {(i === 0 ||
-                        new Date(message.createdAt).toDateString() !==
-                          new Date(
-                            messages[i - 1].createdAt,
-                          ).toDateString()) && (
-                        <p className="text-center text-xs text-slate-400 py-3">
-                          {formatDate(message.createdAt)}
-                        </p>
+                        new Date(item.at).toDateString() !==
+                          new Date(timeline[i - 1].at).toDateString()) && (
+                        <p className="ds-thread-day">{formatDate(item.at)}</p>
                       )}
-                      <MessageBubble
-                        message={message}
-                        mine={message.senderId === convexUser?._id}
-                      />
-                    </div>
+                      {item.kind === "message" ? (
+                        <div
+                          ref={
+                            item.message._id === focusMessage
+                              ? matchRef
+                              : undefined
+                          }
+                        >
+                          <MessageBubble
+                            message={item.message}
+                            mine={item.message.senderId === convexUser?._id}
+                            focused={item.message._id === focusMessage}
+                          />
+                        </div>
+                      ) : (
+                        <ThreadEventRow event={item.event} otherName={otherName} />
+                      )}
+                    </Fragment>
                   ))}
                   {sending?.conversationId === selected._id &&
                     !newestFirst.some(
                       (m) => m.clientRequestId === sending.requestId,
-                    ) && (
-                      <div
-                        className="ml-auto max-w-[85%] rounded-xl bg-primary/80 text-white p-4 text-sm"
-                        role="status"
-                      >
-                        <p className="whitespace-pre-wrap break-words">
-                          {sending.content}
-                        </p>
-                        <p className="flex gap-1 items-center text-xs mt-2">
-                          <Clock className="w-3 h-3" />
-                          Sending…
-                        </p>
-                      </div>
-                    )}
+                    ) && <PendingBubble content={sending.content} />}
+                  {!focusMessage && (
+                    <TypingIndicator presence={presence} name={otherName} />
+                  )}
                   <div ref={endRef} />
                 </>
               )}
             </div>
-            <div className="bg-white border-t p-4">
+            <div className="ds-composer">
               {selected.cannotMessage ? (
-                <p className="text-sm text-slate-600">
+                <p className="ds-composer-closed">
                   {selected.contactRestricted
                     ? "Contact is disabled while an account review is in progress. Existing messages remain available."
                     : selected.blockedByMe
-                      ? "You blocked this user. Unblock them to resume messaging."
+                      ? "You blocked this person. Unblock them to resume messaging."
                       : "Messaging is currently unavailable between these accounts."}
                 </p>
               ) : !selected.listing || !selected.otherUser ? (
-                <p className="text-sm text-slate-500">
+                <p className="ds-composer-closed">
                   This conversation is read-only because its property or account
                   is unavailable.
                 </p>
@@ -795,20 +622,21 @@ function AccountMessages() {
                     disabled={!!sending}
                   />
                   {failedSend?.conversationId === selected._id && (
-                    <p role="alert" className="text-sm text-red-700 mb-2">
+                    <p role="alert" className="ds-composer-alert">
                       Send failed. Your draft is still here; press Send to
                       retry.
                     </p>
                   )}
-                  <div className="flex gap-3 items-end">
+                  <div className="ds-composer-box">
                     <label htmlFor="message-draft" className="sr-only">
                       Message
                     </label>
-                    <Textarea
+                    <textarea
                       id="message-draft"
                       ref={textareaRef}
                       value={draft}
                       onChange={(e) => updateDraft(e.target.value)}
+                      onBlur={() => setTyping(false)}
                       maxLength={2000}
                       onKeyDown={(e) => {
                         if (
@@ -817,25 +645,25 @@ function AccountMessages() {
                           !e.nativeEvent.isComposing
                         ) {
                           e.preventDefault();
-                          handleSend();
+                          void handleSend();
                         }
                       }}
                       rows={2}
-                      className="resize-none"
-                      placeholder="Type a message…"
+                      placeholder={`Message ${otherName}…`}
                     />
                     <Button
+                      variant="primary"
                       size="icon"
                       aria-label="Send message"
                       disabled={!draft.trim() || !!sending}
-                      onClick={handleSend}
+                      onClick={() => void handleSend()}
                     >
-                      <Send className="w-4 h-4" />
+                      <PaperPlaneRight size={15} weight="fill" />
                     </Button>
                   </div>
-                  <p className="text-xs text-slate-500 mt-2">
-                    {draft.length}/2,000 · Enter to send · Shift+Enter for a new
-                    line
+                  <p className="ds-composer-hint">
+                    <span>{draft.length.toLocaleString("en-US")}/2,000</span>
+                    <span>Enter to send · Shift+Enter for a new line</span>
                   </p>
                 </>
               )}
@@ -844,5 +672,53 @@ function AccountMessages() {
         )}
       </section>
     </div>
+  );
+}
+
+function ConversationActions({
+  busy,
+  archived,
+  blockedByMe,
+  onUnread,
+  onArchive,
+  onBlock,
+}: {
+  busy: boolean;
+  archived: boolean;
+  blockedByMe: boolean;
+  onUnread: () => void;
+  onArchive: () => void;
+  onBlock: () => void;
+}) {
+  return (
+    <Menu.Root>
+      <Menu.Trigger
+        className="ds-button ds-button--ghost ds-button--icon"
+        aria-label="Conversation actions"
+        disabled={busy}
+      >
+        <DotsThree size={18} weight="bold" />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <div className="furnish-ui ds-portal">
+          <Menu.Positioner side="bottom" align="end" sideOffset={6}>
+            <Menu.Popup className="ds-menu">
+              <Menu.Item className="ds-menu-item" onClick={onUnread}>
+                Mark unread
+              </Menu.Item>
+              <Menu.Item className="ds-menu-item" onClick={onArchive}>
+                {archived ? "Move to inbox" : "Archive"}
+              </Menu.Item>
+              <Menu.Item
+                className="ds-menu-item ds-menu-item--danger"
+                onClick={onBlock}
+              >
+                {blockedByMe ? "Unblock" : "Block"}
+              </Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </div>
+      </Menu.Portal>
+    </Menu.Root>
   );
 }

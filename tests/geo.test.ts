@@ -20,6 +20,7 @@ import {
   parseSearchParams,
   searchParams,
 } from "../lib/search";
+import { searchPage } from "./helpers/search";
 const modules = import.meta.glob("../convex/**/*.ts"),
   now = Date.UTC(2026, 9, 24),
   paginationOpts = { cursor: null, numItems: 10 };
@@ -51,11 +52,11 @@ async function setup() {
   const t = convexTest(schema, modules);
   await geospatial.register(t);
   const ids = await t.run(async (ctx) => {
-    const make = (clerkId: string, role: "landlord" | "tenant" | "admin") =>
+    const make = (authUserId: string, role: "landlord" | "tenant" | "admin") =>
       ctx.db.insert("users", {
-        clerkId,
-        name: clerkId,
-        email: `${clerkId}@example.test`,
+        authUserId,
+        name: authUserId,
+        email: `${authUserId}@example.test`,
         role,
         createdAt: now,
       });
@@ -178,7 +179,9 @@ describe("private geocoding and map-area search", () => {
     ])
       expect(JSON.stringify(rows)).not.toContain(secret);
     expect((await f.t.query(api.listings.getFeatured, {}))[0].address).toBe("");
-    expect((await f.t.query(api.listings.search, {}))[0].address).toBe("");
+    const [searchRow] = await searchPage(f.t, {});
+    expect(searchRow).toBeDefined();
+    expect(searchRow).not.toHaveProperty("address");
     await expect(
       f.owner.action(api.geo.lookupListing, {
         listingId: f.listing,

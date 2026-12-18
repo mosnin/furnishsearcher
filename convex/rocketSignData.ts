@@ -1,4 +1,5 @@
 import { findActiveUser } from "./lib/auth";
+import { currentAuthUser } from "./lib/authUsers";
 import { v } from "convex/values";
 import {
   query,
@@ -21,6 +22,7 @@ import {
   rentalDocumentDoc,
   versionDoc,
 } from "./validators/rentalDocs";
+import { userError } from "./lib/errors";
 export const capabilities = query({
   args: {},
   returns: v.object({
@@ -46,7 +48,7 @@ export const consent = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const { doc, user, inquiry } = await requireDocument(ctx, args.documentId),
-      identity = await ctx.auth.getUserIdentity();
+      authUser = await currentAuthUser(ctx);
     requireDocumentWork(inquiry.status);
     if (
       !args.agreed ||
@@ -57,21 +59,20 @@ export const consent = mutation({
       !["lease", "addendum"].includes(doc.kind) ||
       doc.creatorId !== inquiry.landlordId
     )
-      throw new Error(
+      throw userError(
         "Review the current owner-shared lease or addendum and confirm permission for Rocket Lawyer signing.",
       );
     if (
-      identity?.emailVerified !== true ||
-      typeof identity.email !== "string" ||
-      !/^\S+@\S+\.\S+$/.test(identity.email)
+      authUser?.emailVerified !== true ||
+      !/^\S+@\S+\.\S+$/.test(authUser.email)
     )
-      throw new Error(
+      throw userError(
         "Electronic signing requires a verified email from your sign-in account. Verify your email or contact support.",
       );
     await requireMessagingAllowed(ctx, inquiry.tenantId, inquiry.landlordId);
     const legalName = args.legalName.trim();
     if (legalName.length < 2 || legalName.length > 160)
-      throw new Error("Enter your own legal name of 2–160 characters.");
+      throw userError("Enter your own legal name of 2–160 characters.");
     const old = await ctx.db
         .query("rentalSignatureConsents")
         .withIndex("by_version_user", (q) =>
@@ -83,7 +84,7 @@ export const consent = mutation({
         versionId: args.versionId,
         userId: user._id,
         legalName,
-        email: identity.email.toLowerCase(),
+        email: authUser.email.toLowerCase(),
         verifiedAt: Date.now(),
         expiresAt: Date.now() + 24 * 3600000,
       };
@@ -169,7 +170,7 @@ export const begin = internalMutation({
       doc.creatorId !== user._id ||
       !args.confirmed
     )
-      throw new Error(
+      throw userError(
         "Only the owner can send the mutually approved document for signatures.",
       );
     const previous = doc.signingSessionId
@@ -178,11 +179,11 @@ export const begin = internalMutation({
     if (!previous?.creationAttemptedAt) {
       const paid = await activePaidSubscription(ctx, user._id, true);
       if (!paid)
-        throw new Error(
+        throw userError(
           "An active paid landlord subscription is required to start signing.",
         );
       if ((paid.mode === "test" ? "sandbox" : "prod") !== cfg.mode)
-        throw new Error("Signing and subscription environments must match.");
+        throw userError("Signing and subscription environments must match.");
     }
     if (previous) return previous._id;
     if (
@@ -191,7 +192,7 @@ export const begin = internalMutation({
       doc.state !== "shared" ||
       !["lease", "addendum"].includes(doc.kind)
     )
-      throw new Error("Review and share this exact lease version first.");
+      throw userError("Review and share this exact lease version first.");
     await requireMessagingAllowed(ctx, inquiry.tenantId, inquiry.landlordId);
     const owner = await ctx.db
         .query("rentalSignatureConsents")
@@ -211,11 +212,11 @@ export const begin = internalMutation({
       owner.expiresAt < Date.now() ||
       tenant.expiresAt < Date.now()
     )
-      throw new Error(
+      throw userError(
         "Both stay participants must confirm this version, their own legal names and verified emails within the last 24 hours.",
       );
     if (owner.email === tenant.email)
-      throw new Error("Each signer needs their own verified email account.");
+      throw userError("Each signer needs their own verified email account.");
     const id = await ctx.db.insert("rentalSignatures", {
       documentId: doc._id,
       versionId: args.versionId,
@@ -251,19 +252,19 @@ export const session = internalQuery({
   }),
   handler: async (ctx, args) => {
     const s = await ctx.db.get(args.id);
-    if (!s) throw new Error("Signing session unavailable.");
+    if (!s) throw userError("Signing session unavailable.");
     const doc = await ctx.db.get(s.documentId);
     if (
       !doc ||
       doc.signingSessionId !== s._id ||
       (doc.latestVersionId !== s.versionId && s.state !== "completed")
     )
-      throw new Error("The document version or signing session changed.");
+      throw userError("The document version or signing session changed.");
     if (args.requireParticipant) await requireDocument(ctx, s.documentId);
     const version = await ctx.db.get(s.versionId);
-    if (!version) throw new Error("Signing source version is unavailable.");
+    if (!version) throw userError("Signing source version is unavailable.");
     if (rocketConfig().mode !== s.mode)
-      throw new Error(
+      throw userError(
         "Signing environment changed. Review this session before continuing.",
       );
     return { s, doc, version };
@@ -506,11 +507,11 @@ export const beforeTransfer = internalQuery({
       doc.latestVersionId !== s.versionId ||
       ["completed", "cancelled"].includes(s.state)
     )
-      throw new Error(
+      throw userError(
         "The document or signing preparation changed. Refresh its status.",
       );
     const inquiry = await ctx.db.get(doc.inquiryId);
-    if (!inquiry) throw new Error("This stay is unavailable.");
+    if (!inquiry) throw userError("This stay is unavailable.");
     requireDocumentWork(inquiry.status);
     await requireMessagingAllowed(ctx, inquiry.tenantId, inquiry.landlordId);
     return null;
@@ -529,9 +530,9 @@ export const caller = internalQuery({
   returns: v.id("users"),
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Sign in.");
+    if (!identity) throw userError("Sign in.");
     const user = await findActiveUser(ctx, identity.subject);
-    if (!user) throw new Error("Complete your profile.");
+    if (!user) throw userError("Complete your profile.");
     return user._id;
   },
 });
@@ -545,7 +546,7 @@ export const withdrawConsent = mutation({
   handler: async (ctx, args) => {
     const { doc, user } = await requireDocument(ctx, args.documentId);
     if (doc.signingSessionId)
-      throw new Error(
+      throw userError(
         "Signing has started. Manage the current provider request with your stay partner.",
       );
     const consent = await ctx.db
@@ -595,7 +596,7 @@ export const stopPreparation = mutation({
       s.creationAttemptedAt ||
       ["completed", "cancelled"].includes(s.state)
     )
-      throw new Error(
+      throw userError(
         "The provider may already have this document. Review its signing state or contact support before stopping it.",
       );
     await ctx.db.patch(s._id, { state: "cancelled", updatedAt: Date.now() });

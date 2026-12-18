@@ -2,19 +2,14 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@clerk/nextjs";
-import { useQuery } from "convex/react";
-import { api } from "@/convex/_generated/api";
-import { Skeleton } from "@/components/ui/skeleton";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { dashboardHome } from "@/lib/dashboard-access";
 
+/** `/dashboard` sends each account to its role's home page. */
 export default function DashboardPage() {
   const router = useRouter();
-  const { userId, isLoaded } = useAuth();
-
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    userId ? { clerkId: userId } : "skip"
-  );
+  const { authUserId: userId, isLoaded } = useAuthState();
+  const convexUser = useCurrentAccount();
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -23,31 +18,13 @@ export default function DashboardPage() {
       return;
     }
     if (convexUser === undefined) return; // still loading
-
-    if (convexUser === null) {
-      // User not in Convex yet — default to tenant
-      router.replace("/dashboard/tenant");
-      return;
-    }
-
-    const role = convexUser.role;
-    if (role === "admin") {
-      router.replace("/dashboard/admin");
-    } else if (role === "landlord") {
-      router.replace("/dashboard/landlord");
-    } else {
-      router.replace("/dashboard/tenant");
-    }
+    // No app account yet: the traveler home is the safe default.
+    router.replace(dashboardHome(convexUser?.role ?? "tenant"));
   }, [isLoaded, userId, convexUser, router]);
 
   return (
-    <div className="flex h-full items-center justify-center p-8">
-      <div className="space-y-4 w-64 text-center">
-        <Skeleton className="h-6 w-40 mx-auto" />
-        <Skeleton className="h-4 w-56 mx-auto" />
-        <Skeleton className="h-4 w-48 mx-auto" />
-        <p className="text-sm text-slate-500 mt-4">Redirecting to your dashboard…</p>
-      </div>
+    <div className="ds-empty" role="status">
+      Opening your dashboard…
     </div>
   );
 }

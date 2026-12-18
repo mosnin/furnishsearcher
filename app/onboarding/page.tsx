@@ -1,30 +1,65 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth, useUser } from "@clerk/nextjs";
-import { useMutation, useAction } from "convex/react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useConvexAuth, useMutation, useAction } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Search, Home, Loader2 } from "lucide-react";
+import { MagnifyingGlass, House } from "@phosphor-icons/react";
 import wizard from "@/components/onboardingwizard.module.css";
 import Link from "next/link";
 import { toast } from "sonner";
+import { dashboardHome } from "@/lib/dashboard-access";
+import { safeReturnTo } from "@/lib/auth-redirect";
+import { errorMessage } from "@/lib/errors";
 
 type Role = "tenant" | "landlord";
 
+/** useSearchParams needs a Suspense boundary so the route can prerender. */
 export default function OnboardingPage() {
+  return (
+    <Suspense fallback={<main className={wizard.shell} aria-busy="true" />}>
+      <Onboarding />
+    </Suspense>
+  );
+}
+
+function Onboarding() {
   const router = useRouter();
-  const { userId } = useAuth();
-  const { user } = useUser();
-  const getOrCreate = useMutation(api.users.getOrCreate);
+  const params = useSearchParams();
+  const returnTo = safeReturnTo(params.get("redirect"), "");
+  const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
+  const ensureCurrent = useMutation(api.users.ensureCurrent);
   const updateRole = useMutation(api.users.updateRole);
-  const applyReferral = useMutation(api.referrals.applyReferralCode);
   const sendWelcome = useAction(api.emails.sendWelcomeEmail);
 
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [referralCode, setReferralCode] = useState("");
   const [showReferral, setShowReferral] = useState(false);
+  const [review, setReview] = useState(false);
+  const checked = useRef(false);
+
+  // Set up (or find) the account for this sign-in; leave if it is already set up.
+  useEffect(() => {
+    if (authLoading) return;
+    if (!isAuthenticated) {
+      router.replace("/sign-in?redirect=%2Fonboarding");
+      return;
+    }
+    if (checked.current) return;
+    checked.current = true;
+    void ensureCurrent({})
+      .then((result) => {
+        if (result.status === "link_review") setReview(true);
+        else if (result.status === "ready")
+          router.replace(returnTo || dashboardHome(result.user!.role));
+      })
+      .catch((error) => {
+        toast.error(
+          errorMessage(error, "We could not open your account. Log in again."),
+        );
+      });
+  }, [authLoading, isAuthenticated, ensureCurrent, router, returnTo]);
 
   async function handleRoleSelect(role: Role) {
     if (isLoading) return;
@@ -32,76 +67,71 @@ export default function OnboardingPage() {
   }
 
   async function handleContinue() {
-    if (!selectedRole || !userId || !user) return;
+    if (!selectedRole || !isAuthenticated) return;
     setIsLoading(true);
 
     try {
-      const primaryEmail = user.primaryEmailAddress?.emailAddress ?? "";
-      const fullName =
-        user.fullName ?? user.username ?? primaryEmail.split("@")[0] ?? "User";
-      const avatar = user.imageUrl ?? undefined;
-
-      // Upsert the user record in Convex
-      const convexUser = await getOrCreate({
-        clerkId: userId,
-        name: fullName,
-        email: primaryEmail,
-        avatar,
+      // Name and email come from the verified sign-in on the server.
+      const { status, user } = await ensureCurrent({
+        referralCode: referralCode.trim() || undefined,
       });
-
-      if (!convexUser) {
-        throw new Error("Failed to create user record.");
+      if (status === "link_review" || !user) {
+        setReview(true);
+        setIsLoading(false);
+        return;
       }
-
-      if (convexUser.accountTypePending !== true) {
-        router.replace(
-          convexUser.role === "admin"
-            ? "/dashboard/admin"
-            : convexUser.role === "landlord"
-              ? "/dashboard/landlord"
-              : "/dashboard/tenant",
-        );
+      if (status === "ready") {
+        router.replace(returnTo || dashboardHome(user.role));
         return;
       }
       // Choose the new account type exactly once.
-      if (convexUser.accountTypePending === true) {
-        await updateRole({
-          userId: convexUser._id,
-          role: selectedRole,
-        });
-      }
+      await updateRole({ userId: user._id, role: selectedRole });
 
-      // Apply referral code if provided (silently ignore errors)
-      if (referralCode.trim()) {
-        try {
-          await applyReferral({
-            code: referralCode.trim().toUpperCase(),
-            newUserId: convexUser._id,
-          });
-        } catch {
-          // Invalid or already-used code — not a fatal error
-        }
-      }
-
-      // Fire welcome email (non-blocking — errors are logged server-side)
-      await sendWelcome({
-        toEmail: primaryEmail,
-        toName: fullName,
+      // The welcome email never blocks setup: the account type is already saved,
+      // so a mail failure must not leave the person on this step.
+      void sendWelcome({
+        toEmail: user.email,
+        toName: user.displayName || user.name,
         role: selectedRole,
-      });
+      }).catch(() => undefined);
 
       // Redirect to the appropriate dashboard
       router.push(
         selectedRole === "landlord"
           ? "/dashboard/landlord/listings/new"
-          : "/dashboard/tenant",
+          : returnTo || "/dashboard/tenant",
       );
     } catch (err) {
-      console.error("Onboarding error:", err);
-      toast.error("Something went wrong. Please try again.");
+      toast.error(
+        errorMessage(
+          err,
+          "We could not finish setting up your account. Try again.",
+        ),
+      );
       setIsLoading(false);
     }
   }
+
+  if (review)
+    return (
+      <main className={wizard.shell}>
+        <p className={wizard.eyebrow}>Welcome back to globe</p>
+        <h1 className={wizard.heading}>We need to confirm your account.</h1>
+        <p className={wizard.intro}>
+          This email belongs to an existing globe account that our team checks
+          by hand before it can be used. We will email you when it is ready.
+          Nothing in the account has changed.
+        </p>
+        <div className={wizard.navigation}>
+          <Link className={wizard.back} href="/">
+            Back to explore
+          </Link>
+          <Link className={wizard.continue} href="/contact">
+            Contact support
+          </Link>
+        </div>
+      </main>
+    );
 
   return (
     <main className={wizard.shell}>
@@ -120,28 +150,29 @@ export default function OnboardingPage() {
                 title: "Find a furnished home",
                 description:
                   "Explore monthly rentals and connect with property owners.",
-                icon: Search,
+                icon: MagnifyingGlass,
               },
               {
                 role: "landlord",
                 title: "Share your property",
                 description:
                   "Create your listing and manage monthly stay requests.",
-                icon: Home,
+                icon: House,
               },
             ] as const
           ).map((option) => (
             <button
+              type="button"
               key={option.role}
               className={wizard.choice}
               aria-pressed={selectedRole === option.role}
               disabled={isLoading}
               onClick={() => handleRoleSelect(option.role)}
             >
-              <option.icon strokeWidth={1.5} />
+              <option.icon size={25} weight="regular" aria-hidden="true" />
               <span>
                 <strong>{option.title}</strong>
-                <p>{option.description}</p>
+                <small>{option.description}</small>
               </span>
               <span className={wizard.circle} aria-hidden="true" />
             </button>
@@ -149,7 +180,7 @@ export default function OnboardingPage() {
         </div>
         <div className={wizard.referral}>
           {!showReferral ? (
-            <button onClick={() => setShowReferral(true)}>
+            <button type="button" onClick={() => setShowReferral(true)}>
               Have a referral code?
             </button>
           ) : (
@@ -166,20 +197,15 @@ export default function OnboardingPage() {
         </div>
       </div>
       <div className={wizard.navigation}>
-        <Link href="/">Back to explore</Link>
+        <Link className={wizard.back} href="/">
+          Back to explore
+        </Link>
         <button
           className={wizard.continue}
           onClick={handleContinue}
           disabled={!selectedRole || isLoading}
         >
-          {isLoading ? (
-            <span className="inline-flex items-center gap-2">
-              <Loader2 size={16} className="animate-spin" />
-              Setting up…
-            </span>
-          ) : (
-            "Continue"
-          )}
+          {isLoading ? "Setting up…" : "Continue"}
         </button>
       </div>
       <p className={wizard.note}>
@@ -188,14 +214,8 @@ export default function OnboardingPage() {
       </p>
       <p className={wizard.note}>
         By continuing you agree to our{" "}
-        <Link href="/terms" className="underline">
-          Terms of Service
-        </Link>{" "}
-        and{" "}
-        <Link href="/privacy" className="underline">
-          Privacy Policy
-        </Link>
-        .
+        <Link href="/terms">terms of service</Link> and{" "}
+        <Link href="/privacy">privacy policy</Link>.
       </p>
     </main>
   );

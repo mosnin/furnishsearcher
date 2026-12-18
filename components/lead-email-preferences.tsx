@@ -10,8 +10,9 @@ import {
 } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui-system/primitives";
+import styles from "./lead-email-preferences.module.css";
+import { errorMessage } from "@/lib/errors";
 
 export function LeadEmailPreferences() {
   const { isAuthenticated } = useConvexAuth();
@@ -61,23 +62,26 @@ export function LeadEmailPreferences() {
           : "Account email default saved.",
       );
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Could not save email settings.",
-      );
+      setError(errorMessage(e, "Could not save email settings."));
     } finally {
       setBusy(false);
     }
   }
   return (
-    <div className="space-y-3 border-t pt-4">
-      <h3 className="font-medium">Lead notification email</h3>
-      <div className="space-y-2">
-        <Label htmlFor="lead-email-scope">
+    <section
+      className="flex flex-col gap-3"
+      aria-labelledby="lead-email-heading"
+    >
+      <h3 id="lead-email-heading" className="m-0 text-[13px] font-[600]">
+        Lead notification email
+      </h3>
+      <div className="ds-field">
+        <label htmlFor="lead-email-scope">
           Account default or rental space
-        </Label>
+        </label>
         <select
           id="lead-email-scope"
-          className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm"
+          className="w-full min-w-0 px-2.5"
           value={listingId}
           disabled={busy || !defaults}
           onChange={(e) => {
@@ -97,7 +101,8 @@ export function LeadEmailPreferences() {
         {status === "CanLoadMore" && (
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
+            className="self-start"
             disabled={busy}
             onClick={() => loadMore(30)}
           >
@@ -105,16 +110,16 @@ export function LeadEmailPreferences() {
           </Button>
         )}
         {(status === "LoadingFirstPage" || status === "LoadingMore") && (
-          <p role="status" className="text-sm">
+          <p role="status" className="ds-caption m-0 font-normal">
             Loading rental spaces…
           </p>
         )}
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="lead-email-setting">Email new leads</Label>
+      <div className="ds-field">
+        <label htmlFor="lead-email-setting">Email new leads</label>
         <select
           id="lead-email-setting"
-          className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+          className="w-full min-w-0 px-2.5"
           value={current ? value : "loading"}
           disabled={busy || !current}
           onChange={(e) => change(e.target.value)}
@@ -132,7 +137,7 @@ export function LeadEmailPreferences() {
         </select>
       </div>
       {!!listingId && selected && (
-        <p className="text-sm text-slate-600">
+        <p className="ds-caption m-0">
           Email is {selected.enabled ? "on" : "off"} for this rental space
           {selected.override === null
             ? " using your account default"
@@ -141,38 +146,38 @@ export function LeadEmailPreferences() {
         </p>
       )}
       {current && !current.canEmail && (
-        <p className="text-sm text-slate-600">
+        <p className="ds-caption m-0">
           Email delivery requires current account-email confirmation.{" "}
-          <Link href="/dashboard/profile" className="underline">
+          <Link href="/dashboard/profile" className="ds-link">
             Review email confirmation in your profile
           </Link>
           .
         </p>
       )}
-      <p className="text-sm text-slate-600">
+      <p className="ds-caption m-0">
         Your inbox stays available when email is off. The account default
         applies to spaces without their own setting. One request sends at most
         one email if any eligible space has email on.
       </p>
-      <p className="text-xs text-slate-500">
+      <p className="ds-caption m-0">
         Changes apply before a send starts. Emails already sent or in progress
         cannot be recalled.
       </p>
       {busy && (
-        <p role="status" className="text-sm">
+        <p role="status" className="ds-caption m-0">
           Saving email setting…
         </p>
       )}
       {message && (
-        <p role="status" className="text-sm">
+        <p role="status" className="ds-caption m-0">
           {message}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className={styles.error}>
           {error}
         </p>
       )}
-    </div>
+    </section>
   );
 }

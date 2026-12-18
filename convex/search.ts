@@ -10,7 +10,16 @@ import { searchFields, searchResult } from "./validators/search";
 import { normalizeSearch } from "../lib/search";
 import { DAY } from "../lib/stays";
 import { normalizeCity } from "../lib/locations";
-import { matchSearch } from "./lib/search";
+import {
+  matchSearch,
+  searchIndexTerms,
+  SEARCH_TEXT_MIGRATION,
+} from "./lib/search";
+import { userError } from "./lib/errors";
+import { pathOptions, tagCursors } from "./lib/taggedCursor";
+
+/** Prefix on cursors of the full-text (`search_text`) path. */
+const TEXT_CURSOR = "txt:";
 export const listings = query({
   args: { ...searchFields, paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(searchResult),
@@ -48,7 +57,7 @@ export const listings = query({
     }
     if (filters.sort === "recommended") {
       if (!(await recommendationsReady(ctx)))
-        throw new Error(
+        throw userError(
           "Recommended order is being prepared. Choose another sort while it finishes.",
         );
     }
@@ -136,7 +145,7 @@ export const listings = query({
           .withIndex("by_name", (q) => q.eq("name", "geospatialV2"))
           .unique();
         if (!state?.complete)
-          throw new Error(
+          throw userError(
             "Map search is being prepared. Use a list search while it finishes.",
           );
       }
@@ -187,6 +196,45 @@ export const listings = query({
           ? `${legacyCursor ? "" : "geo2:"}${result.nextCursor}`
           : "",
       };
+    }
+    // Cursors of the full-text path carry a `txt:` prefix (like `geo2:` on the
+    // map path). When the searchTextV1 migration completes mid-pagination, a
+    // cursor from the ordinary index is not valid on the search index (or the
+    // reverse): such a cursor starts the new path from its first page.
+    const terms = searchIndexTerms(filters);
+    if (terms && filters.sort === "newest") {
+      // Free words and tags read the full-text index, best match first. Until
+      // every listing has `searchText` (listings.backfillSearchText), the
+      // ordinary index below answers and matchSearch applies the same words.
+      const textReady = await ctx.db
+        .query("dataMigrations")
+        .withIndex("by_name", (q) => q.eq("name", SEARCH_TEXT_MIGRATION))
+        .unique();
+      if (textReady?.complete) {
+        const types = filters.propertyTypes ?? [];
+        const result = await ctx.db
+          .query("listings")
+          .withSearchIndex("search_text", (q) => {
+            const search = q.search("searchText", terms).eq("status", "active");
+            const inState = filters.state
+              ? search.eq("searchState", filters.state)
+              : search;
+            return types.length === 1
+              ? inState.eq("propertyType", types[0])
+              : inState;
+          })
+          .filter((q) => q.neq(q.field("moderationHold"), true))
+          .paginate({
+            ...pathOptions(paginationOpts, TEXT_CURSOR, true),
+            numItems: Math.min(paginationOpts.numItems, 24),
+          });
+        const page = [];
+        for (const listing of result.page) {
+          const match = await matchSearch(ctx, listing, filters);
+          if (match) page.push(match);
+        }
+        return { ...tagCursors(result, TEXT_CURSOR), page };
+      }
     }
     const ready = await ctx.db
       .query("dataMigrations")
@@ -254,7 +302,7 @@ export const listings = query({
       if (filters[key] !== undefined)
         ordered = ordered.filter((q) => q.eq(q.field(key), filters[key]!));
     const result = await ordered.paginate({
-      ...paginationOpts,
+      ...pathOptions(paginationOpts, TEXT_CURSOR, false),
       numItems: Math.min(paginationOpts.numItems, 24),
       maximumRowsRead: 100,
     });

@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { House, Plus, ArrowUpRight } from "@phosphor-icons/react";
@@ -20,14 +19,13 @@ import {
 } from "@/components/dashboard/home-widgets";
 import OwnerNextSteps from "@/components/owner-next-steps";
 import { formatPrice } from "@/lib/utils";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import styles from "./page.module.css";
 
 export default function LandlordDashboardPage() {
-  const { userId } = useAuth();
+  const { authUserId: userId } = useAuthState();
   const [view, setView] = useState("overview");
-  const user = useQuery(
-    api.users.getByClerkId,
-    userId ? { clerkId: userId } : "skip",
-  );
+  const user = useCurrentAccount();
   const directory = useQuery(
     api.ownerDirectory.list,
     user?.role === "landlord"
@@ -85,7 +83,7 @@ export default function LandlordDashboardPage() {
           />
         </div>
         {view === "overview" ? (
-          <div className="ds-home-grid">
+          <div className={`ds-home-grid ${styles.grid}`}>
             <PerformanceWidget enabled={user?.role === "landlord"} />
             <Widget
               title="Recent portfolio"
@@ -142,7 +140,7 @@ export default function LandlordDashboardPage() {
               </div>
               <footer className="ds-widget-footer">
                 {directory?.isDone
-                  ? "All portfolio records loaded."
+                  ? "Covers all your rentals."
                   : "This preview covers your five newest rentals."}
               </footer>
             </Widget>
@@ -220,7 +218,7 @@ export default function LandlordDashboardPage() {
             </Widget>
           </div>
         ) : (
-          <div className="ds-home-grid">
+          <div className={`ds-home-grid ${styles.grid}`}>
             <PerformanceWidget enabled={user?.role === "landlord"} />
             <RecentMessages enabled={!!user} />
           </div>

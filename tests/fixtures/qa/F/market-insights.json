@@ -1,0 +1,40 @@
+{
+  "auth": null,
+  "results": {
+    "marketInsights:overview": {
+      "collectedSince": 1796914800001,
+      "demand": [
+        {
+          "buckets": [],
+          "count": null,
+          "kind": "search",
+          "visible": false
+        },
+        {
+          "buckets": [],
+          "count": null,
+          "kind": "inquiry",
+          "visible": false
+        },
+        {
+          "buckets": [],
+          "count": null,
+          "kind": "conversation",
+          "visible": false
+        },
+        {
+          "buckets": [],
+          "count": null,
+          "kind": "housing_request",
+          "visible": false
+        }
+      ],
+      "from": 1794355200000,
+      "mode": "test",
+      "scope": "all",
+      "supply": null,
+      "through": 1796914800001
+    },
+    "analytics:getPricesByCity": []
+  }
+}

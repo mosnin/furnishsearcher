@@ -1,5 +1,6 @@
 import { limitedText } from "../../lib/email-webhook";
 import { US_STATES, normalizeState } from "../../lib/locations";
+import { userError } from "./errors";
 
 export function steadilyAvailable() {
   return (
@@ -42,7 +43,7 @@ export function insuranceAddress(listing: {
     !Object.hasOwn(US_STATES, address.state) ||
     !/^\d{5}(-\d{4})?$/.test(address.zip_code)
   )
-    throw new Error(
+    throw userError(
       "Add a complete US property address before requesting an estimate.",
     );
   return address;
@@ -55,21 +56,21 @@ function record(value: unknown): Record<string, unknown> | null {
 export function estimateLink(value: unknown, listingId: string) {
   const estimates = record(value)?.estimates;
   if (!Array.isArray(estimates) || estimates.length !== 1)
-    throw new Error("Steadily did not return an estimate for this property.");
+    throw userError("Steadily did not return an estimate for this property.");
   const result = record(estimates[0]);
   if (
     result?.property_id !== listingId ||
     result.error ||
     typeof result.start_url !== "string"
   )
-    throw new Error(
+    throw userError(
       "Steadily could not prepare this property. You can continue on its website.",
     );
   let url: URL;
   try {
     url = new URL(result.start_url);
   } catch {
-    throw new Error("Steadily returned an invalid continuation link.");
+    throw userError("Steadily returned an invalid continuation link.");
   }
   if (
     url.protocol !== "https:" ||
@@ -78,7 +79,7 @@ export function estimateLink(value: unknown, listingId: string) {
     url.port ||
     !(url.hostname === "steadily.com" || url.hostname.endsWith(".steadily.com"))
   )
-    throw new Error("Steadily returned an unsupported continuation link.");
+    throw userError("Steadily returned an unsupported continuation link.");
   return url.toString();
 }
 export async function requestEstimate(
@@ -86,7 +87,7 @@ export async function requestEstimate(
   address: InsuranceAddress,
 ) {
   if (!steadilyAvailable())
-    throw new Error(
+    throw userError(
       "Insurance estimates require an approved Steadily connection.",
     );
   const response = await fetch("https://api.steadily.com/v1/quote/estimate", {
@@ -102,7 +103,7 @@ export async function requestEstimate(
   });
   if (!response.ok) {
     await response.body?.cancel();
-    throw new Error(
+    throw userError(
       "Steadily could not complete the estimate. No automatic retry was made.",
     );
   }

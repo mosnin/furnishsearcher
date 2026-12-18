@@ -14,3 +14,6 @@ dist/
 
 # Original hero footage is served from the official Pexels CDN.
 /public/media/globe-hero.mp4
+
+# local preview account (reserved email only)
+/.auth/

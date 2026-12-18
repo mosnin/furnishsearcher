@@ -23,3 +23,13 @@ export const calendarFeedFields = {
   importedBlocks: v.optional(v.number()),
   error: v.optional(v.string()),
 };
+
+// iCal export (area B). One secret token per listing; only its SHA-256 hash is
+// stored. /ical/<token>.ics serves the listing's booked dates.
+export const calendarExportFields = {
+  listingId: v.id("listings"),
+  landlordId: v.id("users"),
+  tokenHash: v.string(),
+  createdAt: v.number(),
+  rotatedAt: v.optional(v.number()),
+};

@@ -1,0 +1,145 @@
+.page {
+  display: grid;
+  gap: 16px;
+}
+.back {
+  justify-self: start;
+  margin-left: -8px;
+}
+.intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.intro p {
+  margin: 0;
+  max-width: 82ch;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ds-muted);
+}
+.issues {
+  padding: 12px 16px;
+  border: 1px solid #f1e2bd;
+  border-radius: 10px;
+  background: #fffaf0;
+  font-size: 12px;
+}
+.issues ul {
+  list-style: disc;
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--ds-muted);
+}
+.units {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.units > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--ds-line);
+}
+.units > li:last-child {
+  border-bottom: 0;
+}
+.unitText {
+  min-width: 0;
+}
+.unitTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.unitTitle strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.unitText small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--ds-muted);
+  font-variant-numeric: tabular-nums;
+}
+.unitIssues {
+  list-style: disc;
+  margin: 6px 0 0;
+  padding-left: 16px;
+  font-size: 11px;
+  color: var(--ds-muted);
+}
+.unitActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.group,
+.history {
+  display: grid;
+  gap: 14px;
+  padding: 16px 18px 18px;
+}
+.group header h2,
+.history header h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.group header p {
+  margin: 4px 0 0;
+  max-width: 82ch;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ds-muted);
+}
+.groupFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.history {
+  padding-bottom: 0;
+}
+.history ul {
+  list-style: none;
+  margin: 0 -18px;
+  padding: 0;
+}
+.history li {
+  display: flex;
+  gap: 16px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--ds-line);
+  font-size: 12px;
+}
+.history time {
+  flex: none;
+  min-width: 170px;
+  color: var(--ds-muted);
+  font-variant-numeric: tabular-nums;
+}
+.history > :global(.ds-empty) {
+  padding-bottom: 18px;
+}
+.history > :global(.ds-widget-footer) {
+  margin: 0 -18px;
+}
+@media (max-width: 640px) {
+  .groupFields {
+    grid-template-columns: 1fr;
+  }
+  .history li {
+    flex-direction: column;
+    gap: 2px;
+  }
+}

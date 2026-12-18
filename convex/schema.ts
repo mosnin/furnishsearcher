@@ -12,6 +12,7 @@ import {
   changeFields,
   eventAction,
   originalRequest,
+  offerFields,
 } from "./validators/bookings";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
@@ -28,8 +29,19 @@ import {
   conversationFields,
   templateFields,
 } from "./validators/messaging";
-import { searchFields, searchDeliveryStatus } from "./validators/search";
-import { calendarFeedFields } from "./validators/calendars";
+import {
+  searchFields,
+  searchDeliveryStatus,
+  listingSearchFields,
+} from "./validators/search";
+import {
+  calendarFeedFields,
+  calendarExportFields,
+} from "./validators/calendars";
+import { rateLimitFields, auditLogFields } from "./validators/admin";
+import { notificationFields } from "./validators/notifications";
+import { waitlistFields } from "./validators/waitlist";
+import { listingVideoFields } from "./validators/media";
 
 import { listingDetails } from "./validators/listingDetails";
 
@@ -463,8 +475,17 @@ export default defineSchema({
     responseRateResetAt: v.optional(v.number()),
     identityCheckId: v.optional(v.id("identityChecks")),
     identityHold: v.optional(v.boolean()),
-    clerkId: v.string(),
+    // Better Auth component user _id. Set once by users.ensureCurrent, never reassigned.
+    authUserId: v.optional(v.string()),
+    // Legacy (pre Better Auth) identity fields. Read only by convex/authMigration.ts
+    // and the legacy tombstone check in convex/lib/auth.ts; dropped at M3.
+    clerkId: v.optional(v.string()),
     clerkDeletedAt: v.optional(v.number()),
+    // Canonical email the legacy provider had verified, imported at M1. Linking key.
+    legacyVerifiedEmail: v.optional(v.string()),
+    offboardedAt: v.optional(v.number()),
+    suspendedAt: v.optional(v.number()),
+    suspendedReason: v.optional(v.string()),
     name: v.string(),
     email: v.string(),
     avatar: v.optional(v.string()),
@@ -495,7 +516,10 @@ export default defineSchema({
     housingLeadEmailsEnabled: v.optional(v.boolean()),
     phone: v.optional(v.string()),
     phoneVerified: v.optional(v.boolean()),
-    phoneVerificationSource: v.optional(v.literal("clerk")),
+    phoneVerificationSource: v.optional(
+      // "clerk" is a legacy proof, honored until its natural expiry (decision D2).
+      v.union(v.literal("clerk"), v.literal("betterAuth")),
+    ),
     phoneVerificationMode: v.optional(
       v.union(v.literal("test"), v.literal("prod")),
     ),
@@ -525,10 +549,20 @@ export default defineSchema({
     linkedinVerified: v.optional(v.boolean()),
     // Referral system
     referralCode: v.optional(v.string()),
+    // Lowercased names and sign-in email for the admin account search
+    // (convex/lib/userSearch.ts). Absent on rows the backfill has not reached.
+    searchText: v.optional(v.string()),
   })
+    .index("by_auth_user_id", ["authUserId"])
     .index("by_clerk_id", ["clerkId"])
+    .index("by_legacy_verified_email", ["legacyVerifiedEmail"])
     .index("by_role_created", ["role", "createdAt"])
-    .index("by_referral_code", ["referralCode"]),
+    .index("by_referral_code", ["referralCode"])
+    .index("by_suspended", ["suspendedAt"])
+    .searchIndex("search_people", {
+      searchField: "searchText",
+      filterFields: ["role"],
+    }),
 
   listingLocations: defineTable({
     listingId: v.id("listings"),
@@ -646,6 +680,7 @@ export default defineSchema({
     featuredUntil: v.optional(v.number()),
     featuredPaymentId: v.optional(v.id("payments")),
     featuredMode: v.optional(v.union(v.literal("test"), v.literal("prod"))),
+    ...listingSearchFields,
   })
     .index("by_property", ["propertyGroupId"])
     .index("by_property_name", ["propertyGroupId", "unitNameKey"])
@@ -673,7 +708,11 @@ export default defineSchema({
     .index("by_search_views", ["status", "views"])
     .index("by_city_newest", ["status", "searchCity", "createdAt"])
     .index("by_city_price", ["status", "searchCity", "price"])
-    .index("by_city_views", ["status", "searchCity", "views"]),
+    .index("by_city_views", ["status", "searchCity", "views"])
+    .searchIndex("search_text", {
+      searchField: "searchText",
+      filterFields: ["status", "searchState", "propertyType"],
+    }),
 
   savedListings: defineTable({
     tenantId: v.id("users"),
@@ -1110,6 +1149,7 @@ export default defineSchema({
     createdAt: v.number(),
     updatedAt: v.number(),
     availabilityBlockId: v.optional(v.id("availabilityBlocks")),
+    ...offerFields,
   })
     .index("by_tenantId", ["tenantId"])
     .index("by_tenant_request", ["tenantId", "clientRequestId"])
@@ -1126,7 +1166,9 @@ export default defineSchema({
     .index("by_listingId_and_status", ["listingId", "status"])
     .index("by_listing_status_end", ["listingId", "status", "moveOut"])
     .index("by_tenant_landlord", ["tenantId", "landlordId"])
-    .index("by_listing_tenant", ["listingId", "tenantId"]),
+    .index("by_listing_tenant", ["listingId", "tenantId"])
+    .index("by_status_created", ["status", "createdAt"])
+    .index("by_status_expires", ["status", "expiresAt"]),
 
   bookingChanges: defineTable(changeFields)
     .index("by_inquiry", ["inquiryId"])
@@ -1224,4 +1266,68 @@ export default defineSchema({
     .index("by_referrer", ["referrerId"])
     .index("by_code", ["referralCode"])
     .index("by_referred_user", ["referredUserId"]),
+  // Sign-ins whose legacy account match needs a human decision (admin or ambiguous).
+  authLinkReviews: defineTable({
+    authUserId: v.string(),
+    email: v.string(),
+    candidateIds: v.array(v.id("users")),
+    reason: v.union(v.literal("admin_account"), v.literal("ambiguous")),
+    createdAt: v.number(),
+    resolvedAt: v.optional(v.number()),
+    resolution: v.optional(
+      v.union(v.literal("linked"), v.literal("dismissed")),
+    ),
+    linkedUserId: v.optional(v.id("users")),
+  })
+    .index("by_auth_user_id", ["authUserId"])
+    .index("by_resolved", ["resolvedAt"]),
+  // Local-only sign-in code capture (convex/authEmails.ts). Refused unless every
+  // local guard holds; never written on a cloud deployment.
+  devAuthCodes: defineTable({
+    email: v.string(),
+    code: v.string(),
+    type: v.string(),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+  }).index("by_email", ["email"]),
+  // Per-address throttle on emailed sign-in codes (convex/authThrottle.ts).
+  authEmailSends: defineTable({
+    email: v.string(),
+    windowStart: v.number(),
+    count: v.number(),
+  })
+    .index("by_email", ["email"])
+    .index("by_window_start", ["windowStart"]),
+
+  // ---- Phase 1B foundation (00-plan 1B). Shapes live in each area's
+  // validators file; this file is frozen for Phase 2.
+  // Fixed-window counters for convex/lib/rateLimit.ts (area E).
+  rateLimits: defineTable(rateLimitFields)
+    .index("by_key", ["key"])
+    .index("by_window", ["windowStart"]),
+  // Privileged-action trail written by convex/lib/audit.ts (area E).
+  auditLog: defineTable(auditLogFields)
+    .index("by_created", ["createdAt"])
+    .index("by_target", ["targetType", "targetId", "createdAt"])
+    .index("by_target_type", ["targetType", "createdAt"])
+    .index("by_actor", ["actorId", "createdAt"]),
+  // In-app notifications written by convex/lib/notify.ts (area D reads them).
+  notifications: defineTable(notificationFields)
+    .index("by_user_created", ["userId", "createdAt"])
+    .index("by_user_read_created", ["userId", "read", "createdAt"])
+    .index("by_user_group", ["userId", "groupKey", "read"]),
+  // Public waitlist (area E).
+  waitlist: defineTable(waitlistFields)
+    .index("by_email", ["email"])
+    .index("by_created", ["createdAt"])
+    .index("by_status_created", ["status", "createdAt"]),
+  // Mux listing videos (area G).
+  listingVideos: defineTable(listingVideoFields)
+    .index("by_listing", ["listingId"])
+    .index("by_upload", ["muxUploadId"])
+    .index("by_asset", ["muxAssetId"]),
+  // Per-listing iCal export tokens, stored as hashes (area B).
+  calendarExports: defineTable(calendarExportFields)
+    .index("by_listing", ["listingId"])
+    .index("by_token_hash", ["tokenHash"]),
 });

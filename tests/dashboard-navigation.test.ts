@@ -3,7 +3,17 @@ import {
   dashboardGroups,
   dashboardFooter,
   dashboardItemActive,
+  componentLibraryAllowed,
+  COMPONENT_LIBRARY_HREF,
+  NOTIFICATIONS_HREF,
+  SETTINGS_HREF,
 } from "../components/dashboard/navigation";
+import { dashboardRouteAllowed } from "../lib/dashboard-access";
+
+const hrefs = (role: "tenant" | "landlord" | "admin") =>
+  dashboardGroups(role)
+    .flatMap((g) => g.items)
+    .map((i) => i.href);
 describe("dashboard navigation contracts", () => {
   it("matches complete route segments and keeps overview distinct from descendant pages", () => {
     expect(
@@ -81,9 +91,71 @@ describe("dashboard navigation contracts", () => {
     for (const role of ["landlord", "tenant", "admin"] as const) {
       const paths = [
         ...dashboardGroups(role).flatMap((g) => g.items),
-        ...dashboardFooter,
+        ...dashboardFooter(role, true),
       ].map((i) => i.href);
       expect(new Set(paths).size).toBe(paths.length);
     }
+  });
+
+  it("adds the contracted entries per role (00-plan section 5)", () => {
+    expect(hrefs("admin")).toEqual(
+      expect.arrayContaining([
+        "/dashboard/admin/bookings",
+        "/dashboard/admin/waitlist",
+        "/dashboard/admin/audit",
+      ]),
+    );
+    expect(hrefs("landlord")).toContain("/dashboard/landlord/calendar");
+    expect(hrefs("tenant").some((h) => h.includes("calendar"))).toBe(false);
+    for (const role of ["landlord", "tenant", "admin"] as const) {
+      expect(hrefs(role)).toContain(NOTIFICATIONS_HREF);
+      expect(dashboardFooter(role, false).map((i) => i.href)).toContain(
+        SETTINGS_HREF,
+      );
+      // Every role may open the pages its navigation links to.
+      for (const href of hrefs(role))
+        expect([role, href, dashboardRouteAllowed(role, href)]).toEqual([
+          role,
+          href,
+          true,
+        ]);
+    }
+    const labels = dashboardGroups("admin")
+      .flatMap((g) => g.items)
+      .map((i) => i.label);
+    expect(labels).toEqual(
+      expect.arrayContaining(["Bookings", "Waitlist", "Audit log"]),
+    );
+  });
+
+  it("gives every item in a role's navigation a distinct label", () => {
+    for (const role of ["tenant", "landlord", "admin"] as const) {
+      const labels = dashboardGroups(role)
+        .flatMap((g) => g.items)
+        .map((i) => i.label);
+      expect(new Set(labels).size).toBe(labels.length);
+    }
+    const admin = Object.fromEntries(
+      dashboardGroups("admin")
+        .flatMap((g) => g.items)
+        .map((i) => [i.href, i.label]),
+    );
+    // Metrics and the support queue must not both read as "reports".
+    expect(admin["/dashboard/admin/reports"]).toBe("Analytics");
+    expect(admin["/dashboard/admin/support"]).toBe("Support & reports");
+  });
+
+  it("shows the component library only to staff, or to everyone in development", () => {
+    const footer = (role: "tenant" | "landlord" | "admin", dev: boolean) =>
+      dashboardFooter(role, dev).map((i) => i.href);
+    expect(footer("tenant", false)).not.toContain(COMPONENT_LIBRARY_HREF);
+    expect(footer("landlord", false)).not.toContain(COMPONENT_LIBRARY_HREF);
+    expect(footer("admin", false)).toContain(COMPONENT_LIBRARY_HREF);
+    for (const role of ["tenant", "landlord", "admin"] as const)
+      expect(footer(role, true)).toContain(COMPONENT_LIBRARY_HREF);
+    expect(componentLibraryAllowed("tenant", false)).toBe(false);
+    expect(componentLibraryAllowed("landlord", false)).toBe(false);
+    expect(componentLibraryAllowed("admin", false)).toBe(true);
+    expect(componentLibraryAllowed("tenant", true)).toBe(true);
   });
 });

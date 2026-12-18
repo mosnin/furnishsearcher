@@ -17,7 +17,8 @@ export function publicListingDetail(
     bedrooms: view.bedrooms,
     bathrooms: view.bathrooms,
     maxOccupancy: view.maxOccupancy,
-    details: view.details,
+    // Check-in instructions are private until a stay is accepted.
+    details: view.details && withoutPrivateDetails(view.details),
     propertyType: view.propertyType,
     amenities: view.amenities,
     photos: view.photos,
@@ -36,4 +37,11 @@ export function publicListingDetail(
     views: view.views,
     createdAt: view.createdAt,
   };
+}
+
+function withoutPrivateDetails<T extends { checkInInstructions?: string }>(
+  details: T,
+): Omit<T, "checkInInstructions"> {
+  const { checkInInstructions: _private, ...rest } = details;
+  return rest;
 }

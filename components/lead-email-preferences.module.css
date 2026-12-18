@@ -1,0 +1,6 @@
+/* Dashboard danger text (01 section 2.2, ds-button--danger). */
+.error {
+  margin: 0;
+  font-size: 12px;
+  color: #b42318;
+}

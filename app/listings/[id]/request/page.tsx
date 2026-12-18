@@ -2,7 +2,6 @@
 import { Suspense, use, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useUser } from "@clerk/nextjs";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -21,8 +20,49 @@ import { Modal } from "@/components/ui-system/primitives";
 import { DateRangeCalendar } from "@/components/public-experience/search-pill";
 import { usePublicAuth } from "@/components/public-experience/auth-context";
 import { parseDate } from "@/lib/search";
-import { DAY, validateStay } from "@/lib/stays";
-import { formatPrice } from "@/lib/utils";
+import { DAY, formatCents, validateStay } from "@/lib/stays";
+import { CANCELLATION_POLICIES } from "@/lib/listing-details";
+import styles from "@/components/booking.module.css";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
+
+/** Placeholder in the request page's own layout while the rental loads. */
+function RequestLoading() {
+  const block = (width: string | number, height: number) => (
+    <span className={styles.skeleton} style={{ width, height }} />
+  );
+  return (
+    <main className="w-request-page" aria-busy="true">
+      <p className="sr-only" role="status">
+        Opening your stay request…
+      </p>
+      <div aria-hidden="true">
+        <span className="w-request-back">{block(130, 16)}</span>
+        <div className="w-request-columns">
+          <div className={styles.skeletonMain}>
+            {block("62%", 30)}
+            {block("100%", 92)}
+            {block("100%", 138)}
+            {block("100%", 48)}
+          </div>
+          <div className={styles.skeletonCard}>
+            {block("40%", 22)}
+            <div className={styles.skeletonRow}>
+              {block(96, 72)}
+              <div className={styles.skeletonMain} style={{ flex: 1, gap: 8 }}>
+                {block("80%", 16)}
+                {block("50%", 14)}
+              </div>
+            </div>
+            {block("100%", 16)}
+            {block("100%", 16)}
+            {block("70%", 16)}
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
 
 export default function StayRequestPage({
   params,
@@ -31,27 +71,18 @@ export default function StayRequestPage({
 }) {
   const { id } = use(params);
   return (
-    <Suspense
-      fallback={
-        <main className="w-request-loading" role="status">
-          Opening your stay request…
-        </main>
-      }
-    >
+    <Suspense fallback={<RequestLoading />}>
       <StayRequest key={id} id={id} />
     </Suspense>
   );
 }
 function StayRequest({ id }: { id: string }) {
   const params = useSearchParams(),
-    { user, isLoaded } = useUser(),
+    { user, isLoaded } = useAuthState(),
     { isAuthenticated } = useConvexAuth(),
     openAuth = usePublicAuth();
   const listing = useQuery(api.listings.getById, { id: id as Id<"listings"> });
-  const me = useQuery(
-    api.users.getByClerkId,
-    user && isAuthenticated ? { clerkId: user.id } : "skip",
-  );
+  const me = useCurrentAccount();
   const create = useMutation(api.inquiries.create);
   const initial = (key: string) => {
     const text = params.get(key) ?? "";
@@ -131,7 +162,7 @@ function StayRequest({ id }: { id: string }) {
       }
       setStep(1);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Review your stay details.");
+      setError(errorMessage(e, "Review your stay details."));
       if (!moveIn || !moveOut) setEdit("dates");
     }
   }
@@ -155,21 +186,17 @@ function StayRequest({ id }: { id: string }) {
       setSent(result);
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Unable to send your request. Your message remains here so you can try again.",
+        errorMessage(
+          e,
+          "Unable to send your request. Your message remains here so you can try again.",
+        ),
       );
     } finally {
       inFlight.current = false;
       setBusy(false);
     }
   }
-  if (listing === undefined)
-    return (
-      <main className="w-request-loading" role="status">
-        Opening your stay request…
-      </main>
-    );
+  if (listing === undefined) return <RequestLoading />;
   if (!listing || !listing.isPublic)
     return (
       <main className="w-request-loading">
@@ -186,8 +213,9 @@ function StayRequest({ id }: { id: string }) {
         <SuccessCheck label="Stay request sent" />
         <h1>Your request is with the owner.</h1>
         <p>
-          The owner can review your proposed dates and reply. This request does
-          not charge you, sign a lease or confirm a stay.
+          The owner has up to 48 hours to accept, decline or send a special
+          offer. This request does not charge you, sign a lease or confirm a
+          stay.
         </p>
         <Link
           className="w-property-black"
@@ -381,7 +409,7 @@ function StayRequest({ id }: { id: string }) {
             </div>
             <div className="w-request-rent-row">
               <span>Monthly rent</span>
-              <strong>{formatPrice(listing.price)}</strong>
+              <strong>{formatCents(Math.round(listing.price * 100))}</strong>
             </div>
             {listing.details?.fees.map((fee, i) => (
               <div key={i} className="w-request-fee-row">
@@ -392,7 +420,7 @@ function StayRequest({ id }: { id: string }) {
                     {fee.refundable ? " · Refundable under rental terms" : ""}
                   </small>
                 </span>
-                <span>{formatPrice(fee.amount)}</span>
+                <span>{formatCents(Math.round(fee.amount * 100))}</span>
               </div>
             ))}
             <p className="w-request-price-note">
@@ -408,8 +436,24 @@ function StayRequest({ id }: { id: string }) {
             <p>
               Availability is checked when your request is sent and again when
               the owner accepts. Dates are not reserved while a request is
-              pending.
+              pending. The owner has up to 48 hours to answer before the request
+              expires.
             </p>
+            {listing.details?.cancellationPolicy && (
+              <p className={styles.policyCardTerms}>
+                <strong>
+                  {
+                    CANCELLATION_POLICIES[listing.details.cancellationPolicy]
+                      .label
+                  }{" "}
+                  cancellation.
+                </strong>{" "}
+                {
+                  CANCELLATION_POLICIES[listing.details.cancellationPolicy]
+                    .summary
+                }
+              </p>
+            )}
             <Link href="/terms">Read rental terms</Link>
           </section>
         </aside>

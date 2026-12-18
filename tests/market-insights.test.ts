@@ -35,21 +35,21 @@ async function fixture(count = 1) {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", {
-      clerkId: "owner",
+      authUserId: "owner",
       name: "Owner",
       email: "private-owner@example.test",
       role: "landlord",
       createdAt: now,
     });
     const other = await ctx.db.insert("users", {
-      clerkId: "other",
+      authUserId: "other",
       name: "Other",
       email: "other@example.test",
       role: "landlord",
       createdAt: now,
     });
     const staff = await ctx.db.insert("users", {
-      clerkId: "staff",
+      authUserId: "staff",
       name: "Staff",
       email: "staff@example.test",
       role: "admin",
@@ -387,7 +387,7 @@ it("counts native accepted inquiry writes and only the first traveler conversati
     const subject = `tenant-${n}`;
     const tenantId = await f.t.run((ctx) =>
       ctx.db.insert("users", {
-        clerkId: subject,
+        authUserId: subject,
         name: subject,
         email: "private@example.test",
         role: "tenant",

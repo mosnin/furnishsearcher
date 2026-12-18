@@ -13,6 +13,7 @@ import {
   PHOTO_TYPES,
   validatePhotoBytes,
 } from "../lib/photos";
+import { userError, userErrorText } from "./lib/errors";
 
 // Retain the old export but stop issuing unbound upload capabilities.
 export const generateUploadUrl = mutation({
@@ -48,7 +49,7 @@ export const uploadOwner = internalQuery({
       )
       .take(61);
     if (recent.length >= 60)
-      throw new Error("Photo upload limit reached. Try again in an hour.");
+      throw userError("Photo upload limit reached. Try again in an hour.");
     return user._id;
   },
 });
@@ -64,7 +65,7 @@ export const register = internalMutation({
       )
       .take(61);
     if (recent.length >= 60)
-      throw new Error("Photo upload limit reached. Try again in an hour.");
+      throw userError("Photo upload limit reached. Try again in an hour.");
     await ctx.db.insert("photoUploads", {
       storageId,
       ownerId: user._id,
@@ -142,7 +143,7 @@ export const uploadPhoto = httpAction(async (ctx, request) => {
     validatePhotoBytes(bytes, contentType);
   } catch (error) {
     return response(
-      { error: error instanceof Error ? error.message : "Invalid photo." },
+      { error: userErrorText(error, "Invalid photo.") },
       400,
     );
   }

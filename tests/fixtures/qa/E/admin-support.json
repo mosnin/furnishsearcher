@@ -1,0 +1,29 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010006user",
+      "name": "Sam Rivera",
+      "email": "sam.rivera@example.test"
+    }
+  },
+  "results": {
+    "support:queue": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_id": "00000000000000010083supportCases",
+          "createdAt": 1796914980002,
+          "kind": "support",
+          "name": "Maya Chen",
+          "notificationStatus": "unconfigured",
+          "status": "open",
+          "subject": "Technical Issue",
+          "updatedAt": 1796914980002
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

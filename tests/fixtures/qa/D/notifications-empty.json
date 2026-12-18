@@ -1,0 +1,10 @@
+{
+  "results": {
+    "notifications:unreadCount": 0,
+    "notifications:list": {
+      "page": [],
+      "isDone": true,
+      "continueCursor": "qa-end"
+    }
+  }
+}

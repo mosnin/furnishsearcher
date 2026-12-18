@@ -5,7 +5,11 @@ import schema from "../convex/schema";
 import { api, internal } from "../convex/_generated/api";
 import { fetchCalendar } from "../lib/calendar/fetch";
 import { MAX_CALENDAR_BYTES } from "../lib/calendar/limits";
+import { CalendarImportError } from "../lib/calendar/errors";
+import { isUserError } from "../convex/lib/errors";
+import { errorMessage } from "../lib/errors";
 import { DAY } from "../lib/stays";
+import { searchPage } from "./helpers/search";
 
 const modules = import.meta.glob("../convex/**/*.ts");
 const now = Date.UTC(2026, 9, 24),
@@ -30,14 +34,14 @@ async function fixture() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", {
-      clerkId: "owner",
+      authUserId: "owner",
       role: "landlord",
       name: "Owner",
       email: "owner@example.test",
       createdAt: 0,
     });
     const other = await ctx.db.insert("users", {
-      clerkId: "other",
+      authUserId: "other",
       role: "landlord",
       name: "Other",
       email: "other@example.test",
@@ -114,7 +118,7 @@ describe("linked calendar lifecycle", () => {
       (await t.run((ctx) => ctx.db.get(ids.listingId)))?.calendarSyncThrough,
     ).toBe(0);
     expect(
-      await t.query(api.listings.search, {
+      await searchPage(t, {
         moveIn: start,
         moveOut: start + 30 * DAY,
       }),
@@ -155,19 +159,19 @@ describe("linked calendar lifecycle", () => {
     });
     expect(owned.find((b) => b.calendarFeedId === feedId)).toBeTruthy();
     expect(
-      await t.query(api.listings.search, {
+      await searchPage(t, {
         moveIn: start,
         moveOut: start + 30 * DAY,
       }),
     ).toEqual([]);
     expect(
-      await t.query(api.listings.search, {
+      await searchPage(t, {
         moveIn: start + 9 * DAY,
         moveOut: start + 39 * DAY,
       }),
     ).toHaveLength(1);
     expect(
-      await t.query(api.listings.search, {
+      await searchPage(t, {
         moveIn: now + 800 * DAY,
         moveOut: now + 830 * DAY,
       }),
@@ -269,7 +273,7 @@ describe("linked calendar lifecycle", () => {
     ).toBe(0);
     expect(await t.run((ctx) => ctx.db.get(ids.manualId))).not.toBeNull();
     expect(
-      await t.query(api.listings.search, {
+      await searchPage(t, {
         moveIn: start,
         moveOut: start + 30 * DAY,
       }),
@@ -459,5 +463,30 @@ describe("calendar fetching", () => {
     );
     await expect(fetchCalendar(airbnb, "airbnb")).rejects.toThrow("large");
     expect(canceled).toBe(true);
+  });
+});
+
+describe("calendar link errors reach the owner (04 H1)", () => {
+  it("rejects a bad export link with a ConvexError the UI can read", async () => {
+    const { ids, owner } = await fixture();
+    const error = await owner
+      .mutation(api.calendarFeeds.link, {
+        listingId: ids.listingId,
+        provider: "airbnb",
+        url: "https://www.airbnb.com/rooms/123",
+      })
+      .catch((e: unknown) => e);
+    // A plain Error would arrive in production as "Server Error".
+    expect(isUserError(error)).toBe(true);
+    expect(errorMessage(error, "fallback")).toBe(
+      "Use the calendar export link ending in .ics, rather than the property page.",
+    );
+  });
+
+  it("keeps CalendarImportError recognisable for the sync action", () => {
+    const error = new CalendarImportError("Calendar export is too large.");
+    expect(error).toBeInstanceOf(CalendarImportError);
+    expect(error.message).toBe("Calendar export is too large.");
+    expect(error.data).toBe("Calendar export is too large.");
   });
 });

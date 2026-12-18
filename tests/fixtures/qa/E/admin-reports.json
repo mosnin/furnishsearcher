@@ -1,0 +1,240 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010006user",
+      "name": "Sam Rivera",
+      "email": "sam.rivera@example.test"
+    }
+  },
+  "results": {
+    "admin:overview": {
+      "capped": false,
+      "cases": {
+        "capped": false,
+        "count": 1
+      },
+      "countCap": 200,
+      "listings": {
+        "active": {
+          "capped": false,
+          "count": 3
+        },
+        "inactive": {
+          "capped": false,
+          "count": 0
+        },
+        "pending": {
+          "capped": false,
+          "count": 1
+        },
+        "rejected": {
+          "capped": false,
+          "count": 0
+        }
+      },
+      "openReports": 1,
+      "pendingListings": 1,
+      "pendingRequests": {
+        "capped": false,
+        "count": 1
+      },
+      "series": [
+        {
+          "day": 1794355200000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1794441600000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1794528000000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1794614400000,
+          "listings": 1,
+          "signups": 0
+        },
+        {
+          "day": 1794700800000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1794787200000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1794873600000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1794960000000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795046400000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795132800000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795219200000,
+          "listings": 1,
+          "signups": 0
+        },
+        {
+          "day": 1795305600000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795392000000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795478400000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795564800000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795651200000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795737600000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795824000000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795910400000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795996800000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796083200000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796169600000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796256000000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796342400000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796428800000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796515200000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796601600000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796688000000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796774400000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796860800000,
+          "listings": 0,
+          "signups": 0
+        }
+      ],
+      "seriesCapped": false,
+      "suspended": {
+        "capped": false,
+        "count": 1
+      },
+      "suspendedUsers": 1,
+      "users": {
+        "admin": {
+          "capped": false,
+          "count": 1
+        },
+        "landlord": {
+          "capped": false,
+          "count": 1
+        },
+        "tenant": {
+          "capped": false,
+          "count": 2
+        }
+      },
+      "waiting": {
+        "capped": false,
+        "count": 3
+      },
+      "waitlistWaiting": 3
+    },
+    "analytics:getPlatformStats": {
+      "avgPrice": 2646.67,
+      "cities": 1,
+      "totalLandlords": 1,
+      "totalListings": 3
+    },
+    "analytics:getPropertyTypeDistribution": [
+      {
+        "count": 1,
+        "type": "Apartment"
+      },
+      {
+        "count": 1,
+        "type": "House"
+      },
+      {
+        "count": 1,
+        "type": "Studio"
+      }
+    ]
+  }
+}

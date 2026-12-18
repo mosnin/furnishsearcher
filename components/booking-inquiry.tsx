@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Popover } from "@base-ui/react/popover";
 import { CaretDown, Minus, Plus } from "@phosphor-icons/react";
@@ -13,7 +13,16 @@ type InquiryProps = {
   needsProfile?: boolean;
   maxOccupancy?: number;
 };
-export function BookingInquiry({
+/** useSearchParams needs a Suspense boundary so the route can prerender. */
+export function BookingInquiry(props: InquiryProps) {
+  return (
+    <Suspense fallback={null}>
+      <BookingInquiryForm {...props} />
+    </Suspense>
+  );
+}
+
+function BookingInquiryForm({
   listingId,
   minStay,
   maxOccupancy = 30,

@@ -33,12 +33,12 @@ const paginationOpts = { cursor: null, numItems: 20 };
 async function fixture(count = 1) {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
-    const make = (clerkId: string, role: "tenant" | "landlord") =>
+    const make = (authUserId: string, role: "tenant" | "landlord") =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId,
         role,
-        name: clerkId,
-        email: `${clerkId}@example.test`,
+        name: authUserId,
+        email: `${authUserId}@example.test`,
         createdAt: 0,
       });
     const owner = await make("owner", "landlord"),

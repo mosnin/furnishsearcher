@@ -29,11 +29,11 @@ afterEach(() => {
 async function fixture() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
-    const make = (clerkId: string, role: "admin" | "landlord" | "tenant") =>
+    const make = (authUserId: string, role: "admin" | "landlord" | "tenant") =>
       ctx.db.insert("users", {
-        clerkId,
-        name: clerkId,
-        email: `${clerkId}@example.test`,
+        authUserId,
+        name: authUserId,
+        email: `${authUserId}@example.test`,
         role,
         createdAt: clock,
       });

@@ -2,6 +2,7 @@ import { listingAmenities } from "../../lib/listing-features";
 import { verifiedFeature } from "./billing";
 import type { QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
+import { userError } from "./errors";
 type Asset = {
   storageId?: Id<"_storage">;
   legacyUrl?: string;
@@ -13,16 +14,16 @@ export async function validatePhotoAssets(
   assets: Asset[],
   legacyAllowed: string[],
 ) {
-  if (assets.length > 30) throw new Error("Use at most 30 photos.");
+  if (assets.length > 30) throw userError("Use at most 30 photos.");
   const seen = new Set<string>();
   const result: Asset[] = [];
   for (const asset of assets) {
     if (asset.caption.trim().length > 240)
-      throw new Error("Photo captions must be at most 240 characters.");
+      throw userError("Photo captions must be at most 240 characters.");
     if (!!asset.storageId === !!asset.legacyUrl)
-      throw new Error("Each photo must have one source.");
+      throw userError("Each photo must have one source.");
     const key = asset.storageId ?? asset.legacyUrl!;
-    if (seen.has(key)) throw new Error("Remove duplicate photos.");
+    if (seen.has(key)) throw userError("Remove duplicate photos.");
     seen.add(key);
     if (asset.storageId) {
       const upload = await ctx.db
@@ -34,9 +35,9 @@ export async function validatePhotoAssets(
         upload.ownerId !== ownerId ||
         !(await ctx.storage.getUrl(asset.storageId))
       )
-        throw new Error("Photo not found or not owned by this property owner.");
+        throw userError("Photo not found or not owned by this property owner.");
     } else if (!legacyAllowed.includes(asset.legacyUrl!))
-      throw new Error("Upload new photos using the photo editor.");
+      throw userError("Upload new photos using the photo editor.");
     result.push({ ...asset, caption: asset.caption.trim() });
   }
   return result;

@@ -1,3 +1,4 @@
+import { userError } from "../convex/lib/errors";
 export function identityConfig() {
   const region = process.env.JUMIO_REGION,
     clientId = process.env.JUMIO_CLIENT_ID,
@@ -12,7 +13,7 @@ export function identityConfig() {
     !workflowKey ||
     !["test", "prod"].includes(mode ?? "")
   )
-    throw new Error(
+    throw userError(
       "Identity verification is not configured. Contact support.",
     );
   return {

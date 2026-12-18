@@ -1,0 +1,318 @@
+{
+  "conversationId": "0000000000000010015conversations",
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010002user",
+      "name": "Jordan Lee",
+      "email": "jordan.lee@example.test"
+    }
+  },
+  "results": {
+    "users:current": {
+      "_creationTime": 1796914800001.001,
+      "_id": "000000000000000000000010002users",
+      "authUserId": "0000000000000000000000010002user",
+      "createdAt": 1786546800000,
+      "email": "jordan.lee@example.test",
+      "name": "Jordan Lee",
+      "phoneVerified": false,
+      "role": "tenant"
+    },
+    "inbox:summary": {
+      "archived": 0,
+      "blocked": 0,
+      "inbox": 1,
+      "ready": true,
+      "recent": [
+        {
+          "_creationTime": 1796914800001.0137,
+          "_id": "0000000000000010015conversations",
+          "archived": false,
+          "blockedByMe": false,
+          "cannotMessage": false,
+          "contactRestricted": false,
+          "key": "000000000000000000000010001users_000000000000000000000010002users_000000000000000000010005listings",
+          "landlordArchived": false,
+          "landlordId": "000000000000000000000010001users",
+          "landlordRead": false,
+          "lastMessage": "Thank you, Maya. Is there a spare key for a second parking pass?",
+          "lastMessageAt": 1796932800000,
+          "listing": {
+            "_id": "000000000000000000010005listings",
+            "photos": [
+              "/media/globe-hero-poster.jpg"
+            ],
+            "title": "Sunlit South Congress loft"
+          },
+          "listingId": "000000000000000000010005listings",
+          "otherUser": {
+            "_id": "000000000000000000000010001users",
+            "name": "Maya Chen"
+          },
+          "tenantArchived": false,
+          "tenantId": "000000000000000000000010002users",
+          "tenantRead": false,
+          "termsAtStart": {
+            "capturedAt": 1796914800001,
+            "city": "Austin",
+            "currency": "USD",
+            "monthlyRateCents": 265000,
+            "state": "TX",
+            "title": "Sunlit South Congress loft"
+          }
+        }
+      ],
+      "unread": 1
+    },
+    "inbox:list": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_creationTime": 1796914800001.0137,
+          "_id": "0000000000000010015conversations",
+          "archived": false,
+          "blockedByMe": false,
+          "cannotMessage": false,
+          "contactRestricted": false,
+          "key": "000000000000000000000010001users_000000000000000000000010002users_000000000000000000010005listings",
+          "landlordArchived": false,
+          "landlordId": "000000000000000000000010001users",
+          "landlordRead": false,
+          "lastMessage": "Thank you, Maya. Is there a spare key for a second parking pass?",
+          "lastMessageAt": 1796932800000,
+          "listing": {
+            "_id": "000000000000000000010005listings",
+            "photos": [
+              "/media/globe-hero-poster.jpg"
+            ],
+            "title": "Sunlit South Congress loft"
+          },
+          "listingId": "000000000000000000010005listings",
+          "otherUser": {
+            "_id": "000000000000000000000010001users",
+            "name": "Maya Chen"
+          },
+          "tenantArchived": false,
+          "tenantId": "000000000000000000000010002users",
+          "tenantRead": false,
+          "termsAtStart": {
+            "capturedAt": 1796914800001,
+            "city": "Austin",
+            "currency": "USD",
+            "monthlyRateCents": 265000,
+            "state": "TX",
+            "title": "Sunlit South Congress loft"
+          }
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "inbox:conversation": {
+      "_creationTime": 1796914800001.0137,
+      "_id": "0000000000000010015conversations",
+      "archived": false,
+      "blockedByMe": false,
+      "cannotMessage": false,
+      "contactRestricted": false,
+      "key": "000000000000000000000010001users_000000000000000000000010002users_000000000000000000010005listings",
+      "landlordArchived": false,
+      "landlordId": "000000000000000000000010001users",
+      "landlordRead": false,
+      "lastMessage": "Thank you, Maya. Is there a spare key for a second parking pass?",
+      "lastMessageAt": 1796932800000,
+      "listing": {
+        "_id": "000000000000000000010005listings",
+        "photos": [
+          "/media/globe-hero-poster.jpg"
+        ],
+        "title": "Sunlit South Congress loft"
+      },
+      "listingId": "000000000000000000010005listings",
+      "otherUser": {
+        "_id": "000000000000000000000010001users",
+        "name": "Maya Chen"
+      },
+      "tenantArchived": false,
+      "tenantId": "000000000000000000000010002users",
+      "tenantRead": false,
+      "termsAtStart": {
+        "capturedAt": 1796914800001,
+        "city": "Austin",
+        "currency": "USD",
+        "monthlyRateCents": 265000,
+        "state": "TX",
+        "title": "Sunlit South Congress loft"
+      }
+    },
+    "messages:listMessages": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_creationTime": 1796932800000,
+          "_id": "000000000000000000010081messages",
+          "content": "Thank you, Maya. Is there a spare key for a second parking pass?",
+          "conversationDocId": "0000000000000010015conversations",
+          "conversationId": "000000000000000000000010001users_000000000000000000000010002users_000000000000000000010005listings",
+          "createdAt": 1796932800000,
+          "emailStatus": "pending",
+          "listingId": "000000000000000000010005listings",
+          "origin": "inbox",
+          "read": false,
+          "receiverId": "000000000000000000000010001users",
+          "senderId": "000000000000000000000010002users"
+        },
+        {
+          "_creationTime": 1796922240000,
+          "_id": "000000000000000000010079messages",
+          "content": "I've confirmed January 10 to April 11 and blocked the calendar. I'll send check-in instructions the week before you arrive.",
+          "conversationDocId": "0000000000000010015conversations",
+          "conversationId": "000000000000000000000010001users_000000000000000000000010002users_000000000000000000010005listings",
+          "createdAt": 1796922240000,
+          "emailStatus": "pending",
+          "listingId": "000000000000000000010005listings",
+          "origin": "inbox",
+          "read": false,
+          "receiverId": "000000000000000000000010002users",
+          "senderId": "000000000000000000000010001users"
+        },
+        {
+          "_creationTime": 1796914800001.0596,
+          "_id": "000000000000000000010062messages",
+          "content": "Travel nurse, 13-week contract. Non-smoker, quiet hours.",
+          "conversationDocId": "0000000000000010015conversations",
+          "conversationId": "000000000000000000000010001users_000000000000000000000010002users_000000000000000000010005listings",
+          "createdAt": 1796828400000,
+          "emailStatus": "pending",
+          "listingId": "000000000000000000010005listings",
+          "origin": "property",
+          "read": false,
+          "receiverId": "000000000000000000000010001users",
+          "rentalInquiryId": "0000000000010061bookingInquiries",
+          "senderId": "000000000000000000000010002users"
+        },
+        {
+          "_creationTime": 1796914800001.0352,
+          "_id": "000000000000000000010037messages",
+          "content": "Hi Jordan, yes, those dates are open. Parking is covered and the desk faces the window. Happy to set up a video walkthrough.",
+          "conversationDocId": "0000000000000010015conversations",
+          "conversationId": "000000000000000000000010001users_000000000000000000000010002users_000000000000000000010005listings",
+          "createdAt": 1796744280000,
+          "emailStatus": "pending",
+          "listingId": "000000000000000000010005listings",
+          "origin": "inbox",
+          "read": false,
+          "receiverId": "000000000000000000000010002users",
+          "senderId": "000000000000000000000010001users"
+        },
+        {
+          "_creationTime": 1796914800001.0273,
+          "_id": "000000000000000000010029messages",
+          "content": "Hi Maya, I start a 13-week contract at St. David's South on January 12. Is the loft free from January 10 to April 11?",
+          "conversationDocId": "0000000000000010015conversations",
+          "conversationId": "000000000000000000000010001users_000000000000000000000010002users_000000000000000000010005listings",
+          "createdAt": 1796742000000,
+          "emailStatus": "pending",
+          "listingId": "000000000000000000010005listings",
+          "origin": "inbox",
+          "read": false,
+          "receiverId": "000000000000000000000010001users",
+          "senderId": "000000000000000000000010002users"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "messages:threadEvents": [
+      {
+        "_id": "0000000000000010064bookingEvents",
+        "action": "inquiry_created",
+        "afterMoveIn": 1799539200000,
+        "afterMoveOut": 1807401600000,
+        "beforeMoveIn": 1799539200000,
+        "beforeMoveOut": 1807401600000,
+        "createdAt": 1796828400000,
+        "inquiryId": "0000000000010061bookingInquiries",
+        "mine": true,
+        "reason": "Traveler sent a dated booking inquiry"
+      },
+      {
+        "_id": "0000000000000010077bookingEvents",
+        "action": "confirmed",
+        "afterMoveIn": 1799539200000,
+        "afterMoveOut": 1807401600000,
+        "beforeMoveIn": 1799539200000,
+        "beforeMoveOut": 1807401600000,
+        "createdAt": 1796922000000,
+        "inquiryId": "0000000000010061bookingInquiries",
+        "mine": false,
+        "reason": "Owner confirmed the requested dates and reserved this unit’s calendar"
+      }
+    ],
+    "threadContext:get": {
+      "property": {
+        "canOpen": true,
+        "city": "Austin",
+        "currentMonthlyRateCents": 265000,
+        "exists": true,
+        "minStayMonths": 1,
+        "state": "TX",
+        "title": "Sunlit South Congress loft",
+        "utilitiesIncluded": true
+      },
+      "recipient": {
+        "bio": null,
+        "city": null,
+        "company": null,
+        "image": null,
+        "name": "Maya Chen",
+        "occupation": null,
+        "profilePath": "/landlords/000000000000000000000010001users",
+        "state": null
+      },
+      "startedAt": 1796914800001,
+      "termsAtStart": {
+        "capturedAt": 1796914800001,
+        "city": "Austin",
+        "currency": "USD",
+        "monthlyRateCents": 265000,
+        "state": "TX",
+        "title": "Sunlit South Congress loft"
+      },
+      "viewerIsOwner": false
+    },
+    "messageTemplates:getSettings": {
+      "signature": "",
+      "templates": []
+    },
+    "threadContext:inquiries": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "createdAt": 1796914800001,
+          "explicitlyLinked": true,
+          "id": "0000000000010061bookingInquiries",
+          "initialNote": "Travel nurse, 13-week contract. Non-smoker, quiet hours.",
+          "moveIn": 1799539200000,
+          "moveOut": 1807401600000,
+          "occupants": 1,
+          "originalRequest": {
+            "createdAt": 1796914800001,
+            "message": "Travel nurse, 13-week contract. Non-smoker, quiet hours.",
+            "moveIn": 1799539200000,
+            "moveOut": 1807401600000,
+            "occupants": 1,
+            "pets": false
+          },
+          "pets": false,
+          "status": "accepted"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

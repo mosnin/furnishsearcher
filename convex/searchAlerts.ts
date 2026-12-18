@@ -6,6 +6,7 @@ import { criteriaOnly, normalizeSearch, buildSearchUrl } from "../lib/search";
 import { matchSearch } from "./lib/search";
 import { requireUser } from "./lib/auth";
 import { blockState } from "./lib/messageAccess";
+import { userError } from "./lib/errors";
 export const start = internalMutation({
   args: { listingId: v.string() },
   returns: v.null(),
@@ -136,13 +137,13 @@ export const retry = mutation({
       delivery = await ctx.db.get(args.deliveryId);
     const search = delivery ? await ctx.db.get(delivery.searchId) : null;
     if (!delivery || !search || search.userId !== user._id)
-      throw new Error("Alert not found.");
+      throw userError("Alert not found.");
     if (!["failed", "unconfigured"].includes(delivery.status))
-      throw new Error(
+      throw userError(
         "This alert is already sent, pending or no longer relevant.",
       );
     if (Date.now() - delivery.lastAttemptAt < 60_000)
-      throw new Error("Wait a minute before retrying.");
+      throw userError("Wait a minute before retrying.");
     await ctx.db.patch(delivery._id, {
       status: "pending",
       lastAttemptAt: Date.now(),

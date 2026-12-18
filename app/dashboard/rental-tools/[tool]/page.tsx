@@ -1,5 +1,4 @@
 "use client";
-import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useParams } from "next/navigation";
@@ -11,12 +10,9 @@ import {
   Empty,
 } from "@/components/ui-system/primitives";
 import OwnerProtectionTools from "@/components/owner-protection-tools";
+import { useCurrentAccount } from "@/components/auth/use-account";
 export default function RentalToolPage() {
-  const { userId } = useAuth();
-  const me = useQuery(
-    api.users.getByClerkId,
-    userId ? { clerkId: userId } : "skip",
-  );
+  const me = useCurrentAccount();
   const { tool } = useParams<{ tool: string }>();
   const key = tool === "rent-collection" ? "rent_collection" : tool;
   const selected =
@@ -60,18 +56,26 @@ export default function RentalToolPage() {
       />
       <Widget title={selected.provider} description="External provider">
         <div className="ds-widget-body space-y-4">
-          <p>
-            {me?.role === "landlord"
-              ? {
-                  screening:
-                    "Create the screening request with your provider. The traveler shares their consent and personal information directly with that service.",
-                  lease:
-                    "Prepare the lease and share the exact version in the stay workspace. Agree on the terms with your traveler before signing.",
-                  rent_collection:
-                    "Set up the rent schedule in your provider account, then send its payment invitation to your traveler.",
-                }[key as "screening" | "lease" | "rent_collection"]
-              : selected.tenant}
-          </p>
+          {/* The guidance depends on the account type, so it waits for the
+              account instead of showing traveler copy to an owner while it loads. */}
+          {me === undefined ? (
+            <p role="status" className="ds-caption">
+              Loading guidance for your account…
+            </p>
+          ) : (
+            <p>
+              {me?.role === "landlord" || me?.role === "admin"
+                ? {
+                    screening:
+                      "Create the screening request with your provider. The traveler shares their consent and personal information directly with that service.",
+                    lease:
+                      "Prepare the lease and share the exact version in the stay workspace. Agree on the terms with your traveler before signing.",
+                    rent_collection:
+                      "Set up the rent schedule in your provider account, then send its payment invitation to your traveler.",
+                  }[key as "screening" | "lease" | "rent_collection"]
+                : selected.tenant}
+            </p>
+          )}
           <p className="ds-caption">
             Provider terms, eligibility, charges and availability apply.
           </p>

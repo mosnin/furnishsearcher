@@ -8,6 +8,7 @@ import {
 } from "convex/server";
 import { v } from "convex/values";
 import {
+  action,
   mutation,
   query,
   internalQuery,
@@ -16,7 +17,7 @@ import {
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { requireUser, subjectDeleted } from "./lib/auth";
+import { isOffboarded, isRemoved, requireUser } from "./lib/auth";
 import {
   caseStatus,
   deliveryStatus,
@@ -24,6 +25,10 @@ import {
   replyFields,
   auditFields,
 } from "./validators/support";
+import { userError } from "./lib/errors";
+import { rateLimit as sharedRateLimit } from "./lib/rateLimit";
+import { TURNSTILE_REQUIRED, turnstileRequired, verifyTurnstile } from "./lib/turnstile";
+import { audit as writeAudit } from "./lib/audit";
 
 const hour = 3_600_000;
 const reportCategories = [
@@ -37,7 +42,7 @@ const reportCategories = [
 function text(value: string, label: string, min: number, max: number) {
   const result = value.trim();
   if (result.length < min || result.length > max)
-    throw new Error(`${label} must contain ${min}–${max} characters.`);
+    throw userError(`${label} must contain ${min}–${max} characters.`);
   return result;
 }
 async function optionalUser(ctx: MutationCtx) {
@@ -47,14 +52,14 @@ async function optionalUser(ctx: MutationCtx) {
 }
 async function admin(ctx: MutationCtx | QueryCtx) {
   const user = await requireUser(ctx);
-  if (user.role !== "admin") throw new Error("Staff access required.");
+  if (user.role !== "admin") throw userError("Staff access required.");
   return user;
 }
 async function allowed(ctx: MutationCtx | QueryCtx, id: Id<"supportCases">) {
   const user = await requireUser(ctx);
   const ticket = await ctx.db.get(id);
   if (!ticket || (user.role !== "admin" && ticket.userId !== user._id))
-    throw new Error("Case not found.");
+    throw userError("Case not found.");
   return { user, ticket };
 }
 async function rateLimit(
@@ -68,7 +73,7 @@ async function rateLimit(
     .withIndex("by_email", (q) => q.eq("email", email).gte("createdAt", since))
     .take(6);
   if (emails.length >= 5)
-    throw new Error("Too many requests. Please try again in an hour.");
+    throw userError("Too many requests. Please try again in an hour.");
   if (userId) {
     const cases = await ctx.db
       .query("supportCases")
@@ -77,7 +82,7 @@ async function rateLimit(
       )
       .take(11);
     if (cases.length >= 10)
-      throw new Error("Too many requests. Please try again in an hour.");
+      throw userError("Too many requests. Please try again in an hour.");
   }
 }
 async function insert(
@@ -104,41 +109,88 @@ async function insert(
   return id;
 }
 
-export const submitContact = mutation({
-  args: {
-    name: v.string(),
-    email: v.string(),
-    subject: v.string(),
-    message: v.string(),
-  },
-  returns: v.id("supportCases"),
-  handler: async (ctx, args) => {
-    const name = text(args.name, "Name", 1, 100);
-    const email = text(args.email, "Email", 3, 254).toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      throw new Error("Enter a valid email address.");
-    const subjects = [
-      "General Inquiry",
-      "Report a Listing",
-      "Landlord Support",
-      "Technical Issue",
-      "Partnership",
-    ];
-    if (!subjects.includes(args.subject))
-      throw new Error("Select a supported subject.");
-    const body = text(args.message, "Message", 10, 5000);
-    const user = await optionalUser(ctx);
-    // Caller-provided email never establishes ownership of an existing case.
-    await rateLimit(ctx, email, user?._id);
-    return insert(ctx, {
-      name,
-      email,
-      subject: args.subject,
-      body,
-      kind: "support",
-      ...(user ? { userId: user._id } : {}),
+async function offboardedId(ctx: QueryCtx, userId: Id<"users">) {
+  const user = await ctx.db.get(userId);
+  return !!user && isOffboarded(user);
+}
+
+const contactArgs = {
+  name: v.string(),
+  email: v.string(),
+  subject: v.string(),
+  message: v.string(),
+};
+/** Anonymous contact submissions, across all addresses, per hour (04 M1). */
+const ANON_CONTACT_PER_HOUR = 100;
+
+async function contact(
+  ctx: MutationCtx,
+  args: { name: string; email: string; subject: string; message: string },
+  verified: boolean,
+) {
+  const name = text(args.name, "Name", 1, 100);
+  const email = text(args.email, "Email", 3, 254).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    throw userError("Enter a valid email address.");
+  const subjects = [
+    "General Inquiry",
+    "Report a Listing",
+    "Landlord Support",
+    "Technical Issue",
+    "Partnership",
+  ];
+  if (!subjects.includes(args.subject))
+    throw userError("Select a supported subject.");
+  const body = text(args.message, "Message", 10, 5000);
+  const user = await optionalUser(ctx);
+  if (!user) {
+    // A signed-out sender proves nothing about the address, so rotating
+    // addresses must not buy unlimited staff email: Turnstile when configured,
+    // and one global anonymous budget either way.
+    if (turnstileRequired() && !verified) throw userError(TURNSTILE_REQUIRED);
+    await sharedRateLimit(ctx, "contact:anon", {
+      max: ANON_CONTACT_PER_HOUR,
+      windowMs: hour,
+      message: "We are receiving a lot of messages. Please try again later.",
     });
+  }
+  // Caller-provided email never establishes ownership of an existing case.
+  await rateLimit(ctx, email, user?._id);
+  return insert(ctx, {
+    name,
+    email,
+    subject: args.subject,
+    body,
+    kind: "support",
+    ...(user ? { userId: user._id } : {}),
+  });
+}
+
+/**
+ * Contact form for signed-in people, and for signed-out people while Turnstile
+ * is not configured. With TURNSTILE_SECRET_KEY set, signed-out senders must use
+ * `submitContactVerified`.
+ */
+export const submitContact = mutation({
+  args: contactArgs,
+  returns: v.id("supportCases"),
+  handler: (ctx, args) => contact(ctx, args, false),
+});
+
+/** Contact form with a Turnstile token (04 M1). Verifies, then runs the capped insert. */
+export const submitContactVerified = action({
+  args: { ...contactArgs, turnstileToken: v.optional(v.string()) },
+  returns: v.id("supportCases"),
+  handler: async (ctx, { turnstileToken, ...args }): Promise<Id<"supportCases">> => {
+    const verified = await verifyTurnstile(turnstileToken);
+    return ctx.runMutation(internal.support.createContact, { ...args, verified });
   },
+});
+
+export const createContact = internalMutation({
+  args: { ...contactArgs, verified: v.boolean() },
+  returns: v.id("supportCases"),
+  handler: (ctx, { verified, ...args }) => contact(ctx, args, verified),
 });
 
 export const report = mutation({
@@ -152,9 +204,9 @@ export const report = mutation({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     if (!!args.listingId === !!args.messageId)
-      throw new Error("Choose one report target.");
+      throw userError("Choose one report target.");
     if (!reportCategories.includes(args.category))
-      throw new Error("Select a report reason.");
+      throw userError("Select a report reason.");
     const body = text(args.details, "Report details", 10, 5000);
     let listingId = args.listingId;
     let evidence: string;
@@ -162,7 +214,7 @@ export const report = mutation({
     if (args.messageId) {
       const message = await ctx.db.get(args.messageId);
       if (!message || message.receiverId !== user._id)
-        throw new Error("Only received messages can be reported.");
+        throw userError("Only received messages can be reported.");
       listingId = message.listingId;
       reportedUserId = message.senderId;
       evidence = JSON.stringify({
@@ -174,9 +226,9 @@ export const report = mutation({
     } else {
       const listing = await ctx.db.get(args.listingId!);
       if (!listing || !(await publiclyVisible(ctx, listing)))
-        throw new Error("Listing unavailable. Use the contact form instead.");
+        throw userError("Listing unavailable. Use the contact form instead.");
       if (listing.landlordId === user._id)
-        throw new Error("Use support for your own property.");
+        throw userError("Use support for your own property.");
       reportedUserId = listing.landlordId;
       evidence = JSON.stringify({
         title: listing.title.slice(0, 500),
@@ -357,8 +409,7 @@ export const get = query({
             name: target.displayName ?? target.name,
             canReview:
               target.role !== "admin" &&
-              target.clerkDeletedAt === undefined &&
-              !(await subjectDeleted(ctx, target.clerkId)),
+              !(await isRemoved(ctx, target)),
             restricted: await contactReviewActive(ctx, target._id),
             caseRestricted: !!hold?.active,
             revision: hold?.revision ?? 0,
@@ -419,7 +470,7 @@ export const reply = mutation({
   handler: async (ctx, args) => {
     const { user, ticket } = await allowed(ctx, args.id);
     const staff = user.role === "admin";
-    if (args.internal && !staff) throw new Error("Staff access required.");
+    if (args.internal && !staff) throw userError("Staff access required.");
     const body = text(args.body, "Reply", 1, 5000);
     const recent = await ctx.db
       .query("supportReplies")
@@ -428,7 +479,7 @@ export const reply = mutation({
       )
       .take(31);
     if (recent.length >= 30)
-      throw new Error("Too many replies. Please try again later.");
+      throw userError("Too many replies. Please try again later.");
     const id = await ctx.db.insert("supportReplies", {
       caseId: args.id,
       authorId: user._id,
@@ -477,18 +528,17 @@ export const review = mutation({
   handler: async (ctx, args) => {
     const actor = await admin(ctx);
     const ticket = await ctx.db.get(args.id);
-    if (!ticket) throw new Error("Case not found.");
+    if (!ticket) throw userError("Case not found.");
     const note = text(args.note, "Review note", 3, 2000);
     if (args.contactAction) {
       const target = await reportedAccount(ctx, ticket);
       if (
         !target ||
         target.role === "admin" ||
-        target.clerkDeletedAt !== undefined ||
-        (await subjectDeleted(ctx, target.clerkId)) ||
+        (await isRemoved(ctx, target)) ||
         target._id === actor._id
       )
-        throw new Error("This case has no reviewable reported account.");
+        throw userError("This case has no reviewable reported account.");
       const hold = await ctx.db
         .query("contactReviewHolds")
         .withIndex("by_case", (q) => q.eq("caseId", ticket._id))
@@ -497,7 +547,7 @@ export const review = mutation({
         (hold && hold.userId !== target._id) ||
         args.expectedContactRevision !== (hold?.revision ?? 0)
       )
-        throw new Error(
+        throw userError(
           "Contact review changed. Refresh this case before saving.",
         );
       const active = args.contactAction === "hold";
@@ -518,7 +568,7 @@ export const review = mutation({
       const listing = ticket.listingId
         ? await ctx.db.get(ticket.listingId)
         : null;
-      if (!listing) throw new Error("Reported listing no longer exists.");
+      if (!listing) throw userError("Reported listing no longer exists.");
       await ctx.db.patch(listing._id, {
         moderationHold: args.listingAction === "hold",
         ...(args.listingAction === "hold"
@@ -536,6 +586,26 @@ export const review = mutation({
       note,
       createdAt: Date.now(),
     });
+    // Platform trail for holds, which change what other people can do.
+    if (args.listingAction && ticket.listingId)
+      await writeAudit(ctx, {
+        actorId: actor._id,
+        action: `listing.${args.listingAction}`,
+        targetType: "listings",
+        targetId: ticket.listingId,
+        detail: { caseId: args.id, note },
+      });
+    if (args.contactAction) {
+      const target = await reportedAccount(ctx, ticket);
+      if (target)
+        await writeAudit(ctx, {
+          actorId: actor._id,
+          action: `contact.${args.contactAction}`,
+          targetType: "users",
+          targetId: target._id,
+          detail: { caseId: args.id, note },
+        });
+    }
     return null;
   },
 });
@@ -550,12 +620,12 @@ export const retryEmail = mutation({
     if (args.replyId) {
       const reply = await ctx.db.get(args.replyId);
       if (!reply || reply.caseId !== args.id || reply.internal)
-        throw new Error("Reply unavailable.");
+        throw userError("Reply unavailable.");
       if (
         reply.emailStatus !== "failed" &&
         reply.emailStatus !== "unconfigured"
       )
-        throw new Error("Email is already sent or pending.");
+        throw userError("Email is already sent or pending.");
       await ctx.db.patch(reply._id, { emailStatus: "pending" });
       await ctx.scheduler.runAfter(0, internal.supportEmails.sendReply, {
         replyId: reply._id,
@@ -567,7 +637,7 @@ export const retryEmail = mutation({
         (ticket.notificationStatus !== "failed" &&
           ticket.notificationStatus !== "unconfigured")
       )
-        throw new Error("Email is already sent or pending.");
+        throw userError("Email is already sent or pending.");
       await ctx.db.patch(args.id, { notificationStatus: "pending" });
       await ctx.scheduler.runAfter(0, internal.supportEmails.notifyStaff, {
         id: args.id,
@@ -599,7 +669,7 @@ export const emailDetails = internalQuery({
       if (
         reply.staff &&
         ticket?.userId &&
-        (await ctx.db.get(ticket.userId))?.clerkDeletedAt !== undefined
+        (await offboardedId(ctx, ticket.userId))
       )
         return null;
       return ticket

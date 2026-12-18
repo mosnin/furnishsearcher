@@ -40,6 +40,8 @@ export const get = query({
       minStayMonths: v.union(v.number(), v.null()),
       utilitiesIncluded: v.union(v.boolean(), v.null()),
     }),
+    /** The caller owns this conversation's rental (may send an offer). */
+    viewerIsOwner: v.boolean(),
   }),
   handler: async (ctx, args) => {
     const { conv, user } = await requireConversation(ctx, args.conversationId);
@@ -84,6 +86,8 @@ export const get = query({
         minStayMonths: canOpen ? listing!.minStay : null,
         utilitiesIncluded: canOpen ? listing!.utilitiesIncluded : null,
       },
+      viewerIsOwner:
+        user._id === conv.landlordId && listing?.landlordId === user._id,
     };
   },
 });
@@ -104,6 +108,9 @@ export const inquiries = query({
       createdAt: v.number(),
       originalRequest: v.optional(originalRequest),
       explicitlyLinked: v.boolean(),
+      origin: v.optional(v.literal("offer")),
+      offerMonthlyRateCents: v.optional(v.number()),
+      expiresAt: v.optional(v.number()),
     }),
   ),
   handler: async (ctx, args) => {
@@ -138,6 +145,11 @@ export const inquiries = query({
           createdAt: i.createdAt,
           originalRequest: i.originalRequest,
           explicitlyLinked: i.conversationId === conv._id,
+          ...(i.origin ? { origin: i.origin } : {}),
+          ...(i.offerMonthlyRateCents !== undefined
+            ? { offerMonthlyRateCents: i.offerMonthlyRateCents }
+            : {}),
+          ...(i.expiresAt !== undefined ? { expiresAt: i.expiresAt } : {}),
         })),
     };
   },

@@ -1,0 +1,35 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "payments:getSubscription": {
+      "_creationTime": 1796914800001.0098,
+      "_id": "0000000000000010011subscriptions",
+      "createdAt": 1796914800001,
+      "creemProductId": "prod_fixture",
+      "creemSubscriptionId": "synthetic-000000000000000000000010001users",
+      "currentPeriodEnd": 1828450800001,
+      "currentPeriodStart": 1796914800000,
+      "mode": "test",
+      "paidAccessGranted": true,
+      "paidThrough": 1828450800001,
+      "plan": "landlord_premium",
+      "status": "active",
+      "updatedAt": 1796914800001,
+      "userId": "000000000000000000000010001users",
+      "verifiedAt": 1796914800001
+    },
+    "payments:listPayments": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

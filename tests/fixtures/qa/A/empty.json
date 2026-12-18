@@ -1,0 +1,11 @@
+{
+  "results": {
+    "recommendations:status": false,
+    "geo:indexStatus": true,
+    "search:listings": {
+      "page": [],
+      "isDone": true,
+      "continueCursor": "_end_cursor"
+    }
+  }
+}

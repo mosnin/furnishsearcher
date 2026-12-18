@@ -23,7 +23,7 @@ async function fixture(count = 1) {
   await geospatial.register(t);
   const ids = await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", {
-      clerkId: "tasks-owner",
+      authUserId: "tasks-owner",
       role: "landlord",
       name: "Synthetic owner",
       email: "tasks@example.test",
@@ -31,7 +31,7 @@ async function fixture(count = 1) {
       createdAt: now,
     });
     const tenant = await ctx.db.insert("users", {
-      clerkId: "tasks-tenant",
+      authUserId: "tasks-tenant",
       role: "tenant",
       name: "Traveler",
       email: "traveler@example.test",
@@ -86,7 +86,7 @@ it("requires an active landlord and never accepts a caller-selected account", as
   await expect(tenant.query(api.ownerTasks.listings, pageArgs)).rejects.toThrow(
     "owners",
   );
-  await t.run((ctx) => ctx.db.patch(ids.owner, { clerkDeletedAt: now }));
+  await t.run((ctx) => ctx.db.patch(ids.owner, { offboardedAt: now }));
   await expect(owner.query(api.ownerTasks.listings, pageArgs)).rejects.toThrow(
     "no longer available",
   );
@@ -274,7 +274,7 @@ it("isolates another landlord's task collection", async () => {
   const { t } = await fixture(2);
   await t.run((ctx) =>
     ctx.db.insert("users", {
-      clerkId: "other-owner",
+      authUserId: "other-owner",
       role: "landlord",
       name: "Other",
       email: "other@example.test",

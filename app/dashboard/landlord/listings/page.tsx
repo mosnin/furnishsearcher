@@ -1,7 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { Menu } from "@base-ui/react/menu";
@@ -33,6 +32,9 @@ import {
 } from "@/components/ui-system/primitives";
 import { ListingStatus } from "@/components/dashboard/home-widgets";
 import { toast } from "sonner";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
+import styles from "./page.module.css";
 type ManagedListing = FunctionReturnType<
   typeof api.ownerDirectory.list
 >["page"][number];
@@ -45,17 +47,14 @@ const emptyFilters = {
   includeHiddenUnits: true,
 };
 export default function LandlordListingsPage() {
-  const { userId } = useAuth();
+  const { authUserId: userId } = useAuthState();
   const [draft, setDraft] = useState(emptyFilters),
     [filters, setFilters] = useState(emptyFilters);
   const [deleteTarget, setDeleteTarget] = useState<ManagedListing | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
-  const user = useQuery(
-    api.users.getByClerkId,
-    userId ? { clerkId: userId } : "skip",
-  );
+  const user = useCurrentAccount();
   const {
     results: filtered,
     status,
@@ -85,7 +84,7 @@ export default function LandlordListingsPage() {
       }
     } catch (e) {
       toast.error(
-        e instanceof Error ? e.message : "Could not update publication",
+        errorMessage(e, "Could not update publication"),
       );
     }
   };
@@ -259,7 +258,9 @@ export default function LandlordListingsPage() {
           <span role="status">
             {loading
               ? "Loading…"
-              : `${filtered.length} matching rentals loaded. ${more ? "More records remain to search." : "All portfolio records searched."}`}
+              : more
+                ? `${filtered.length} matching ${filtered.length === 1 ? "rental" : "rentals"} shown. Load more to search the rest.`
+                : `${filtered.length} matching ${filtered.length === 1 ? "rental" : "rentals"}.`}
           </span>
           {more && (
             <Button
@@ -280,9 +281,9 @@ export default function LandlordListingsPage() {
         </Link>
         .
       </p>
-      <Panel>
+      <div className={styles.identity}>
         <IdentityPanel enabled={!!user?._id} />
-      </Panel>
+      </div>
       <Modal
         open={deleteTarget !== null}
         onOpenChange={(open) => {

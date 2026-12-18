@@ -1427,11 +1427,12 @@
   }
   .w-request-columns {
     display: flex;
-    flex-direction: column-reverse;
+    flex-direction: column;
     gap: 30px;
   }
   .w-request-main,
-  .w-request-aside {
+  .w-request-aside,
+  .w-request-columns > * {
     width: 100%;
     position: static;
   }
@@ -1524,4 +1525,458 @@
 .w-request-success .t-success-check svg {
   width: 34px;
   height: 34px;
+}
+
+/* ---- Area F2: page states, skeletons, profiles and detail components ---- */
+
+/* Similar homes and profile grids use the borderless Globe card. */
+.w-property-similar .public-rental-card,
+.w-profile-grid .public-rental-card {
+  border: 0;
+  box-shadow: none;
+  background: #fff;
+  border-radius: 0;
+  overflow: visible;
+}
+
+/* Full-page states (not found, error, sign in), as .w-account-empty. */
+.w-property-state {
+  min-height: calc(100dvh - 72px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 80px 24px 96px;
+}
+.w-property-state > h1 {
+  font-size: 36px;
+  font-weight: 500;
+  letter-spacing: -1.1px;
+  line-height: 1.15;
+  max-width: 420px;
+}
+.w-property-state > p {
+  font-size: 18px;
+  line-height: 1.4;
+  color: var(--w-muted);
+  max-width: 400px;
+  margin: 20px auto 26px;
+}
+.w-property-state > .w-black-button {
+  min-width: min(344px, 100%);
+  min-height: 48px;
+  border-radius: 8px;
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+}
+.w-property-state-link {
+  color: var(--w-muted);
+  font-size: 13px;
+  margin-top: 18px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Skeletons: the photo placeholder grey, one pulse (t-skeleton). */
+.w-skeleton-block,
+.w-property-skeleton-gallery > span,
+.w-property-skeleton-owner > span,
+.w-property-skeleton-booking {
+  display: block;
+  background: #f4f4f4;
+  border-radius: 8px;
+}
+.w-property-skeleton-gallery {
+  height: 490px;
+  display: grid;
+  grid-template-columns: 1.7fr 0.6fr 0.6fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 0 0 24px;
+}
+.w-property-skeleton-gallery > span {
+  border-radius: 0;
+}
+.w-property-skeleton-gallery > span:first-child {
+  grid-row: 1/3;
+}
+.w-property-skeleton-owner {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  margin: 32px 0 36px;
+}
+.w-property-skeleton-owner > span {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+.w-property-skeleton-section {
+  padding: 38px 0;
+  border-top: 1px solid #e9e9e9;
+}
+.w-property-skeleton-amenities {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 40px;
+  margin-top: 26px;
+}
+.w-property-skeleton-booking {
+  height: 360px;
+  border-radius: 14px;
+}
+
+/* Things to know (components/listing-details.tsx). */
+.w-listing-detail-cards {
+  display: grid;
+  gap: 10px;
+}
+.w-listing-detail-cards > div {
+  border: 1px solid var(--w-line);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.w-listing-detail-cards dt {
+  font-size: 15px;
+  font-weight: 500;
+}
+.w-listing-detail-cards dd {
+  font-size: 14px;
+  color: var(--w-muted);
+  white-space: pre-line;
+  margin-top: 2px;
+}
+.w-listing-detail-rows {
+  display: grid;
+  gap: 14px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.w-listing-detail-rows > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+.w-listing-detail-rows dt {
+  color: var(--w-muted);
+}
+.w-listing-detail-rows dt > span {
+  display: block;
+  color: var(--w-ink);
+  font-weight: 500;
+}
+.w-listing-detail-rows dt > small {
+  display: block;
+  font-size: 13px;
+}
+.w-listing-detail-rows dd {
+  flex-shrink: 0;
+  font-weight: 500;
+  color: var(--w-ink);
+}
+.w-listing-details ul {
+  display: grid;
+  gap: 4px;
+}
+.w-listing-details .w-listing-detail-note {
+  font-size: 13px;
+  color: #999;
+  margin-top: 12px;
+}
+.w-listing-details .w-listing-detail-note:first-of-type:not(:last-child) {
+  margin: -6px 0 14px;
+}
+.w-listing-detail-prose {
+  white-space: pre-line;
+  margin-top: 12px;
+}
+
+/* Rental spaces at this property (components/property-units.tsx). */
+.w-property-units > h2 {
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  margin-bottom: 10px;
+}
+.w-property-units ul {
+  margin-top: 18px;
+  border-top: 1px solid var(--w-line);
+}
+.w-property-units li a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--w-line);
+}
+.w-property-units li strong {
+  display: block;
+  font-weight: 500;
+}
+.w-property-units li small {
+  display: block;
+  font-size: 14px;
+  color: var(--w-muted);
+}
+.w-property-units li svg {
+  color: var(--w-muted);
+  flex-shrink: 0;
+}
+.w-property-units-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-top: 18px;
+}
+.w-property-units-actions .w-property-inline-link {
+  margin-top: 0;
+}
+
+/* Host recognition (components/landlord-badges.tsx). */
+.w-host-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.w-host-badges li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 3px 10px;
+  border-radius: 30px;
+  background: var(--w-fill);
+  color: #333;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Owner phone reveal (components/listing-phone-contact.tsx). */
+.w-property-phone {
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+  text-align: center;
+}
+.w-property-phone > p {
+  font-size: 12px;
+  color: #999;
+  margin-top: 8px;
+}
+.w-property-phone-number,
+.w-property-phone-reveal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  font-weight: 500;
+  color: var(--w-ink);
+}
+.w-property-phone-number {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.w-property-phone-reveal:disabled {
+  opacity: 0.5;
+}
+
+/* Share dialog (components/share-listing-button.tsx). */
+.w-share-dialog {
+  width: 480px;
+}
+.w-share-field {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.w-share-field input {
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  background: #f7f7f7;
+  font: inherit;
+  font-weight: 400;
+  color: var(--w-ink);
+}
+.w-share-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+.w-share-actions .w-black-button {
+  min-height: 40px;
+  padding-inline: 22px;
+}
+
+/* Public owner and traveler profiles (app/landlords, app/travelers). */
+.w-profile .public-detail-inner {
+  padding: 56px 0 24px;
+  max-width: 980px;
+}
+.w-profile-identity {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  padding: 0 0 40px;
+}
+.w-profile-avatar {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--w-fill);
+  color: #333;
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: -1px;
+}
+.w-profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.w-profile-copy {
+  min-width: 0;
+}
+.w-profile-role {
+  font-size: 14px;
+  color: var(--w-muted);
+  margin-bottom: 4px;
+}
+.w-profile-copy h1 {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -1px;
+  line-height: 1.15;
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+.w-profile-fact {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.w-profile-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.w-profile-copy .w-host-badges {
+  margin-top: 12px;
+}
+.w-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px 18px;
+}
+.w-profile-more {
+  margin-top: 28px;
+}
+.w-profile-pet {
+  display: block;
+  max-height: 260px;
+  max-width: 100%;
+  border-radius: 12px;
+  margin-top: 18px;
+  object-fit: cover;
+}
+.w-profile-note {
+  font-size: 14px;
+  margin: -12px 0 20px;
+}
+.w-profile .w-property-state {
+  min-height: 60vh;
+  padding-block: 40px 56px;
+}
+.w-profile-skeleton .w-profile-identity {
+  align-items: center;
+}
+
+@media (max-width: 760px) {
+  .w-profile .public-detail-inner {
+    width: calc(100% - 40px);
+    padding-top: 32px;
+  }
+  .w-profile-identity {
+    gap: 18px;
+    align-items: flex-start;
+    padding-bottom: 30px;
+  }
+  .w-profile-avatar {
+    width: 72px;
+    height: 72px;
+    font-size: 24px;
+  }
+  .w-profile-copy h1 {
+    font-size: 26px;
+    letter-spacing: -0.7px;
+  }
+  .w-profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 12px;
+  }
+  .w-property-state {
+    min-height: calc(100dvh - 64px);
+    padding: 64px 24px 80px;
+  }
+  .w-property-state > h1 {
+    font-size: 30px;
+    max-width: 320px;
+  }
+  .w-property-state > p {
+    font-size: 16px;
+    max-width: 320px;
+  }
+  .w-property-state > .w-black-button {
+    min-width: 0;
+    width: 100%;
+    max-width: 344px;
+  }
+  .w-property-skeleton-gallery {
+    height: 340px;
+    grid-template-columns: 1fr;
+    border-radius: 0;
+  }
+  .w-property-skeleton-gallery > span:not(:first-child) {
+    display: none;
+  }
+  .w-property-skeleton .w-property-columns {
+    display: block;
+    padding-inline: 20px;
+  }
+  .w-property-skeleton .w-property-main {
+    display: block;
+    width: 100%;
+  }
+  .w-property-skeleton .w-property-aside {
+    display: none;
+  }
+  .w-share-actions {
+    flex-direction: column-reverse;
+  }
+  .w-share-actions > button {
+    width: 100%;
+  }
 }

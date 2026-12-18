@@ -68,11 +68,11 @@ export async function approveFixtureEdit(
   await t.run(async (ctx) => {
     const existing = await ctx.db
       .query("users")
-      .withIndex("by_clerk_id", (q) => q.eq("clerkId", "fixture-reviewer"))
+      .withIndex("by_auth_user_id", (q) => q.eq("authUserId", "fixture-reviewer"))
       .unique();
     if (!existing)
       await ctx.db.insert("users", {
-        clerkId: "fixture-reviewer",
+        authUserId: "fixture-reviewer",
         role: "admin",
         name: "Synthetic reviewer",
         email: "fixture-reviewer@example.test",

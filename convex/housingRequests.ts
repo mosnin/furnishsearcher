@@ -33,7 +33,8 @@ import {
   housingRequestDoc,
   leadResponse,
 } from "./validators/housing";
-import { requireUser } from "./lib/auth";
+import { isAccountBlocked, requireUser } from "./lib/auth";
+import { rateLimit } from "./lib/rateLimit";
 import {
   listingFits,
   classifyLead,
@@ -43,9 +44,10 @@ import {
 import { blockState, requireMessagingAllowed } from "./lib/messageAccess";
 import { sendListingMessage } from "./lib/messaging";
 import { DAY } from "../lib/stays";
-import { emailProofCurrent } from "../lib/email-contact";
+import { currentEmailProof as emailProofCurrent } from "./lib/emailContact";
 import { emailContactMode } from "./lib/emailContact";
 import { currentPhoneProof } from "./lib/contacts";
+import { userError } from "./lib/errors";
 
 const pageFields = { continueCursor: v.string(), isDone: v.boolean() };
 const propertySummary = v.object({
@@ -80,9 +82,9 @@ async function insertRequest(
 ) {
   const prepared = prepareCriteria(criteria);
   const user = await ctx.db.get(userId);
-  if (!user) throw new Error("Complete your profile first.");
+  if (!user) throw userError("Complete your profile first.");
   if (prepared.contactPreference === "phone" && !currentPhoneProof(user)) {
-    throw new Error(
+    throw userError(
       "Verify your phone number before sharing it, or choose platform messages.",
     );
   }
@@ -123,12 +125,50 @@ async function insertRequest(
   return requestId;
 }
 
+/**
+ * Abuse limits (04 H3). Each request scans every active listing in its area and
+ * can notify every matching host, so volume is capped per account:
+ * - a traveler keeps at most 5 open requests of their own;
+ * - an agency submits at most 3 batches a day and keeps at most 30 open.
+ */
+const MAX_OPEN_REQUESTS = 5;
+const MAX_OPEN_AGENCY_REQUESTS = 30;
+const AGENCY_BATCHES_PER_DAY = 3;
+
+async function openRequests(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  agency: boolean,
+  limit: number,
+) {
+  // Newest first; closed requests are skipped by the filter, and the read stops
+  // as soon as the limit is reached.
+  const rows = await ctx.db
+    .query("housingRequests")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .order("desc")
+    .filter((q) =>
+      q.and(
+        q.eq(q.field("status"), "open"),
+        agency
+          ? q.eq(q.field("requesterType"), "agency")
+          : q.neq(q.field("requesterType"), "agency"),
+      ),
+    )
+    .take(limit);
+  return rows.length;
+}
+
 export const create = mutation({
   args: { userId: v.id("users"), ...housingCriteria },
   returns: v.id("housingRequests"),
   handler: async (ctx, { userId, ...criteria }) => {
     const user = await requireUser(ctx);
-    if (user._id !== userId) throw new Error("Not authorized");
+    if (user._id !== userId) throw userError("Not authorized");
+    if ((await openRequests(ctx, userId, false, MAX_OPEN_REQUESTS)) >= MAX_OPEN_REQUESTS)
+      throw userError(
+        `You can have up to ${MAX_OPEN_REQUESTS} open housing requests. Close one you no longer need first.`,
+      );
     return insertRequest(ctx, userId, criteria);
   },
 });
@@ -150,19 +190,29 @@ export const createAgency = mutation({
   returns: v.array(v.id("housingRequests")),
   handler: async (ctx, { userId, agencyName, travelers, ...criteria }) => {
     const user = await requireUser(ctx);
-    if (user._id !== userId) throw new Error("Not authorized");
+    if (user._id !== userId) throw userError("Not authorized");
     if (
       !agencyName.trim() ||
       agencyName.length > 150 ||
       travelers.length < 1 ||
       travelers.length > 10
     ) {
-      throw new Error("Enter an agency name and 1–10 travelers.");
+      throw userError("Enter an agency name and 1–10 travelers.");
     }
+    const open = await openRequests(ctx, userId, true, MAX_OPEN_AGENCY_REQUESTS);
+    if (open + travelers.length > MAX_OPEN_AGENCY_REQUESTS)
+      throw userError(
+        `Agencies can have up to ${MAX_OPEN_AGENCY_REQUESTS} open housing requests. Close fulfilled ones first.`,
+      );
+    await rateLimit(ctx, `housing:agency:${userId}`, {
+      max: AGENCY_BATCHES_PER_DAY,
+      windowMs: 24 * 60 * 60 * 1000,
+      message: `Agencies can submit up to ${AGENCY_BATCHES_PER_DAY} batches of requests a day. Try again tomorrow.`,
+    });
     const ids: Id<"housingRequests">[] = [];
     for (const traveler of travelers) {
       if (!traveler.name.trim() || traveler.name.length > 100)
-        throw new Error("Enter each traveler's name.");
+        throw userError("Enter each traveler's name.");
       ids.push(
         await insertRequest(
           ctx,
@@ -233,7 +283,7 @@ async function saveMatch(
   );
   if (delivery?.deletedAt !== undefined) return;
   const requester = await ctx.db.get(request.userId);
-  if (!requester || requester.clerkDeletedAt !== undefined) return;
+  if (!requester || isAccountBlocked(requester)) return;
   const existing = await ctx.db
     .query("housingRequestMatches")
     .withIndex("by_requestId_and_listingId", (q) =>
@@ -344,9 +394,9 @@ export const setLeadPreferences = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const owner = await requireUser(ctx);
-    if (owner.role !== "landlord") throw new Error("Landlord access required.");
+    if (owner.role !== "landlord") throw userError("Landlord access required.");
     if (args.emailEnabled && !emailProofCurrent(owner, emailContactMode()))
-      throw new Error(
+      throw userError(
         "Confirm your account email in your profile before enabling lead notifications.",
       );
     await ctx.db.patch(owner._id, {
@@ -562,7 +612,7 @@ export const matchingProperties = query({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const request = await ctx.db.get(args.requestId);
-    if (!request) throw new Error("Request not found.");
+    if (!request) throw userError("Request not found.");
     if (
       (await ownerLeadDelivery(ctx, request._id, user._id))?.deletedAt !==
       undefined
@@ -694,7 +744,7 @@ export const leadContact = query({
       listing.landlordId !== owner._id ||
       request.userId === owner._id
     )
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
     const none = { phone: null, phoneTestMode: false, expiresAt: null };
     if (
       (await ownerLeadDelivery(ctx, request._id, owner._id))?.deletedAt !==
@@ -746,7 +796,7 @@ export const deleteLead = mutation({
     const owner = await requireUser(ctx),
       delivery = await ctx.db.get(args.deliveryId);
     if (!delivery || delivery.landlordId !== owner._id)
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
     if (delivery.deletedAt !== undefined) return null;
     // A provider attempt already claimed may finish; preserve its audit/idempotency.
     // Unclaimed jobs lose their generation and selection atomically.
@@ -772,9 +822,9 @@ export const markRead = mutation({
     const user = await requireUser(ctx),
       delivery = await ctx.db.get(args.deliveryId);
     if (!delivery || delivery.landlordId !== user._id)
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
     if (delivery.deletedAt !== undefined)
-      throw new Error("This lead was deleted.");
+      throw userError("This lead was deleted.");
     if (delivery.readAt === undefined)
       await ctx.db.patch(delivery._id, { readAt: Date.now() });
     return null;
@@ -802,12 +852,12 @@ export const reply = mutation({
       listing.landlordId !== owner._id ||
       request.userId === owner._id
     )
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
     if (
       (await ownerLeadDelivery(ctx, request._id, owner._id))?.deletedAt !==
       undefined
     )
-      throw new Error(
+      throw userError(
         "This lead was deleted. Use Messages for any existing conversation.",
       );
     const classification = await classifyLead(ctx, listing, request);
@@ -817,7 +867,7 @@ export const reply = mutation({
       !classification ||
       (classification.kind === "unmatched" && !owner.receiveUnmatchedLeads)
     ) {
-      throw new Error(
+      throw userError(
         "This property no longer matches an open request for these dates.",
       );
     }
@@ -828,7 +878,7 @@ export const reply = mutation({
       )
       .unique();
     if (!match || match.landlordId !== owner._id)
-      throw new Error("This request has not been matched to your property.");
+      throw userError("This request has not been matched to your property.");
     await requireMessagingAllowed(ctx, owner._id, request.userId);
     let delivery = await ctx.db
       .query("housingRequestDeliveries")
@@ -848,12 +898,12 @@ export const reply = mutation({
     }
     const previous = await existingLeadResponse(ctx, delivery, request);
     if (previous.historyNeedsReview)
-      throw new Error(
+      throw userError(
         "An earlier response needs support review. Continue from Messages.",
       );
     if (previous.response) {
       if (previous.response.listingId !== listing._id)
-        throw new Error(
+        throw userError(
           "You already replied with another rental. Continue the existing conversation before offering a different unit.",
         );
       if (!delivery.response)
@@ -865,19 +915,19 @@ export const reply = mutation({
       classification!.kind === "unmatched" &&
       args.acknowledgeDifferences !== true
     )
-      throw new Error(
+      throw userError(
         "Review and acknowledge the mismatched criteria before proposing alternative terms.",
       );
     if (
       classification!.kind === "unmatched" &&
       args.expectedDifferences !== classification!.differenceKey
     )
-      throw new Error(
+      throw userError(
         "The criteria changed. Review the current differences before replying.",
       );
     const maxLength = replyLimit(listing, classification, request);
     if (!args.message.trim() || args.message.trim().length > maxLength)
-      throw new Error(`Enter a reply of 1–${maxLength} characters.`);
+      throw userError(`Enter a reply of 1–${maxLength} characters.`);
     const { conversationId } = await sendListingMessage(ctx, {
       senderId: owner._id,
       receiverId: request.userId,
@@ -908,7 +958,7 @@ export const close = mutation({
     const user = await requireUser(ctx),
       request = await ctx.db.get(args.id);
     if (!request || (request.userId !== user._id && user.role !== "admin"))
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
     await ctx.db.patch(request._id, { status: "closed" });
     return null;
   },
@@ -921,7 +971,7 @@ export const markFulfilled = mutation({
     const user = await requireUser(ctx),
       request = await ctx.db.get(args.id);
     if (!request || request.userId !== user._id)
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
     await ctx.db.patch(request._id, { status: "fulfilled" });
     return null;
   },

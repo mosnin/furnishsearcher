@@ -1,4 +1,9 @@
 import { v } from "convex/values";
+export const cancellationPolicy = v.union(
+  v.literal("flexible"),
+  v.literal("moderate"),
+  v.literal("strict"),
+);
 export const listingDetails = v.object({
   bathroomDetails: v.optional(
     v.array(v.object({ name: v.string(), description: v.string() })),
@@ -20,4 +25,7 @@ export const listingDetails = v.object({
   maxVehicles: v.optional(v.number()),
   rules: v.string(),
   facilities: v.array(v.object({ name: v.string(), miles: v.number() })),
+  // Area B. Private until a stay is accepted; never part of a public view.
+  checkInInstructions: v.optional(v.string()),
+  cancellationPolicy: v.optional(cancellationPolicy),
 });

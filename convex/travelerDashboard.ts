@@ -4,10 +4,11 @@ import {
 } from "convex/server";
 import { v } from "convex/values";
 import { query } from "./_generated/server";
-import { requireUser } from "./lib/auth";
+import { isOffboarded, requireUser } from "./lib/auth";
 import { bookingBlock } from "./lib/bookings";
 import { buildSearchUrl, criteriaOnly } from "../lib/search";
 import { DAY } from "../lib/stays";
+import { userError } from "./lib/errors";
 const task = v.object({
   id: v.string(),
   title: v.string(),
@@ -27,7 +28,7 @@ export const account = query({
     const user = await requireUser(ctx),
       checkedAt = Date.now(),
       day = Math.floor(checkedAt / DAY) * DAY;
-    if (user.role !== "tenant") throw new Error("A traveler account is required.");
+    if (user.role !== "tenant") throw userError("A traveler account is required.");
     const [search, saved] = await Promise.all([
       ctx.db
         .query("savedSearches")
@@ -41,6 +42,25 @@ export const account = query({
         .first(),
     ]);
     const tasks = [];
+    // An open special offer is time-limited, so it leads the list.
+    const offer = await ctx.db
+      .query("bookingInquiries")
+      .withIndex("by_tenant_status_end", (q) =>
+        q.eq("tenantId", user._id).eq("status", "offered").gt("moveOut", day),
+      )
+      .take(10)
+      .then((rows) =>
+        rows.find((i) => i.expiresAt === undefined || i.expiresAt > checkedAt),
+      );
+    if (offer)
+      tasks.push({
+        id: `offer-${offer._id}`,
+        title: "Answer your special offer",
+        detail:
+          "An owner offered you dates and a monthly rate. It expires if you don’t accept or decline it in time.",
+        href: `/dashboard/inquiries/${offer._id}`,
+        optional: false,
+      });
     if (!user.bio?.trim())
       tasks.push({
         id: "introduction",
@@ -125,7 +145,7 @@ export const stays = query({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx),
       day = Math.floor(Date.now() / DAY) * DAY;
-    if (user.role !== "tenant") throw new Error("A traveler account is required.");
+    if (user.role !== "tenant") throw userError("A traveler account is required.");
     // The account's native day freezes the cursor range. Older windows remain
     // readable, but classification always uses today's native clock.
     const windowDay = args.windowDay ?? day;
@@ -135,7 +155,7 @@ export const stays = query({
       windowDay % DAY ||
       windowDay > day
     )
-      throw new Error("Refresh the dashboard to obtain a current stay window.");
+      throw userError("Refresh the dashboard to obtain a current stay window.");
     const result = await ctx.db
       .query("bookingInquiries")
       .withIndex("by_tenant_status_end", (q) =>
@@ -179,7 +199,7 @@ export const stays = query({
             ? listing.title
             : "Property reference needs review",
         ownerName:
-          owner?.clerkDeletedAt !== undefined
+          owner && isOffboarded(owner)
             ? "Owner unavailable"
             : (owner?.displayName ?? owner?.name ?? "Owner unavailable"),
         moveIn: inquiry.moveIn,

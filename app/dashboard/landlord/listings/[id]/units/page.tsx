@@ -6,12 +6,24 @@ import {
   useMutation,
   usePaginatedQuery,
 } from "convex/react";
-import Link from "next/link";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { ArrowLeft, MapPin, Plus } from "@phosphor-icons/react";
+import {
+  ActionLink,
+  Button,
+  CheckField,
+  Empty,
+  Input,
+  PageHeader,
+  Panel,
+  Status,
+} from "@/components/ui-system/primitives";
+import { Field } from "@/components/listing-form";
+import { formatPrice } from "@/lib/utils";
+import styles from "./page.module.css";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 export default function PropertyUnits({
   params,
 }: {
@@ -47,176 +59,219 @@ export default function PropertyUnits({
       await fn();
       toast.success(message);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not update unit.");
+      toast.error(errorMessage(e, "Could not update unit."));
     } finally {
       setBusy(false);
     }
   }
   if (!context)
     return (
-      <p role="status" className="p-6">
-        Loading property units…
-      </p>
+      <div className="ds-page">
+        <p role="status" className="ds-caption">
+          Loading property units…
+        </p>
+      </div>
     );
   return (
-    <main className="max-w-4xl mx-auto p-6 space-y-5">
-      <Link className="underline" href="/dashboard/landlord/listings">
-        Back to listings
-      </Link>
-      <h1 className="text-2xl font-bold">Property units</h1>
-      <p>
-        {context.title} · {context.unitCount} rental{" "}
-        {context.unitCount === 1 ? "space" : "spaces"}
-      </p>
-      <p>
-        {context.address}, {context.city}, {context.state} {context.zip}
-      </p>
-      <p className="text-sm">
-        Each space has its own rent, photos, calendar, inquiries and reviews.
-        Hiding one leaves other units available. Accepting a stay blocks only
-        that unit: coordinate whole-home and room calendars if their physical
-        spaces overlap. Each active unit uses one plan slot (Pro: five; Premium:
-        unlimited).
-      </p>
-      <Link
-        className="underline"
-        href={`/dashboard/landlord/listings/${context.primaryListingId}/location`}
+    <div className={`ds-page ${styles.page}`}>
+      <ActionLink
+        variant="ghost"
+        className={styles.back}
+        href="/dashboard/landlord/listings"
       >
-        Manage shared property location
-      </Link>
-      {context.canAdd ? (
-        <Button asChild>
-          <Link
-            href={`/dashboard/landlord/listings/new?parent=${context.primaryListingId}`}
-          >
-            Add another rental space
-          </Link>
-        </Button>
-      ) : (
-        <div role="status">
-          {context.issues.map((issue) => (
-            <p key={issue}>{issue}</p>
-          ))}
+        <ArrowLeft size={13} />
+        Back to listings
+      </ActionLink>
+      <PageHeader
+        title="Property units"
+        description={`${context.title} · ${context.unitCount} rental ${context.unitCount === 1 ? "space" : "spaces"} · ${context.address}, ${context.city}, ${context.state} ${context.zip}`}
+        action={
+          context.canAdd ? (
+            <ActionLink
+              variant="primary"
+              href={`/dashboard/landlord/listings/new?parent=${context.primaryListingId}`}
+            >
+              <Plus size={14} />
+              Add another rental space
+            </ActionLink>
+          ) : undefined
+        }
+      />
+      <div className={styles.intro}>
+        <p>
+          Each space has its own rent, photos, calendar, inquiries and reviews.
+          Hiding one leaves other units available. Accepting a stay blocks only
+          that unit: coordinate whole-home and room calendars if their physical
+          spaces overlap. Each active unit uses one plan slot (Pro: five;
+          Premium: unlimited).
+        </p>
+        <ActionLink
+          href={`/dashboard/landlord/listings/${context.primaryListingId}/location`}
+        >
+          <MapPin size={14} />
+          Manage shared property location
+        </ActionLink>
+      </div>
+      {!context.canAdd && context.issues.length > 0 && (
+        <div role="status" className={styles.issues}>
+          <strong>Before adding units</strong>
+          <ul>
+            {context.issues.map((issue) => (
+              <li key={issue}>{issue}</li>
+            ))}
+          </ul>
         </div>
       )}
-      <div className="space-y-3">
-        {units.results.map((unit) => (
-          <article key={unit._id} className="border rounded-xl p-4 space-y-2">
-            <h2 className="font-semibold">
-              {unit.unitName ?? "Main rental space"} · {unit.title}
-            </h2>
-            <p>
-              ${unit.price}/month · {unit.status} · {unit.publicId}
-            </p>
-            {unit.publication.issues.map((issue) => (
-              <p className="text-sm" key={issue}>
-                {issue}
-              </p>
-            ))}
-            <div className="flex flex-wrap gap-4 text-sm">
-              <Link className="underline" href={`/listings/${unit._id}`}>
-                Preview
-              </Link>
-              <Link
-                className="underline"
-                href={`/dashboard/landlord/listings/${unit._id}/edit`}
-              >
-                Edit details and photos
-              </Link>
-              <Link
-                className="underline"
-                href={`/dashboard/landlord/listings/${unit._id}/availability`}
-              >
-                Calendar
-              </Link>
-              <Button
-                disabled={busy}
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  run(
-                    () =>
+      <Panel>
+        <ul className={styles.units}>
+          {units.results.map((unit) => (
+            <li key={unit._id}>
+              <div className={styles.unitText}>
+                <div className={styles.unitTitle}>
+                  <strong>
+                    {unit.unitName ?? "Main rental space"} · {unit.title}
+                  </strong>
+                  <Status
+                    tone={unit.status === "active" ? "positive" : "neutral"}
+                  >
+                    {unit.status.charAt(0).toUpperCase() + unit.status.slice(1)}
+                  </Status>
+                </div>
+                <small>
+                  {formatPrice(unit.price)}/month · {unit.publicId}
+                </small>
+                {unit.publication.issues.length > 0 && (
+                  <ul className={styles.unitIssues}>
+                    {unit.publication.issues.map((issue) => (
+                      <li key={issue}>{issue}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className={styles.unitActions}>
+                <ActionLink variant="ghost" href={`/listings/${unit._id}`}>
+                  Preview
+                </ActionLink>
+                <ActionLink
+                  variant="ghost"
+                  href={`/dashboard/landlord/listings/${unit._id}/availability`}
+                >
+                  Calendar
+                </ActionLink>
+                <ActionLink
+                  href={`/dashboard/landlord/listings/${unit._id}/edit`}
+                >
+                  Edit
+                </ActionLink>
+                <Button
+                  disabled={busy}
+                  variant="secondary"
+                  onClick={() =>
+                    run(
+                      () =>
+                        unit.publication.requested
+                          ? hide({ id: unit._id })
+                          : publish({ id: unit._id }),
                       unit.publication.requested
-                        ? hide({ id: unit._id })
-                        : publish({ id: unit._id }),
-                    unit.publication.requested
-                      ? "Unit hidden"
-                      : "Publication requested",
-                  )
-                }
-              >
-                {unit.publication.requested
-                  ? "Hide unit"
-                  : "Request publication"}
-              </Button>
-            </div>
-          </article>
-        ))}
-      </div>
-      {units.status === "CanLoadMore" && (
-        <Button onClick={() => units.loadMore(10)}>More units</Button>
-      )}
-      {context.canAdd && (
-        <section className="border rounded-xl p-4 space-y-3">
-          <h2 className="font-semibold">Group an existing listing</h2>
-          <p className="text-sm">
-            Enter its listing ID (the last part of its dashboard URL). It must
-            belong to you and have exactly the same address. Its history remains
-            attached to that listing, and staff must review its content again.
-          </p>
-          <label className="block">
-            Existing listing ID
-            <Input
-              value={existing}
-              onChange={(e) => setExisting(e.target.value)}
-            />
-          </label>
-          <label className="block">
-            Unit name
-            <Input
-              maxLength={80}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-          <label className="flex gap-2">
-            <input
-              type="checkbox"
-              checked={independent}
-              onChange={(e) => setIndependent(e.target.checked)}
-            />
-            This is a distinct space that can be rented independently.
-          </label>
-          <Button
-            disabled={busy || !existing.trim() || !name.trim() || !independent}
-            onClick={() =>
-              run(
-                () =>
-                  attach({
-                    parentListingId: context.primaryListingId,
-                    listingId: existing.trim() as Id<"listings">,
-                    unitName: name,
-                    independentSpace: independent,
-                  }),
-                "Existing listing grouped; review required",
-              )
-            }
-          >
-            Group existing space
-          </Button>
-        </section>
-      )}
-      <section className="space-y-2">
-        <h2 className="font-semibold">Property history</h2>
-        {audit.results.map((event, i) => (
-          <p key={`${event.createdAt}-${i}`} className="text-sm">
-            {new Date(event.createdAt).toLocaleString()} · {event.note}
-          </p>
-        ))}
-        {audit.status === "CanLoadMore" && (
-          <Button onClick={() => audit.loadMore(10)}>More history</Button>
+                        ? "Unit hidden"
+                        : "Publication requested",
+                    )
+                  }
+                >
+                  {unit.publication.requested
+                    ? "Hide unit"
+                    : "Request publication"}
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {units.status === "CanLoadMore" && (
+          <footer className="ds-widget-footer">
+            <Button variant="secondary" onClick={() => units.loadMore(10)}>
+              More units
+            </Button>
+          </footer>
         )}
-      </section>
-    </main>
+      </Panel>
+      {context.canAdd && (
+        <Panel className={styles.group}>
+          <header>
+            <h2>Group an existing listing</h2>
+            <p>
+              Enter its listing ID (the last part of its dashboard URL). It must
+              belong to you and have exactly the same address. Its history
+              remains attached to that listing, and staff must review its
+              content again.
+            </p>
+          </header>
+          <div className={styles.groupFields}>
+            <Field label="Existing listing ID">
+              <Input
+                value={existing}
+                onChange={(e) => setExisting(e.target.value)}
+              />
+            </Field>
+            <Field label="Unit name">
+              <Input
+                maxLength={80}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </Field>
+          </div>
+          <CheckField checked={independent} onCheckedChange={setIndependent}>
+            This is a distinct space that can be rented independently.
+          </CheckField>
+          <div>
+            <Button
+              disabled={
+                busy || !existing.trim() || !name.trim() || !independent
+              }
+              onClick={() =>
+                run(
+                  () =>
+                    attach({
+                      parentListingId: context.primaryListingId,
+                      listingId: existing.trim() as Id<"listings">,
+                      unitName: name,
+                      independentSpace: independent,
+                    }),
+                  "Existing listing grouped; review required",
+                )
+              }
+            >
+              Group existing space
+            </Button>
+          </div>
+        </Panel>
+      )}
+      <Panel className={styles.history}>
+        <header>
+          <h2>Property history</h2>
+        </header>
+        {audit.results.length === 0 ? (
+          <Empty title="No history yet">
+            Unit changes and groupings appear here.
+          </Empty>
+        ) : (
+          <ul>
+            {audit.results.map((event, i) => (
+              <li key={`${event.createdAt}-${i}`}>
+                <time>{new Date(event.createdAt).toLocaleString()}</time>
+                <span>{event.note}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {audit.status === "CanLoadMore" && (
+          <footer className="ds-widget-footer">
+            <Button variant="secondary" onClick={() => audit.loadMore(10)}>
+              More history
+            </Button>
+          </footer>
+        )}
+      </Panel>
+    </div>
   );
 }

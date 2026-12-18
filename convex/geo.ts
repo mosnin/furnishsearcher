@@ -16,6 +16,7 @@ import {
 } from "../lib/geo";
 import { syncGeo, removeGeo } from "./lib/geo";
 import { normalizeCity, normalizeState } from "../lib/locations";
+import { userError } from "./lib/errors";
 const status = v.union(
   v.literal("looking_up"),
   v.literal("candidate"),
@@ -39,7 +40,7 @@ export const mine = query({
     const user = await requireUser(ctx),
       l = await ctx.db.get(args.listingId);
     if (!l || (l.landlordId !== user._id && user.role !== "admin"))
-      throw new Error("Not authorized.");
+      throw userError("Not authorized.");
     const r = await ctx.db
       .query("listingLocations")
       .withIndex("by_listing", (q) => q.eq("listingId", l._id))
@@ -70,9 +71,9 @@ export const begin = internalMutation({
     const user = await requireUser(ctx),
       l = await ctx.db.get(args.listingId);
     if (!l || (l.landlordId !== user._id && user.role !== "admin"))
-      throw new Error("Not authorized.");
+      throw userError("Not authorized.");
     if (l.parentListingId)
-      throw new Error(
+      throw userError(
         "Manage the shared address through this property’s main rental space.",
       );
 
@@ -81,11 +82,11 @@ export const begin = internalMutation({
       .withIndex("by_listing", (q) => q.eq("listingId", l._id))
       .unique();
     if (previous?.status === "confirmed")
-      throw new Error(
+      throw userError(
         "This property's map location is confirmed. Contact support for corrections.",
       );
     if (previous && previous.updatedAt > Date.now() - 30000)
-      throw new Error("Wait before trying another address lookup.");
+      throw userError("Wait before trying another address lookup.");
     const generation = (l.locationGeneration ?? previous?.generation ?? 0) + 1,
       key = addressKey(l),
       patch = {
@@ -140,27 +141,39 @@ export const finish = internalMutation({
     return null;
   },
 });
+/**
+ * Provider budget per UTC day, split so anonymous place searches can never use
+ * up what hosts need to confirm listing addresses (04 M4). The three add up to
+ * the provider's 500 lookups a day.
+ */
+const DAILY_GEOCODING = { host: 300, search: 150, anon: 50 } as const;
+const HOURLY_PER_ACCOUNT = 20;
+const HOURLY_ANONYMOUS = 30;
+
 export const reserve = internalMutation({
-  args: {},
+  args: { purpose: v.optional(v.union(v.literal("search"), v.literal("host"))) },
   returns: v.null(),
-  handler: async (ctx) => {
+  handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity(),
       user = identity ? await findActiveUser(ctx, identity.subject) : null;
+    const hourly = user ? HOURLY_PER_ACCOUNT : HOURLY_ANONYMOUS;
     const recent = await ctx.db
       .query("geoRequests")
       .withIndex("by_user", (q) =>
         q.eq("userId", user?._id).gt("createdAt", Date.now() - 3600000),
       )
-      .take(user ? 21 : 101);
-    if (recent.length >= (user ? 20 : 100))
-      throw new Error("Location lookup limit reached. Try again later.");
-    const name = `geocoding:${new Date().toISOString().slice(0, 10)}`,
+      .take(hourly + 1);
+    if (recent.length >= hourly)
+      throw userError("Location lookup limit reached. Try again later.");
+    const bucket =
+      args.purpose === "host" && user ? "host" : user ? "search" : "anon";
+    const name = `geocoding:${bucket}:${new Date().toISOString().slice(0, 10)}`,
       day = await ctx.db
         .query("counters")
         .withIndex("by_name", (q) => q.eq("name", name))
         .unique();
-    if ((day?.value ?? 0) >= 500)
-      throw new Error("Location lookup is temporarily at its daily limit.");
+    if ((day?.value ?? 0) >= DAILY_GEOCODING[bucket])
+      throw userError("Location lookup is temporarily at its daily limit.");
     if (day) await ctx.db.patch(day._id, { value: day.value + 1 });
     else await ctx.db.insert("counters", { name, value: 1 });
     await ctx.db.insert("geoRequests", {
@@ -208,7 +221,7 @@ async function lookup(
     !response.ok ||
     Number(response.headers.get("content-length") ?? 0) > 512000
   )
-    throw new Error(
+    throw userError(
       "Location service is unavailable. Try later or contact support.",
     );
   const reader = response.body?.getReader();
@@ -235,7 +248,7 @@ async function lookup(
         ?.toUpperCase(),
       state = normalizeState(structured.state),
       zip = structured.zip.split("-")[0];
-    if (!number) throw new Error("A numbered street address is required.");
+    if (!number) throw userError("A numbered street address is required.");
     if (provider === "census" && json.result?.addressMatches)
       json.result.addressMatches = json.result.addressMatches.filter(
         (m: any) =>
@@ -266,20 +279,20 @@ export const lookupListing = action({
   returns: v.null(),
   handler: async (ctx, args) => {
     if (!args.consent)
-      throw new Error("Confirm sending this address to the location provider.");
+      throw userError("Confirm sending this address to the location provider.");
     if (
       args.expectedProvider &&
       args.expectedProvider !==
         (process.env.GEOAPIFY_API_KEY ? "geoapify" : "census")
     )
-      throw new Error(
+      throw userError(
         "The location provider changed. Review the provider permission again.",
       );
     const request = await ctx.runMutation(internal.geo.begin, {
       listingId: args.listingId,
     });
     try {
-      await ctx.runMutation(internal.geo.reserve, {});
+      await ctx.runMutation(internal.geo.reserve, { purpose: "host" });
       const candidates = await lookup(
         `${request.address}, ${request.city}, ${request.state} ${request.zip}`,
         request,
@@ -297,7 +310,7 @@ export const lookupListing = action({
         addressKey: request.addressKey,
         candidates: [],
       });
-      throw new Error(
+      throw userError(
         "Could not confirm an address match. Retry later or contact support.",
       );
     }
@@ -323,14 +336,14 @@ export const searchPlaces = action({
       args.expectedProvider !==
         (process.env.GEOAPIFY_API_KEY ? "geoapify" : "census")
     )
-      throw new Error(
+      throw userError(
         "The location provider changed. Review the provider permission again.",
       );
     if (!args.consent)
-      throw new Error("Confirm sending this search to the location provider.");
+      throw userError("Confirm sending this search to the location provider.");
     if (text.length < 3 || text.length > 200)
-      throw new Error("Enter a location of 3–200 characters.");
-    await ctx.runMutation(internal.geo.reserve, {});
+      throw userError("Enter a location of 3–200 characters.");
+    await ctx.runMutation(internal.geo.reserve, { purpose: "search" });
     try {
       return {
         candidates: await lookup(text),
@@ -339,7 +352,7 @@ export const searchPlaces = action({
           : ("census" as const),
       };
     } catch {
-      throw new Error(
+      throw userError(
         "Location lookup failed. Use city/state or try again later.",
       );
     }
@@ -356,9 +369,9 @@ export const confirm = mutation({
     const user = await requireUser(ctx),
       l = await ctx.db.get(args.listingId);
     if (!l || (l.landlordId !== user._id && user.role !== "admin"))
-      throw new Error("Not authorized.");
+      throw userError("Not authorized.");
     if (l.parentListingId)
-      throw new Error(
+      throw userError(
         "Manage the shared address through this property’s main rental space.",
       );
 
@@ -374,7 +387,7 @@ export const confirm = mutation({
       !Number.isInteger(args.candidate) ||
       !r.candidates[args.candidate]
     )
-      throw new Error(
+      throw userError(
         "The address or lookup changed. Inspect the current match.",
       );
     const c = r.candidates[args.candidate],
@@ -402,7 +415,7 @@ export const confirm = mutation({
     if (l.propertyGroupId) {
       const property = await ctx.db.get(l.propertyGroupId);
       if (!property || property.primaryListingId !== l._id)
-        throw new Error("Shared property needs staff review.");
+        throw userError("Shared property needs staff review.");
       await ctx.db.patch(property._id, {
         mapLatitude: p.latitude,
         mapLongitude: p.longitude,
@@ -438,11 +451,11 @@ export const correctAddress = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
-    if (user.role !== "admin") throw new Error("Staff access required.");
+    if (user.role !== "admin") throw userError("Staff access required.");
     const l = await ctx.db.get(args.listingId);
-    if (!l) throw new Error("Property not found.");
+    if (!l) throw userError("Property not found.");
     if (l.parentListingId)
-      throw new Error(
+      throw userError(
         "Manage the shared address through this property’s main rental space.",
       );
 
@@ -452,7 +465,7 @@ export const correctAddress = mutation({
       !args.address.trim() ||
       args.address.length > 300
     )
-      throw new Error(
+      throw userError(
         "Enter an address and a correction note of 10–2000 characters.",
       );
     if (
@@ -462,7 +475,7 @@ export const correctAddress = mutation({
       args.address.match(/^\d+[A-Za-z-]*/)?.[0] !==
         l.address.match(/^\d+[A-Za-z-]*/)?.[0]
     )
-      throw new Error(
+      throw userError(
         "A different property, city, ZIP or street number requires a new listing.",
       );
     await removeGeo(ctx, l);
@@ -475,7 +488,7 @@ export const correctAddress = mutation({
     if (l.propertyGroupId) {
       const property = await ctx.db.get(l.propertyGroupId);
       if (!property || property.primaryListingId !== l._id)
-        throw new Error("Shared property needs staff review.");
+        throw userError("Shared property needs staff review.");
       version = property.locationVersion + 1;
       await ctx.db.patch(property._id, {
         address: args.address.trim(),
@@ -577,7 +590,7 @@ export const history = query({
   ),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
-    if (user.role !== "admin") throw new Error("Staff access required.");
+    if (user.role !== "admin") throw userError("Staff access required.");
     const page = await ctx.db
       .query("locationAudit")
       .withIndex("by_listing", (q) => q.eq("listingId", args.listingId))

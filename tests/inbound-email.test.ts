@@ -6,6 +6,7 @@ import { api, internal } from "../convex/_generated/api";
 import { conversationKey } from "../convex/lib/messageAccess";
 import { verifyEmailWebhook, limitedText } from "../lib/email-webhook";
 import { receivedReply, REPLY_MARKER } from "../lib/received-email";
+import { MESSAGE_LIMITS, MESSAGE_LIMIT_WINDOWS } from "../convex/lib/messageLimits";
 const modules = import.meta.glob("../convex/**/*.ts");
 const send = vi.hoisted(() => vi.fn());
 vi.mock("resend", () => ({
@@ -23,7 +24,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(now);
   for (const [name, value] of Object.entries({
-    CLERK_EMAIL_MODE: "test",
+    AUTH_EMAIL_MODE: "test",
     RESEND_API_KEY: "synthetic",
     EMAIL_FROM: "notice@example.test",
     NEXT_PUBLIC_APP_URL: "https://app.example.test",
@@ -59,7 +60,7 @@ async function fixture() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", {
-      clerkId: "owner",
+      authUserId: "owner",
       name: "Owner",
       role: "landlord",
       email: "untrusted@example.test",
@@ -72,14 +73,14 @@ async function fixture() {
       messageEmailsEnabled: true,
     });
     const tenant = await ctx.db.insert("users", {
-      clerkId: "tenant",
+      authUserId: "tenant",
       name: "Tenant",
       role: "tenant",
       email: "tenant@example.test",
       createdAt: now,
     });
     const other = await ctx.db.insert("users", {
-      clerkId: "other",
+      authUserId: "other",
       name: "Other",
       role: "tenant",
       email: "other@example.test",
@@ -317,6 +318,19 @@ it("appends a signed, authenticated reply once, updates the private inbox, and p
     tenantArchived: false,
     landlordArchived: false,
   });
+  // The recipient gets the same bell item as for an in-app message.
+  expect(
+    await f.t.run((ctx) => ctx.db.query("notifications").collect()),
+  ).toMatchObject([
+    {
+      userId: f.ids.tenant,
+      kind: "message",
+      title: "New message from Owner",
+      body: "Yes, those dates work.",
+      groupKey: `message:${f.ids.conv}`,
+      read: false,
+    },
+  ]);
   expect(
     (
       await f.owner.query(api.inboundEmails.mine, {
@@ -337,6 +351,67 @@ it("appends a signed, authenticated reply once, updates the private inbox, and p
   expect(
     await f.t.run((ctx) => ctx.db.query("messages").collect()),
   ).toHaveLength(2);
+});
+it("rejects a reply over the per-account message limit without saving it", async () => {
+  const f = await fixture();
+  await f.t.run((ctx) =>
+    ctx.db.insert("rateLimits", {
+      key: `msg:hour:${f.ids.owner}`,
+      windowStart: Date.now() - (Date.now() % MESSAGE_LIMIT_WINDOWS.hour),
+      count: MESSAGE_LIMITS.perHour,
+    }),
+  );
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response(JSON.stringify(f.mail()))),
+  );
+  expect((await f.post()).status).toBe(202);
+  await f.t.action(internal.inboundEmailActions.receive, {
+    id: (await f.receipt())._id,
+  });
+  expect(await f.receipt()).toMatchObject({
+    state: "rejected",
+    reason: "rate_limited",
+  });
+  expect(
+    await f.t.run((ctx) => ctx.db.query("notifications").collect()),
+  ).toEqual([]);
+});
+it("a reply refused by the daily limit does not use up the hourly limit", async () => {
+  const f = await fixture();
+  const hourStart = Date.now() - (Date.now() % MESSAGE_LIMIT_WINDOWS.hour);
+  await f.t.run(async (ctx) => {
+    await ctx.db.insert("rateLimits", {
+      key: `msg:day:${f.ids.owner}`,
+      windowStart: Date.now() - (Date.now() % MESSAGE_LIMIT_WINDOWS.day),
+      count: MESSAGE_LIMITS.perDay,
+    });
+    await ctx.db.insert("rateLimits", {
+      key: `msg:hour:${f.ids.owner}`,
+      windowStart: hourStart,
+      count: 3,
+    });
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response(JSON.stringify(f.mail()))),
+  );
+  expect((await f.post()).status).toBe(202);
+  await f.t.action(internal.inboundEmailActions.receive, {
+    id: (await f.receipt())._id,
+  });
+  expect(await f.receipt()).toMatchObject({
+    state: "rejected",
+    reason: "rate_limited",
+  });
+  // finalize commits the rejection, so a counted-then-refused hour would stick.
+  const hour = await f.t.run((ctx) =>
+    ctx.db
+      .query("rateLimits")
+      .withIndex("by_key", (q) => q.eq("key", `msg:hour:${f.ids.owner}`))
+      .unique(),
+  );
+  expect(hour).toMatchObject({ windowStart: hourStart, count: 3 });
 });
 it("rejects a forged sender or forged authentication result without saving its content", async () => {
   for (const patch of [
@@ -381,7 +456,6 @@ it("revalidates blocking, confirmation revocation, recipient changes, expiry and
       });
     if (change === "revoke")
       await f.owner.mutation(api.emailContacts.setMessageEmails, {
-        clerkId: "owner",
         enabled: false,
       });
     if (change === "change_email")

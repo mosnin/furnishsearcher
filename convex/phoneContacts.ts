@@ -9,6 +9,7 @@ import { currentPhoneProof } from "./lib/contacts";
 import { publiclyVisible } from "./lib/publication";
 import { recordPerformance } from "./lib/performance";
 import { blockState } from "./lib/messageAccess";
+import { userError } from "./lib/errors";
 const DAY = 86400000;
 function enabled(owner: Doc<"users">) {
   const consent = owner.listingPhoneConsent;
@@ -47,7 +48,7 @@ export const setEnabled = mutation({
       return null;
     }
     if (owner.role !== "landlord" || !currentPhoneProof(owner))
-      throw new Error(
+      throw userError(
         "Confirm your saved phone number before enabling listing calls.",
       );
     const consent = {
@@ -132,7 +133,7 @@ export const reveal = mutation({
     const viewer = await requireUser(ctx),
       listing = await ctx.db.get(args.listingId);
     if (!listing || !(await publiclyVisible(ctx, listing)))
-      throw new Error("Phone contact is unavailable for this listing.");
+      throw userError("Phone contact is unavailable for this listing.");
     const owner = await ctx.db.get(listing.landlordId);
     if (
       !owner ||
@@ -140,7 +141,7 @@ export const reveal = mutation({
       owner._id === viewer._id ||
       (await blockState(ctx, viewer._id, owner._id)).cannotMessage
     )
-      throw new Error("Phone contact is unavailable for this listing.");
+      throw userError("Phone contact is unavailable for this listing.");
     const day = Math.floor(Date.now() / DAY) * DAY;
     const limit = await ctx.db
       .query("listingPhoneLimits")
@@ -151,7 +152,7 @@ export const reveal = mutation({
     const ids = limit?.listingIds ?? [];
     if (!ids.includes(listing._id)) {
       if (ids.length >= 20)
-        throw new Error(
+        throw userError(
           "You have reached today's phone-contact limit. You can still use listing messages.",
         );
       if (limit)

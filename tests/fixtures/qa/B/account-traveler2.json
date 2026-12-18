@@ -1,0 +1,105 @@
+{
+  "clock": 1798988400000,
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010004user",
+      "name": "Priya Shah",
+      "email": "priya.shah@example.test"
+    }
+  },
+  "results": {
+    "users:current": {
+      "_creationTime": 1796914800001.002,
+      "_id": "000000000000000000000010003users",
+      "authUserId": "0000000000000000000000010004user",
+      "createdAt": 1786546800000,
+      "email": "priya.shah@example.test",
+      "name": "Priya Shah",
+      "phoneVerified": false,
+      "role": "tenant"
+    },
+    "inbox:summary": {
+      "archived": 0,
+      "blocked": 0,
+      "inbox": 2,
+      "ready": true,
+      "recent": [
+        {
+          "_creationTime": 1798988400001.0146,
+          "_id": "0000000000000010087conversations",
+          "archived": false,
+          "blockedByMe": false,
+          "cannotMessage": false,
+          "contactRestricted": false,
+          "key": "000000000000000000000010001users_000000000000000000000010003users_000000000000000000010007listings",
+          "landlordArchived": false,
+          "landlordId": "000000000000000000000010001users",
+          "landlordRead": false,
+          "lastMessage": "Hello! I'm a physical therapist on a five-week assignment at Dell Seton. Quiet, non-smoking, and happy to share references.",
+          "lastMessageAt": 1798988400001,
+          "listing": {
+            "_id": "000000000000000000010007listings",
+            "photos": [
+              "/media/globe-hero-poster.jpg"
+            ],
+            "title": "Mueller garden studio"
+          },
+          "listingId": "000000000000000000010007listings",
+          "otherUser": {
+            "_id": "000000000000000000000010001users",
+            "name": "Maya Chen"
+          },
+          "tenantArchived": false,
+          "tenantId": "000000000000000000000010003users",
+          "tenantRead": true,
+          "termsAtStart": {
+            "capturedAt": 1798988400001,
+            "city": "Austin",
+            "currency": "USD",
+            "monthlyRateCents": 189000,
+            "state": "TX",
+            "title": "Mueller garden studio"
+          }
+        },
+        {
+          "_creationTime": 1796914800001.0312,
+          "_id": "0000000000000010033conversations",
+          "archived": false,
+          "blockedByMe": false,
+          "cannotMessage": false,
+          "contactRestricted": false,
+          "key": "000000000000000000000010001users_000000000000000000000010003users_000000000000000000010006listings",
+          "landlordArchived": false,
+          "landlordId": "000000000000000000000010001users",
+          "landlordRead": false,
+          "lastMessage": "Hi Priya, the yard is fenced on all sides, so your dog is welcome. I can do $3,200 a month for these dates, utilities included.",
+          "lastMessageAt": 1798988400001,
+          "listing": {
+            "_id": "000000000000000000010006listings",
+            "photos": [
+              "/media/globe-hero-poster.jpg"
+            ],
+            "title": "Quiet Travis Heights bungalow"
+          },
+          "listingId": "000000000000000000010006listings",
+          "otherUser": {
+            "_id": "000000000000000000000010001users",
+            "name": "Maya Chen"
+          },
+          "tenantArchived": false,
+          "tenantId": "000000000000000000000010003users",
+          "tenantRead": false,
+          "termsAtStart": {
+            "capturedAt": 1796914800001,
+            "city": "Austin",
+            "currency": "USD",
+            "monthlyRateCents": 340000,
+            "state": "TX",
+            "title": "Quiet Travis Heights bungalow"
+          }
+        }
+      ],
+      "unread": 1
+    }
+  }
+}

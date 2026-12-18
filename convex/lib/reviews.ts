@@ -3,10 +3,11 @@ import { reviewableBooking, reviewEnd } from "./bookings";
 import { requireUser } from "./auth";
 import type { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
+import { userError } from "./errors";
 type Ctx = QueryCtx | MutationCtx;
 export async function requireReviewStaff(ctx: Ctx) {
   const user = await requireUser(ctx);
-  if (user.role !== "admin") throw new Error("Staff access required.");
+  if (user.role !== "admin") throw userError("Staff access required.");
   return user;
 }
 export function validateReview(input: {
@@ -20,20 +21,20 @@ export function validateReview(input: {
   stayEvidence?: string;
 }) {
   if (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5)
-    throw new Error("Choose a whole-number rating from 1 to 5.");
+    throw userError("Choose a whole-number rating from 1 to 5.");
   const title = input.title?.trim() ?? "",
     comment = input.comment.trim(),
     phone = input.phone?.trim() ?? "";
   if (title.length < 3 || title.length > 100)
-    throw new Error("Enter a review title of 3–100 characters.");
+    throw userError("Enter a review title of 3–100 characters.");
   if (comment.length < 20 || comment.length > 1000)
-    throw new Error("Enter a review of 20–1000 characters.");
+    throw userError("Enter a review of 20–1000 characters.");
   if (
     !/^[+()\d\s.-]{7,30}$/.test(phone) ||
     phone.replace(/\D/g, "").length < 7 ||
     phone.replace(/\D/g, "").length > 15
   )
-    throw new Error("Enter a valid private contact phone number.");
+    throw userError("Enter a valid private contact phone number.");
   const start = input.stayStart,
     end = input.stayEnd;
   if (
@@ -49,13 +50,13 @@ export function validateReview(input: {
     end <= start ||
     start > Date.now()
   )
-    throw new Error(
+    throw userError(
       "Enter valid stay dates in UTC. Check-in must have occurred.",
     );
   if (!input.experienceConfirmed)
-    throw new Error("Confirm your first-hand experience and review standards.");
+    throw userError("Confirm your first-hand experience and review standards.");
   if ((input.stayEvidence?.length ?? 0) > 1000)
-    throw new Error("Stay context must be at most 1000 characters.");
+    throw userError("Stay context must be at most 1000 characters.");
   return {
     title,
     comment,
@@ -83,7 +84,7 @@ export async function checkStay(
   const tenantId =
     review.kind === "traveler" ? review.subjectId : review.reviewerId;
   if (!tenantId || tenantId === review.landlordId)
-    throw new Error("You cannot review yourself.");
+    throw userError("You cannot review yourself.");
   if (review.bookingId) {
     const booking = await ctx.db.get(review.bookingId);
     if (
@@ -94,7 +95,7 @@ export async function checkStay(
       booking.tenantId !== tenantId ||
       booking.moveIn > Date.now()
     )
-      throw new Error(
+      throw userError(
         "Choose an accepted inquiry that has started, with matching stay dates.",
       );
     if (
@@ -116,12 +117,12 @@ export async function checkStay(
               .first()
           : null;
       if (!prior)
-        throw new Error(
+        throw userError(
           "Choose the current or a previously confirmed stay period.",
         );
     }
   } else if ((review.stayEvidence?.trim().length ?? 0) < 20)
-    throw new Error(
+    throw userError(
       "Describe how the off-platform stay was confirmed for staff review (20–1000 characters). Do not include documents or payment details.",
     );
 }

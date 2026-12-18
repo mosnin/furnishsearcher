@@ -1,48 +1,48 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
-import { PROPERTY_TYPES, OWNER_AMENITIES } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { OWNER_AMENITIES } from "@/lib/utils";
+import {
+  ActionLink,
+  Button,
+  Empty,
+  Input,
+} from "@/components/ui-system/primitives";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Switch } from "@/components/ui/switch";
-import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Check,
-  Home,
-  MapPin,
-  Layers,
-  Star,
-  ImageIcon,
-} from "lucide-react";
+import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { ListingPhotoEditor } from "@/components/listing-photo-editor";
+import { ListingVideoEditor } from "@/components/listing-video-editor";
 import { photoAssetsFromDrafts, type PhotoDraft } from "@/lib/photos";
-
 import { ListingDetailsEditor } from "@/components/listing-details-editor";
+import {
+  AmenityGrid,
+  ChoiceField,
+  Field,
+  FieldRow,
+  FormNote,
+  FormSection,
+  ListingFormShell,
+  ToggleRow,
+  listingFormStyles as ui,
+} from "@/components/listing-form";
+import {
+  BATHROOM_OPTIONS,
+  BEDROOM_OPTIONS,
+  MIN_STAY_OPTIONS,
+  PROPERTY_TYPE_OPTIONS,
+} from "@/lib/listing-form-options";
 import {
   emptyListingDetails,
   validateListingDetails,
   type ListingDetails,
 } from "@/lib/listing-details";
+import { errorMessage } from "@/lib/errors";
 
 interface FormData {
   unitName: string;
@@ -68,83 +68,48 @@ interface FormData {
 }
 
 const STEPS = [
-  { id: 1, label: "Basic Info", icon: Home },
-  { id: 2, label: "Location", icon: MapPin },
-  { id: 3, label: "Details", icon: Layers },
-  { id: 4, label: "Features", icon: Star },
-  { id: 5, label: "Photos", icon: ImageIcon },
+  {
+    label: "Basic information",
+    description: "The title, type and description travelers read first.",
+  },
+  {
+    label: "Location",
+    description: "The address travelers see once a stay is agreed.",
+  },
+  {
+    label: "Rent, rooms and details",
+    description: "Monthly rent, availability, rooms and house rules.",
+  },
+  {
+    label: "Features and amenities",
+    description: "The essentials included with the home.",
+  },
+  {
+    label: "Photos and video",
+    description: "Clear photos of every space, and an optional video tour.",
+  },
 ];
-
-const BATHROOM_OPTIONS = [
-  0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8,
-];
-
-function StepIndicator({ currentStep }: { currentStep: number }) {
-  return (
-    <div className="flex items-center gap-2 mb-8 overflow-x-auto pb-2">
-      {STEPS.map((step, i) => {
-        const Icon = step.icon;
-        const isCompleted = currentStep > step.id;
-        const isActive = currentStep === step.id;
-        return (
-          <div key={step.id} className="flex items-center shrink-0">
-            <div className="flex flex-col items-center">
-              <div
-                className={`h-9 w-9 rounded-full flex items-center justify-center border-2 transition-colors ${
-                  isCompleted
-                    ? "bg-primary border-primary text-white"
-                    : isActive
-                      ? "border-primary text-primary bg-white"
-                      : "border-slate-200 text-slate-400 bg-white"
-                }`}
-              >
-                {isCompleted ? (
-                  <Check className="h-4 w-4" />
-                ) : (
-                  <Icon className="h-4 w-4" />
-                )}
-              </div>
-              <span
-                className={`text-xs mt-1 font-medium ${
-                  isActive
-                    ? "text-primary"
-                    : isCompleted
-                      ? "text-slate-600"
-                      : "text-slate-400"
-                }`}
-              >
-                {step.label}
-              </span>
-            </div>
-            {i < STEPS.length - 1 && (
-              <div
-                className={`h-0.5 w-8 mx-1 mt-[-14px] transition-colors ${
-                  currentStep > step.id ? "bg-primary" : "bg-slate-200"
-                }`}
-              />
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 export default function EditListingPage() {
   const router = useRouter();
   const params = useParams();
   const listingId = params.id as string;
-  const { userId } = useAuth();
 
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<FormData | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
 
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    userId ? { clerkId: userId } : "skip",
-  );
+  const [videoBusy, setVideoBusy] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shownStep = useRef(step);
+  useEffect(() => {
+    // Move focus to the heading only when the step actually changes, so the
+    // first render (run twice under Strict Mode) leaves focus alone.
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    heading.current?.focus();
+  }, [step]);
 
   const listing = useQuery(
     api.listings.getById,
@@ -206,43 +171,49 @@ export default function EditListingPage() {
     if (!form) return false;
     if (step === 1) {
       if (!form.title.trim()) {
-        toast.error("Title is required");
+        toast.error("Add a listing title.");
         return false;
       }
       if (!form.propertyType) {
-        toast.error("Property type is required");
+        toast.error("Choose a property type.");
         return false;
       }
       if (!form.description.trim()) {
-        toast.error("Description is required");
+        toast.error("Add a property description.");
         return false;
       }
     }
     if (step === 2) {
       if (!form.address.trim()) {
-        toast.error("Address is required");
+        toast.error("Enter the street address.");
         return false;
       }
       if (!form.city.trim()) {
-        toast.error("City is required");
+        toast.error("Enter the city.");
         return false;
       }
       if (!form.state.trim()) {
-        toast.error("State is required");
+        toast.error("Enter the state.");
         return false;
       }
       if (!form.zip.trim()) {
-        toast.error("ZIP code is required");
+        toast.error("Enter the ZIP code.");
         return false;
       }
     }
     if (step === 3) {
       if (!form.price || form.price <= 0) {
-        toast.error("Valid price is required");
+        toast.error("Enter a monthly rent above $0.");
         return false;
       }
       if (!form.availableFrom) {
-        toast.error("Available from date is required");
+        toast.error("Choose the date the home is available.");
+        return false;
+      }
+      try {
+        validateListingDetails(form.details);
+      } catch (error) {
+        toast.error(errorMessage(error, "Review the property details."));
         return false;
       }
     }
@@ -250,7 +221,7 @@ export default function EditListingPage() {
   }
 
   function nextStep() {
-    if (validateStep()) setStep((s) => Math.min(s + 1, 5));
+    if (validateStep()) setStep((s) => Math.min(s + 1, STEPS.length));
   }
 
   function prevStep() {
@@ -286,427 +257,280 @@ export default function EditListingPage() {
         photos: [],
         photoAssets,
       });
-      toast.success("Listing updated successfully!");
+      toast.success(
+        "Listing saved. Changed content goes to staff review before it shows.",
+      );
       router.push("/dashboard/landlord/listings");
     } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : "Failed to update listing. Please try again.",
-      );
+      toast.error(errorMessage(err, "Could not save the listing. Try again."));
     } finally {
       setSubmitting(false);
     }
   }
 
+  const busy = photoBusy || videoBusy;
+
   if (listing === null || (listing !== undefined && !listing.canManage)) {
     return (
-      <div className="p-6 max-w-3xl mx-auto text-center py-16">
-        <h2 className="text-xl font-semibold text-slate-900 mb-2">
-          Listing unavailable for editing
-        </h2>
-        <p className="text-slate-500 mb-4">
+      <div className="ds-page">
+        <Empty
+          title="Listing unavailable for editing"
+          action={
+            <ActionLink href="/dashboard/landlord/listings">
+              Back to listings
+            </ActionLink>
+          }
+        >
           This listing is missing or you do not manage it.
-        </p>
-        <Button asChild variant="outline">
-          <Link href="/dashboard/landlord/listings">Back to Listings</Link>
-        </Button>
+        </Empty>
       </div>
     );
   }
 
-  // Loading state
   if (listing === undefined || !form) {
     return (
-      <div className="p-6 max-w-3xl mx-auto space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <Skeleton className="h-8 w-40" />
-            <Skeleton className="h-4 w-28 mt-2" />
-          </div>
-          <Skeleton className="h-9 w-20" />
-        </div>
-        <Skeleton className="h-12 w-full" />
-        <Card>
-          <CardContent className="p-6 space-y-4">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="space-y-2">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-10 w-full" />
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+      <div className={ui.shell} role="status" aria-label="Loading listing…">
+        <span className="ds-skeleton" style={{ width: 120, height: 12 }} />
+        <span
+          className="ds-skeleton"
+          style={{ width: 220, height: 22, marginTop: 10 }}
+        />
+        <span
+          className="ds-skeleton"
+          style={{ height: 260, marginTop: 24, borderRadius: 12 }}
+        />
       </div>
     );
   }
 
+  const locked = !!(listing.firstPublishedAt || listing.propertyGroupId);
+  const current = STEPS[step - 1];
   return (
-    <div className="p-6 max-w-3xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Edit Listing</h1>
-          <p className="text-slate-500 text-sm mt-1">
-            Step {step} of {STEPS.length}
-          </p>
-        </div>
-        <Button asChild variant="ghost">
-          <Link href="/dashboard/landlord/listings">Cancel</Link>
-        </Button>
-      </div>
-
-      <StepIndicator currentStep={step} />
-
-      <Card>
-        <CardContent className="p-6">
-          {/* Step 1 */}
-          {step === 1 && (
-            <div className="space-y-5">
-              <CardHeader className="p-0 pb-4">
-                <CardTitle className="text-lg">Basic Information</CardTitle>
-              </CardHeader>
-              <div className="space-y-2">
-                {listing?.propertyGroupId && (
-                  <div className="space-y-2">
-                    <Label htmlFor="unit-name">Unit name</Label>
-                    <Input
-                      id="unit-name"
-                      value={form.unitName}
-                      maxLength={80}
-                      onChange={(e) => update("unitName", e.target.value)}
-                    />
-                  </div>
-                )}
-                <Label htmlFor="title">Listing Title *</Label>
-                <Input
-                  id="title"
-                  value={form.title}
-                  onChange={(e) => update("title", e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="propertyType">Property Type *</Label>
-                <Select
-                  value={form.propertyType}
-                  onValueChange={(v) => update("propertyType", v)}
-                >
-                  <SelectTrigger id="propertyType">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PROPERTY_TYPES.map((t) => (
-                      <SelectItem key={t} value={t}>
-                        {t}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="description">Description *</Label>
-                <Textarea
-                  id="description"
-                  rows={5}
-                  value={form.description}
-                  onChange={(e) => update("description", e.target.value)}
-                />
-              </div>
-            </div>
+    <ListingFormShell
+      eyebrow={`${listing.title} · Step ${step} of ${STEPS.length}`}
+      title={current.label}
+      description={current.description}
+      step={step}
+      steps={STEPS.length}
+      closeHref="/dashboard/landlord/listings"
+      closeLabel="Cancel"
+      headingRef={heading}
+      footer={
+        <>
+          {step > 1 && (
+            <Button variant="secondary" onClick={prevStep} disabled={busy}>
+              <CaretLeft size={14} />
+              Back
+            </Button>
           )}
-
-          {/* Step 2 */}
-          {step === 2 && (
-            <div className="space-y-5">
-              <CardHeader className="p-0 pb-4">
-                <CardTitle className="text-lg">Location</CardTitle>
-                {(listing?.firstPublishedAt || listing?.propertyGroupId) && (
-                  <p className="text-sm text-slate-600">
-                    A published property’s address is locked. Contact support
-                    for corrections. A different property needs a new listing.
-                  </p>
-                )}
-                <Link
-                  className="underline text-sm"
-                  href={`/dashboard/landlord/listings/${listingId}/location`}
-                >
-                  Confirm or review the map location
-                </Link>
-              </CardHeader>
-              <div className="space-y-2">
-                <Label htmlFor="address">Street Address *</Label>
-                <Input
-                  disabled={
-                    !!(listing?.firstPublishedAt || listing?.propertyGroupId)
-                  }
-                  id="address"
-                  value={form.address}
-                  onChange={(e) => update("address", e.target.value)}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="city">City *</Label>
-                  <Input
-                    id="city"
-                    value={form.city}
-                    disabled={
-                      !!(listing?.firstPublishedAt || listing?.propertyGroupId)
-                    }
-                    onChange={(e) => update("city", e.target.value)}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="state">State *</Label>
-                  <Input
-                    id="state"
-                    maxLength={2}
-                    value={form.state}
-                    onChange={(e) =>
-                      update("state", e.target.value.toUpperCase())
-                    }
-                  />
-                </div>
-              </div>
-              <div className="space-y-2 max-w-xs">
-                <Label htmlFor="zip">ZIP Code *</Label>
-                <Input
-                  disabled={
-                    !!(listing?.firstPublishedAt || listing?.propertyGroupId)
-                  }
-                  id="zip"
-                  maxLength={10}
-                  value={form.zip}
-                  onChange={(e) => update("zip", e.target.value)}
-                />
-              </div>
-            </div>
+          {step < STEPS.length ? (
+            <Button onClick={nextStep}>
+              Continue
+              <CaretRight size={14} />
+            </Button>
+          ) : (
+            <Button onClick={handleSubmit} disabled={submitting || busy}>
+              {submitting ? "Saving…" : "Save changes"}
+            </Button>
           )}
-
-          {/* Step 3 */}
-          {step === 3 && (
-            <div className="space-y-5">
-              <CardHeader className="p-0 pb-4">
-                <CardTitle className="text-lg">Property Details</CardTitle>
-              </CardHeader>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="bedrooms">Bedrooms *</Label>
-                  <Select
-                    value={String(form.bedrooms)}
-                    onValueChange={(v) => update("bedrooms", Number(v))}
-                  >
-                    <SelectTrigger id="bedrooms">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-                        <SelectItem key={n} value={String(n)}>
-                          {n} {n === 1 ? "bedroom" : "bedrooms"}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="bathrooms">Bathrooms *</Label>
-                  <Select
-                    value={String(form.bathrooms)}
-                    onValueChange={(v) => update("bathrooms", Number(v))}
-                  >
-                    <SelectTrigger id="bathrooms">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {BATHROOM_OPTIONS.map((n) => (
-                        <SelectItem key={n} value={String(n)}>
-                          {n} {n === 1 ? "bathroom" : "bathrooms"}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="price">Monthly Price (USD) *</Label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
-                      $
-                    </span>
-                    <Input
-                      id="price"
-                      type="number"
-                      min={0}
-                      className="pl-7"
-                      value={form.price || ""}
-                      onChange={(e) => update("price", Number(e.target.value))}
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="maxOccupancy">
-                    Maximum occupants (optional)
-                  </Label>
-                  <Input
-                    id="maxOccupancy"
-                    type="number"
-                    min={1}
-                    max={30}
-                    value={form.maxOccupancy}
-                    onChange={(e) => update("maxOccupancy", e.target.value)}
-                    placeholder="Not specified"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="minStay">Minimum Stay (months)</Label>
-                  <Select
-                    value={String(form.minStay)}
-                    onValueChange={(v) => update("minStay", Number(v))}
-                  >
-                    <SelectTrigger id="minStay">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => (
-                        <SelectItem key={n} value={String(n)}>
-                          {n} {n === 1 ? "month" : "months"}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="space-y-2 max-w-xs">
-                <Label htmlFor="availableFrom">Available From *</Label>
-                <Input
-                  id="availableFrom"
-                  type="date"
-                  value={form.availableFrom}
-                  onChange={(e) => update("availableFrom", e.target.value)}
-                />
-              </div>
-              <ListingDetailsEditor
-                value={form.details}
-                onChange={(details) => update("details", details)}
+        </>
+      }
+    >
+      {step === 1 && (
+        <>
+          {listing.propertyGroupId && (
+            <Field label="Unit name">
+              <Input
+                value={form.unitName}
+                maxLength={80}
+                onChange={(e) => update("unitName", e.target.value)}
               />
-            </div>
+            </Field>
           )}
+          <Field label="Listing title">
+            <Input
+              value={form.title}
+              onChange={(e) => update("title", e.target.value)}
+            />
+          </Field>
+          <ChoiceField
+            label="Property type"
+            value={form.propertyType}
+            onValueChange={(v) => update("propertyType", v)}
+            options={PROPERTY_TYPE_OPTIONS}
+            placeholder="Choose a property type"
+          />
+          <Field label="Description">
+            <Textarea
+              rows={6}
+              value={form.description}
+              onChange={(e) => update("description", e.target.value)}
+            />
+          </Field>
+        </>
+      )}
 
-          {/* Step 4 */}
-          {step === 4 && (
-            <div className="space-y-6">
-              <CardHeader className="p-0 pb-4">
-                <CardTitle className="text-lg">Features & Amenities</CardTitle>
-              </CardHeader>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between py-3 border-b border-slate-100">
-                  <div>
-                    <p className="text-sm font-medium text-slate-900">
-                      Pet Friendly
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      Cats and/or dogs allowed
-                    </p>
-                  </div>
-                  <Switch
-                    aria-label="Pet Friendly"
-                    checked={form.petFriendly}
-                    onCheckedChange={(v) => update("petFriendly", v)}
-                  />
-                </div>
-                <div className="flex items-center justify-between py-3 border-b border-slate-100">
-                  <div>
-                    <p className="text-sm font-medium text-slate-900">
-                      Utilities Included
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      Electric, gas, water included in rent
-                    </p>
-                  </div>
-                  <Switch
-                    aria-label="Utilities Included"
-                    checked={form.utilitiesIncluded}
-                    onCheckedChange={(v) => update("utilitiesIncluded", v)}
-                  />
-                </div>
-                <div className="flex items-center justify-between py-3 border-b border-slate-100">
-                  <div>
-                    <p className="text-sm font-medium text-slate-900">
-                      Parking Included
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      Off-street or garage parking available
-                    </p>
-                  </div>
-                  <Switch
-                    aria-label="Parking Included"
-                    checked={form.parkingIncluded}
-                    onCheckedChange={(v) => update("parkingIncluded", v)}
-                  />
-                </div>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-slate-900 mb-3">
-                  Amenities
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  {OWNER_AMENITIES.map((amenity) => (
-                    <label
-                      key={amenity}
-                      className="flex items-center gap-2.5 cursor-pointer"
-                    >
-                      <Checkbox
-                        id={`edit-${amenity}`}
-                        checked={form.amenities.includes(amenity)}
-                        onCheckedChange={() => toggleAmenity(amenity)}
-                      />
-                      <span className="text-sm text-slate-700">{amenity}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Step 5 */}
-          {step === 5 && (
-            <div className="space-y-5">
-              <CardHeader className="p-0 pb-4">
-                <CardTitle className="text-lg">Photos</CardTitle>
-              </CardHeader>
-              <ListingPhotoEditor
-                photos={form.photos}
-                onChange={(photos) => update("photos", photos)}
-                busy={photoBusy}
-                onBusyChange={setPhotoBusy}
+      {step === 2 && (
+        <>
+          <FormNote>
+            {locked
+              ? "A published property’s address is locked. Contact support for corrections; a different property needs a new listing. "
+              : ""}
+            <Link
+              className={ui.inlineLink}
+              href={`/dashboard/landlord/listings/${listingId}/location`}
+            >
+              Confirm or review the map location
+            </Link>
+          </FormNote>
+          <Field label="Street address">
+            <Input
+              disabled={locked}
+              value={form.address}
+              onChange={(e) => update("address", e.target.value)}
+            />
+          </Field>
+          <FieldRow>
+            <Field label="City">
+              <Input
+                value={form.city}
+                disabled={locked}
+                onChange={(e) => update("city", e.target.value)}
               />
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            </Field>
+            <Field label="State">
+              <Input
+                maxLength={2}
+                value={form.state}
+                disabled={locked}
+                onChange={(e) => update("state", e.target.value.toUpperCase())}
+              />
+            </Field>
+          </FieldRow>
+          <Field label="ZIP code" className={ui.narrow}>
+            <Input
+              disabled={locked}
+              maxLength={10}
+              inputMode="numeric"
+              value={form.zip}
+              onChange={(e) => update("zip", e.target.value)}
+            />
+          </Field>
+        </>
+      )}
 
-      {/* Navigation */}
-      <div className="flex items-center justify-between mt-6">
-        <Button
-          variant="outline"
-          onClick={prevStep}
-          disabled={step === 1 || photoBusy}
-        >
-          <ChevronLeft className="h-4 w-4 mr-1" />
-          Back
-        </Button>
-        {step < 5 ? (
-          <Button onClick={nextStep}>
-            Next
-            <ChevronRight className="h-4 w-4 ml-1" />
-          </Button>
-        ) : (
-          <Button onClick={handleSubmit} disabled={submitting || photoBusy}>
-            {submitting ? "Saving…" : "Save Changes"}
-          </Button>
-        )}
-      </div>
-    </div>
+      {step === 3 && (
+        <>
+          <FieldRow>
+            <Field label="Monthly rent (USD)">
+              <span className={ui.money}>
+                <span aria-hidden="true">$</span>
+                <Input
+                  type="number"
+                  min={1}
+                  inputMode="numeric"
+                  value={form.price || ""}
+                  onChange={(e) => update("price", Number(e.target.value))}
+                />
+              </span>
+            </Field>
+            <ChoiceField
+              label="Minimum stay"
+              value={String(form.minStay)}
+              onValueChange={(v) => update("minStay", Number(v))}
+              options={MIN_STAY_OPTIONS}
+            />
+          </FieldRow>
+          <FieldRow>
+            <Field label="Available from">
+              <Input
+                type="date"
+                value={form.availableFrom}
+                onChange={(e) => update("availableFrom", e.target.value)}
+              />
+            </Field>
+            <Field label="Maximum occupants" optional>
+              <Input
+                type="number"
+                min={1}
+                max={30}
+                value={form.maxOccupancy}
+                onChange={(e) => update("maxOccupancy", e.target.value)}
+                placeholder="Not specified"
+              />
+            </Field>
+          </FieldRow>
+          <FieldRow>
+            <ChoiceField
+              label="Bedrooms"
+              value={String(form.bedrooms)}
+              onValueChange={(v) => update("bedrooms", Number(v))}
+              options={BEDROOM_OPTIONS}
+            />
+            <ChoiceField
+              label="Bathrooms"
+              value={String(form.bathrooms)}
+              onValueChange={(v) => update("bathrooms", Number(v))}
+              options={BATHROOM_OPTIONS}
+            />
+          </FieldRow>
+          <ListingDetailsEditor
+            value={form.details}
+            onChange={(details) => update("details", details)}
+            listingId={listing._id}
+            tags={listing.tags}
+          />
+        </>
+      )}
+
+      {step === 4 && (
+        <>
+          <div className={ui.toggles}>
+            <ToggleRow
+              title="Pet friendly"
+              description="Cats or dogs are allowed"
+              checked={form.petFriendly}
+              onCheckedChange={(v) => update("petFriendly", v)}
+            />
+            <ToggleRow
+              title="Utilities included"
+              description="Electricity, gas and water are included in rent"
+              checked={form.utilitiesIncluded}
+              onCheckedChange={(v) => update("utilitiesIncluded", v)}
+            />
+            <ToggleRow
+              title="Parking included"
+              description="Off-street or garage parking is available"
+              checked={form.parkingIncluded}
+              onCheckedChange={(v) => update("parkingIncluded", v)}
+            />
+          </div>
+          <AmenityGrid
+            options={OWNER_AMENITIES}
+            selected={form.amenities}
+            onToggle={toggleAmenity}
+          />
+        </>
+      )}
+
+      {step === 5 && (
+        <>
+          <FormSection title="Photos">
+            <ListingPhotoEditor
+              photos={form.photos}
+              onChange={(photos) => update("photos", photos)}
+              busy={photoBusy}
+              onBusyChange={setPhotoBusy}
+            />
+          </FormSection>
+          <ListingVideoEditor
+            listingId={listingId as Id<"listings">}
+            listingTitle={listing.title}
+            live={listing.isPublic}
+            onBusyChange={setVideoBusy}
+          />
+        </>
+      )}
+    </ListingFormShell>
   );
 }

@@ -16,6 +16,7 @@ import {
   eligibilityReportSeries,
   eligibilityCsv,
 } from "../lib/map-eligibility";
+import { readFileSync } from "node:fs";
 const modules = import.meta.glob("../convex/**/*.ts"),
   now = Date.UTC(2026, 9, 25, 12),
   clientId = "00000000-0000-4000-8000-000000000001";
@@ -34,28 +35,28 @@ async function fixture() {
   await geospatial.register(t);
   const ids = await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", {
-      clerkId: "owner",
+      authUserId: "owner",
       role: "landlord",
       name: "Owner",
       email: "owner@example.test",
       createdAt: now,
     });
     const other = await ctx.db.insert("users", {
-      clerkId: "other",
+      authUserId: "other",
       role: "landlord",
       name: "Other",
       email: "other@example.test",
       createdAt: now,
     });
     const tenant = await ctx.db.insert("users", {
-      clerkId: "tenant",
+      authUserId: "tenant",
       role: "tenant",
       name: "Tenant",
       email: "tenant@example.test",
       createdAt: now,
     });
     const staff = await ctx.db.insert("users", {
-      clerkId: "staff",
+      authUserId: "staff",
       role: "admin",
       name: "Staff",
       email: "staff@example.test",
@@ -145,7 +146,10 @@ it("excludes owners and staff, rejects malformed/bulk observations, and prevents
   const f = await fixture();
   await f.observe("views", f.owner);
   await f.observe("views", f.staff);
-  await f.t.mutation(api.listings.incrementViews, { id: f.ids.listing });
+  // The legacy unauthenticated view counter no longer exists.
+  expect(
+    readFileSync(new URL("../convex/listings.ts", import.meta.url), "utf8"),
+  ).not.toMatch(/export const incrementViews\b/);
   expect((await f.report()).rows).toEqual([]);
   expect((await f.report()).legacyViews).toBe(123);
   await expect(

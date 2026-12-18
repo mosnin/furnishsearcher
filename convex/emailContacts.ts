@@ -1,15 +1,13 @@
-import { assertProviderContact } from "./lib/providerContacts";
 import { v } from "convex/values";
 import { mutation, query, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { MutationCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+import { currentAuthUser } from "./lib/authUsers";
 import { requireUser } from "./lib/auth";
-import { emailContactMode } from "./lib/emailContact";
-import {
-  canonicalEmail,
-  EMAIL_PROOF_LIFETIME,
-  emailProofCurrent,
-} from "../lib/email-contact";
+import { currentEmailProof, emailContactMode } from "./lib/emailContact";
+import { canonicalEmail, EMAIL_PROOF_LIFETIME } from "../lib/email-contact";
+import { userError } from "./lib/errors";
 
 export const settings = query({
   args: {},
@@ -25,7 +23,7 @@ export const settings = query({
       mode = emailContactMode();
     return {
       enabled: user.messageEmailsEnabled === true,
-      confirmed: emailProofCurrent(user, mode),
+      confirmed: currentEmailProof(user, mode),
       email: user.notificationEmail ?? null,
       expiresAt: user.notificationEmailExpiresAt ?? null,
       mode,
@@ -34,14 +32,12 @@ export const settings = query({
 });
 
 export const setMessageEmails = mutation({
-  args: { clerkId: v.string(), enabled: v.boolean() },
+  args: { enabled: v.boolean() },
   returns: v.null(),
-  handler: async (ctx, { clerkId, enabled }) => {
+  handler: async (ctx, { enabled }) => {
     const user = await requireUser(ctx);
-    if (user.clerkId !== clerkId)
-      throw new Error("Your account changed. Reload this page and try again.");
     if (!enabled) {
-      // Revoke the binding as well, so old tokens cannot silently re-enable it.
+      // Revoke the binding as well, so an old proof cannot silently re-enable it.
       await ctx.db.patch(user._id, {
         messageEmailsEnabled: false,
         notificationEmail: undefined,
@@ -53,57 +49,27 @@ export const setMessageEmails = mutation({
       });
       return null;
     }
-    const identity = (await ctx.auth.getUserIdentity())!;
-    return confirmEmail(ctx, clerkId, identity.iat);
+    return confirmEmail(ctx, user);
   },
 });
 
-// Only the HTTP action may supply issuance time from its natively verified JWT.
-export const confirmFromHttp = internalMutation({
-  args: { clerkId: v.string(), issuedAt: v.number() },
-  returns: v.null(),
-  handler: (ctx, args) => confirmEmail(ctx, args.clerkId, args.issuedAt),
-});
-
-async function confirmEmail(
-  ctx: MutationCtx,
-  clerkId: string,
-  issued: unknown,
-) {
-  const user = await requireUser(ctx);
-  if (user.clerkId !== clerkId)
-    throw new Error("Your account changed. Reload and try again.");
-  const identity = (await ctx.auth.getUserIdentity())!,
+/**
+ * Records a message-email proof only from the signed-in account's own verified email,
+ * read server-side with a live session. Client input never establishes a proof.
+ */
+async function confirmEmail(ctx: MutationCtx, user: Doc<"users">) {
+  const authUser = await currentAuthUser(ctx),
     now = Date.now();
   if (
-    identity.emailVerified !== true ||
-    typeof identity.email !== "string" ||
-    typeof issued !== "number" ||
-    !Number.isFinite(issued) ||
-    issued * 1000 > now ||
-    issued * 1000 < now - 120000 ||
-    issued < (user.notificationEmailProofAfter ?? 0)
+    !authUser ||
+    authUser._id !== user.authUserId ||
+    authUser.emailVerified !== true
   )
-    throw new Error(
-      "Confirm your primary email in your sign-in account, then refresh confirmation. Contact support if it is unavailable.",
+    throw userError(
+      "Confirm your account email first, then turn on message emails. Contact support if it is unavailable.",
     );
-  const email = canonicalEmail(identity.email),
+  const email = canonicalEmail(authUser.email),
     mode = emailContactMode();
-  if (
-    mode === "prod" &&
-    new URL(identity.issuer).hostname.endsWith(".clerk.accounts.dev")
-  )
-    throw new Error(
-      "Development sign-in accounts cannot establish production email confirmation.",
-    );
-  await assertProviderContact(
-    ctx,
-    user.clerkId,
-    mode,
-    "email",
-    email,
-    issued as number,
-  );
   await ctx.db.patch(user._id, {
     messageEmailsEnabled: true,
     notificationEmail: email,
@@ -146,16 +112,17 @@ export const claimWelcome = internalMutation({
   ),
   handler: async (ctx) => {
     const user = await requireUser(ctx),
-      identity = (await ctx.auth.getUserIdentity())!;
+      authUser = await currentAuthUser(ctx);
     if (
       user.welcomeEmailAttemptedAt !== undefined ||
-      identity.emailVerified !== true ||
-      typeof identity.email !== "string"
+      !authUser ||
+      authUser._id !== user.authUserId ||
+      authUser.emailVerified !== true
     )
       return null;
     let email: string;
     try {
-      email = canonicalEmail(identity.email);
+      email = canonicalEmail(authUser.email);
     } catch {
       return null;
     }

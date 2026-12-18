@@ -1,0 +1,91 @@
+{
+  "clock": 1798988400000,
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "availability:forOwner": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "blocks": [],
+          "city": "Austin",
+          "holds": [],
+          "listingId": "000000000000000000010008listings",
+          "status": "inactive",
+          "title": "East Cesar Chavez townhouse",
+          "truncated": false
+        },
+        {
+          "blocks": [
+            {
+              "_id": "00000000010071availabilityBlocks",
+              "endDate": 1799452800000,
+              "label": "Deep clean",
+              "source": "manual",
+              "startDate": 1799107200000
+            }
+          ],
+          "city": "Austin",
+          "holds": [
+            {
+              "expiresAt": 1799161200001,
+              "guestName": "Priya",
+              "inquiryId": "0000000000010086bookingInquiries",
+              "moveIn": 1799971200000,
+              "moveOut": 1803081600000,
+              "status": "pending"
+            }
+          ],
+          "listingId": "000000000000000000010007listings",
+          "status": "active",
+          "title": "Mueller garden studio",
+          "truncated": false
+        },
+        {
+          "blocks": [],
+          "city": "Austin",
+          "holds": [
+            {
+              "expiresAt": 1799161200001,
+              "guestName": "Priya",
+              "inquiryId": "0000000000010073bookingInquiries",
+              "moveIn": 1799366400000,
+              "moveOut": 1802995200000,
+              "status": "offered"
+            }
+          ],
+          "listingId": "000000000000000000010006listings",
+          "status": "active",
+          "title": "Quiet Travis Heights bungalow",
+          "truncated": false
+        },
+        {
+          "blocks": [
+            {
+              "_id": "00000000010067availabilityBlocks",
+              "endDate": 1807401600000,
+              "inquiryId": "0000000000010051bookingInquiries",
+              "label": "Jordan",
+              "source": "booking",
+              "startDate": 1799539200000
+            }
+          ],
+          "city": "Austin",
+          "holds": [],
+          "listingId": "000000000000000000010005listings",
+          "status": "active",
+          "title": "Sunlit South Congress loft",
+          "truncated": false
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

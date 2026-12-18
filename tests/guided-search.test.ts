@@ -27,7 +27,9 @@ const raw = (overrides: Record<string, unknown> = {}) => ({
   ...Object.fromEntries(
     guidedSchema.required.map((k) => [
       k,
-      ["propertyTypes", "amenities", "unapplied"].includes(k) ? [] : null,
+      ["propertyTypes", "amenities", "tags", "unapplied"].includes(k)
+        ? []
+        : null,
     ]),
   ),
   ...overrides,
@@ -123,6 +125,25 @@ it("keeps unresolved location or date preferences explicit rather than broadenin
   expect(result.filters.sort).toBe("price_asc");
   expect(result.unapplied).toHaveLength(3);
 });
+it("accepts taxonomy tags from the model, keeps instant-parser words and rejects invented tags", () => {
+  const result = interpretGuided(
+    raw({ state: "AZ", propertyTypes: ["Cabin"], tags: ["winter", "rustic"] }),
+    { text: "skylights" },
+    now,
+  );
+  expect(result.filters).toMatchObject({
+    state: "AZ",
+    propertyTypes: ["Cabin"],
+    tags: ["rustic", "winter"],
+    text: "skylights",
+  });
+  expect(searchSummary(result.filters)).toEqual(
+    expect.arrayContaining(["Cabin", "Rustic", "Winter", "Mentions “skylights”"]),
+  );
+  expect(guidedSchema.properties.tags.items.enum).toContain("rustic");
+  for (const tags of [["haunted"], "rustic", Array(13).fill("rustic")])
+    expect(() => interpretGuided(raw({ tags }), {}, now)).toThrow();
+});
 it("rejects invented geometry, invalid types, unsupported amenities and conflicting dates", () => {
   for (const output of [
     raw({ latitude: 33 }),
@@ -177,6 +198,23 @@ it("validates input bounds and summarizes only filters that actually round-trip 
   expect(matchesSearch({ ...candidate, price: 2600 }, f)).toBe(false);
   expect(matchesSearch({ ...candidate, petFriendly: false }, f)).toBe(false);
 });
+/** AI search is for signed-in, active accounts only (decision D8). */
+async function signedIn(subject = "qa-search-account") {
+  const t = convexTest(schema, modules);
+  await t.run((ctx) =>
+    ctx.db.insert("users", {
+      authUserId: subject,
+      role: "tenant",
+      name: "Synthetic searcher",
+      email: `${subject}@example.test`,
+      createdAt: Date.now(),
+    }),
+  );
+  return {
+    t,
+    as: t.withIdentity({ subject, issuer: "https://synthetic.convex.site" }),
+  };
+}
 it("requires consent and operator enablement without issuing a model request", async () => {
   const t = convexTest(schema, modules),
     network = vi.fn();
@@ -190,6 +228,32 @@ it("requires consent and operator enablement without issuing a model request", a
   );
   expect(network).not.toHaveBeenCalled();
   expect(getServiceToken).not.toHaveBeenCalled();
+});
+it("refuses signed-out, unknown and blocked callers before any model request (D8)", async () => {
+  const network = vi.fn();
+  vi.stubGlobal("fetch", network);
+  const anonymous = convexTest(schema, modules);
+  await expect(
+    anonymous.action(api.guidedSearch.interpret, args()),
+  ).rejects.toThrow("Log in to use AI search");
+  await expect(
+    anonymous
+      .withIdentity({ subject: "no-account" })
+      .action(api.guidedSearch.interpret, args()),
+  ).rejects.toThrow("Log in to use AI search");
+  const { t, as } = await signedIn("suspended-searcher");
+  await t.run(async (ctx) => {
+    const user = (await ctx.db.query("users").first())!;
+    await ctx.db.patch(user._id, { suspendedAt: Date.now() });
+  });
+  await expect(as.action(api.guidedSearch.interpret, args())).rejects.toThrow(
+    "Log in to use AI search",
+  );
+  expect(network).not.toHaveBeenCalled();
+  expect(getServiceToken).not.toHaveBeenCalled();
+  expect(
+    await anonymous.run((ctx) => ctx.db.query("guidedSearchLimits").collect()),
+  ).toEqual([]);
 });
 it("probes real capability without returning credentials or billing a model", async () => {
   const t = convexTest(schema, modules),
@@ -207,7 +271,7 @@ it("probes real capability without returning credentials or billing a model", as
   expect(network).not.toHaveBeenCalled();
 });
 it("calls the fixed gateway with structured output and returns native filters, not generated listings", async () => {
-  const t = convexTest(schema, modules),
+  const { t, as } = await signedIn(),
     network = vi.fn().mockResolvedValue(
       response(
         raw({
@@ -221,7 +285,7 @@ it("calls the fixed gateway with structured output and returns native filters, n
       ),
     );
   vi.stubGlobal("fetch", network);
-  const result = await t.action(api.guidedSearch.interpret, args());
+  const result = await as.action(api.guidedSearch.interpret, args());
   expect(result.filters).toMatchObject({
     city: "Austin",
     state: "TX",
@@ -252,18 +316,18 @@ it("calls the fixed gateway with structured output and returns native filters, n
   expect(rows).toHaveLength(2);
   expect(JSON.stringify(rows)).not.toContain("Austin");
   expect(JSON.stringify(rows)).not.toContain("synthetic-service-token");
-  await expect(t.action(api.guidedSearch.interpret, args())).rejects.toThrow(
+  await expect(as.action(api.guidedSearch.interpret, args())).rejects.toThrow(
     "already submitted",
   );
   expect(network).toHaveBeenCalledTimes(1);
 });
 it("rejects bad model responses safely and releases in-flight state without retrying", async () => {
-  const t = convexTest(schema, modules),
+  const { t, as } = await signedIn(),
     network = vi
       .fn()
       .mockResolvedValue(response(raw({ amenities: ["Imaginary amenity"] })));
   vi.stubGlobal("fetch", network);
-  await expect(t.action(api.guidedSearch.interpret, args())).rejects.toThrow(
+  await expect(as.action(api.guidedSearch.interpret, args())).rejects.toThrow(
     "could not reliably interpret",
   );
   expect(network).toHaveBeenCalledTimes(1);
@@ -296,7 +360,7 @@ it("enforces concurrency, replay history and per-actor/day limits atomically", a
     t.mutation(claim, { actor: "a", requestId: "over" }),
   ).rejects.toThrow("limit reached");
 });
-it("caps total anonymous usage and removes only expired private rate metadata", async () => {
+it("caps total daily usage and removes only expired private rate metadata", async () => {
   const t = convexTest(schema, modules);
   for (let i = 0; i < 100; i++)
     await t.mutation(internal.guidedSearch.claim, {
@@ -323,10 +387,7 @@ it("caps total anonymous usage and removes only expired private rate metadata", 
 });
 
 it("limits bursts and binds signed accounts across rotated page IDs", async () => {
-  const t = convexTest(schema, modules).withIdentity({
-    subject: "qa-signed-account",
-    issuer: "https://synthetic.clerk.accounts.dev",
-  });
+  const { as: t } = await signedIn("qa-signed-account");
   const network = vi
     .fn()
     .mockImplementation(() => response(raw({ city: "Austin", state: "TX" })));
@@ -352,7 +413,7 @@ it("limits bursts and binds signed accounts across rotated page IDs", async () =
 it.each(["refusal", "truncated", "oversized", "failure"])(
   "does not accept %s provider output",
   async (kind) => {
-    const t = convexTest(schema, modules);
+    const { as: t } = await signedIn();
     const network = vi.fn().mockImplementation(() =>
       kind === "oversized"
         ? new Response("x".repeat(128 * 1024 + 1))

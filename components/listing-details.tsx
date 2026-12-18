@@ -15,19 +15,15 @@ export function ListingDetails({
   petFriendly: boolean;
 }) {
   return (
-    <div className="space-y-6">
+    <div className="w-listing-details">
       {!!details?.rooms.length && (
         <section>
-          <h2 className="mb-3 text-[17px] font-semibold text-slate-900">
-            Rooms & beds
-          </h2>
-          <dl className="space-y-2">
+          <h2>Rooms & beds</h2>
+          <dl className="w-listing-detail-cards">
             {details.rooms.map((room, i) => (
-              <div key={i} className="rounded-xl border p-3">
-                <dt className="font-medium text-slate-900">{room.name}</dt>
-                <dd className="whitespace-pre-line text-sm text-slate-600">
-                  {room.beds}
-                </dd>
+              <div key={i}>
+                <dt>{room.name}</dt>
+                <dd>{room.beds}</dd>
               </div>
             ))}
           </dl>
@@ -35,63 +31,53 @@ export function ListingDetails({
       )}
       {!!details?.bathroomDetails?.length && (
         <section>
-          <h2 className="mb-3 text-[17px] font-semibold text-slate-900">
-            Bathroom details
-          </h2>
-          <dl className="space-y-2">
+          <h2>Bathroom details</h2>
+          <dl className="w-listing-detail-cards">
             {details.bathroomDetails.map((bathroom, i) => (
-              <div key={i} className="rounded-xl border p-3">
-                <dt className="font-medium text-slate-900">{bathroom.name}</dt>
-                <dd className="whitespace-pre-line text-sm text-slate-600">
-                  {bathroom.description}
-                </dd>
+              <div key={i}>
+                <dt>{bathroom.name}</dt>
+                <dd>{bathroom.description}</dd>
               </div>
             ))}
           </dl>
         </section>
       )}
       <section>
-        <h2 className="mb-3 text-[17px] font-semibold text-slate-900">
-          Fees & deposits
-        </h2>
+        <h2>Fees & deposits</h2>
         {details?.fees.length ? (
           <>
-            <dl className="space-y-3">
+            <dl className="w-listing-detail-rows">
               {details.fees.map((fee, i) => (
-                <div key={i} className="flex justify-between gap-4 text-sm">
+                <div key={i}>
                   <dt>
-                    <span className="font-medium text-slate-900">
-                      {fee.name}
-                    </span>
-                    <p className="text-slate-500">
+                    <span>{fee.name}</span>
+                    <small>
                       {fee.frequency === "monthly" ? "Monthly" : "One time"} ·{" "}
                       {fee.refundable
                         ? "Refundable, subject to rental terms"
                         : "Nonrefundable"}
-                    </p>
+                    </small>
                   </dt>
-                  <dd className="shrink-0 font-medium">{money(fee.amount)}</dd>
+                  <dd>{money(fee.amount)}</dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="w-listing-detail-note">
               Charges are listed by the owner separately from monthly rent.
               Confirm payment timing and refund conditions in your rental
               agreement.
             </p>
           </>
         ) : (
-          <p className="text-sm text-slate-500">
+          <p>
             No fee details supplied. Ask the owner about additional charges and
             deposits.
           </p>
         )}
       </section>
       <section>
-        <h2 className="mb-3 text-[17px] font-semibold text-slate-900">
-          House rules
-        </h2>
-        <ul className="space-y-2 text-sm text-slate-600">
+        <h2>House rules</h2>
+        <ul>
           {maxOccupancy !== undefined && (
             <li>Maximum occupancy: {maxOccupancy}</li>
           )}
@@ -112,25 +98,21 @@ export function ListingDetails({
           </li>
         </ul>
         {details?.rules && (
-          <p className="mt-3 whitespace-pre-line text-sm text-slate-600">
-            {details.rules}
-          </p>
+          <p className="w-listing-detail-prose">{details.rules}</p>
         )}
       </section>
       {!!details?.facilities.length && (
         <section>
-          <h2 className="mb-3 text-[17px] font-semibold text-slate-900">
-            Nearby facilities
-          </h2>
-          <p className="mb-3 text-xs text-slate-500">
+          <h2>Nearby facilities</h2>
+          <p className="w-listing-detail-note">
             Owner-provided estimates; distances are not verified routes or
             commute times.
           </p>
-          <dl className="space-y-2 text-sm">
+          <dl className="w-listing-detail-rows">
             {details.facilities.map((facility, i) => (
-              <div key={i} className="flex justify-between gap-4">
-                <dt className="text-slate-600">{facility.name}</dt>
-                <dd className="shrink-0">{facility.miles} miles</dd>
+              <div key={i}>
+                <dt>{facility.name}</dt>
+                <dd>{facility.miles} miles</dd>
               </div>
             ))}
           </dl>

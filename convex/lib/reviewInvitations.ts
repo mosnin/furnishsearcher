@@ -1,31 +1,22 @@
 import type { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
-import { findActiveUser } from "./auth";
+import { findActiveUser, isActiveDoc } from "./auth";
 import { blockState } from "./messageAccess";
 import { emailContactMode } from "./emailContact";
-import { contactHash } from "../../lib/clerk-contact-event";
+import { authUsersByEmail } from "./authUsers";
+import { contactHash } from "../../lib/contact-hash";
+import { userError } from "./errors";
 type Ctx = QueryCtx | MutationCtx;
 export const INVITATION_UNAVAILABLE =
   "This review request is unavailable. Check the property and verified account email, or contact support.";
+/**
+ * The unique active account whose sign-in email is verified and equals `email`.
+ * Ambiguity (two matches) or an unverified email never discloses an account.
+ */
 export async function verifiedEmailAccount(ctx: Ctx, email: string) {
-  const instance = process.env.CLERK_CONTACT_WEBHOOK_INSTANCE_ID;
-  if (
-    !instance ||
-    process.env.CLERK_CONTACT_WEBHOOK_MODE !== emailContactMode()
-  )
-    return null;
-  const hash = await contactHash(email);
-  const snapshots = await ctx.db
-    .query("clerkContactSnapshots")
-    .withIndex("by_email_mode", (q) =>
-      q.eq("mode", emailContactMode()).eq("emailHash", hash),
-    )
-    .take(2);
-  // An ambiguous account binding never sends or discloses a matching identity.
-  if (snapshots.length !== 1) return null;
-  const s = snapshots[0];
-  if (s.deleted || s.uncertain || s.instanceId !== instance) return null;
-  return findActiveUser(ctx, s.clerkId);
+  const matches = await authUsersByEmail(ctx, email, 2);
+  if (matches.length !== 1 || matches[0].emailVerified !== true) return null;
+  return findActiveUser(ctx, matches[0]._id);
 }
 export async function invitationUsable(
   ctx: Ctx,
@@ -47,8 +38,8 @@ export async function invitationUsable(
     !recipient ||
     !listing ||
     listing.landlordId !== invitation.landlordId ||
-    !(await findActiveUser(ctx, sender.clerkId)) ||
-    !(await findActiveUser(ctx, recipient.clerkId)) ||
+    !(await isActiveDoc(ctx, sender)) ||
+    !(await isActiveDoc(ctx, recipient)) ||
     (await blockState(ctx, sender._id, recipient._id)).cannotMessage
   )
     return false;
@@ -77,6 +68,6 @@ export async function requireReviewInvitation(
     invitation.reviewId ||
     !(await invitationUsable(ctx, invitation))
   )
-    throw new Error(INVITATION_UNAVAILABLE);
+    throw userError(INVITATION_UNAVAILABLE);
   return invitation;
 }

@@ -1,0 +1,84 @@
+.plan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.planText {
+  min-width: 0;
+}
+.planName {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.planName strong {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ds-ink);
+}
+.period {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--ds-muted);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.skeleton {
+  display: grid;
+  gap: 10px;
+}
+.skeleton > span {
+  height: 16px;
+}
+.payments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ds-line);
+}
+.payments li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--ds-line);
+}
+.payments li:last-child {
+  border-bottom: 0;
+}
+.payments strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 550;
+}
+.payments small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--ds-muted);
+}
+.amount {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .actions {
+    width: 100%;
+  }
+  .actions > * {
+    flex: 1;
+  }
+}

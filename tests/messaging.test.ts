@@ -3,6 +3,7 @@ import type { FunctionReturnType } from "convex/server";
 import { convexTest } from "convex-test";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import schema from "../convex/schema";
+import { authUser } from "./helpers/auth";
 import { api, internal } from "../convex/_generated/api";
 const modules = import.meta.glob("../convex/**/*.ts");
 const sendEmail = vi.hoisted(() => vi.fn());
@@ -23,13 +24,15 @@ afterEach(() => {
 const paginationOpts = { cursor: null, numItems: 20 };
 async function setup() {
   const t = convexTest(schema, modules);
+  // The owner is a real auth user: message-email and welcome proofs read it server-side.
+  const ownerAuth = await authUser(t, { email: "owner@example.test" });
   const ids = await t.run(async (ctx) => {
-    const make = (clerkId: string, role: "tenant" | "landlord") =>
+    const make = (name: string, role: "tenant" | "landlord") =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId: name === "owner" ? ownerAuth.authUserId : name,
         role,
-        name: clerkId,
-        email: `${clerkId}@example.test`,
+        name,
+        email: `${name}@example.test`,
         phone: "PRIVATE_PHONE",
         createdAt: 0,
       });
@@ -67,7 +70,7 @@ async function setup() {
     return { owner, tenant, other, listing, second };
   });
   await seedPublishedFixtures(t);
-  const owner = t.withIdentity({ subject: "owner" }),
+  const owner = ownerAuth.as,
     tenant = t.withIdentity({ subject: "tenant" }),
     other = t.withIdentity({ subject: "other" });
   const args = {
@@ -82,6 +85,7 @@ async function setup() {
   return {
     t,
     ids,
+    ownerAuth,
     owner,
     tenant,
     other,
@@ -552,7 +556,9 @@ describe("message email notifications", () => {
     );
   });
   it("binds the public welcome action to the signed email and allows one account attempt", async () => {
-    const { t } = await setup();
+    const { t, ids, ownerAuth } = await setup();
+    // The app row's stored email is not proof; only the verified sign-in email is.
+    await t.run((ctx) => ctx.db.patch(ids.owner, { email: "untrusted@example.test" }));
     const args = {
       toEmail: "victim@example.test",
       toName: "Forged sender",
@@ -563,26 +569,23 @@ describe("message email notifications", () => {
     await expect(t.action(api.emails.sendWelcomeEmail, args)).rejects.toThrow(
       "sign in",
     );
+    // Same account without a live session: no server-side email, nothing sent.
     await t
-      .withIdentity({ subject: "owner" })
+      .withIdentity({ subject: ownerAuth.authUserId })
       .action(api.emails.sendWelcomeEmail, args);
     expect(sendEmail).not.toHaveBeenCalled();
     sendEmail.mockResolvedValue({
       data: { id: "welcome-accepted" },
       error: null,
     });
-    const owner = t.withIdentity({
-      subject: "owner",
-      email: "verified-owner@example.test",
-      emailVerified: true,
-    });
+    const owner = ownerAuth.as;
     await Promise.all([
       owner.action(api.emails.sendWelcomeEmail, args),
       owner.action(api.emails.sendWelcomeEmail, args),
     ]);
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(sendEmail.mock.calls[0][0]).toMatchObject({
-      to: "verified-owner@example.test",
+      to: "owner@example.test",
       from: "noreply@example.test",
     });
     expect(sendEmail.mock.calls[0][0].text).not.toContain("Forged sender");
@@ -592,17 +595,9 @@ describe("message email notifications", () => {
   });
   it("applies block guards to notifications already queued by older clients", async () => {
     const { t, owner, convId, message } = await setup();
-    await t
-      .withIdentity({
-        subject: "owner",
-        email: "owner@example.test",
-        emailVerified: true,
-        iat: Math.floor(Date.now() / 1000),
-      })
-      .mutation(api.emailContacts.setMessageEmails, {
-        clerkId: "owner",
-        enabled: true,
-      });
+    await owner.mutation(api.emailContacts.setMessageEmails, {
+      enabled: true,
+    });
     vi.stubEnv("RESEND_API_KEY", "synthetic");
     vi.stubEnv("EMAIL_FROM", "noreply@example.test");
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://app.example.test");
@@ -641,17 +636,9 @@ describe("message email notifications", () => {
 
   it("records configured provider outcomes and suppresses queued notifications after a block", async () => {
     const { t, owner, convId, message, tenant, args } = await setup();
-    await t
-      .withIdentity({
-        subject: "owner",
-        email: "owner@example.test",
-        emailVerified: true,
-        iat: Math.floor(Date.now() / 1000),
-      })
-      .mutation(api.emailContacts.setMessageEmails, {
-        clerkId: "owner",
-        enabled: true,
-      });
+    await owner.mutation(api.emailContacts.setMessageEmails, {
+      enabled: true,
+    });
     vi.stubEnv("RESEND_API_KEY", "");
     await t.action(internal.messageEmails.notify, { messageId: message._id });
     expect((await t.run((ctx) => ctx.db.get(message._id)))?.emailStatus).toBe(

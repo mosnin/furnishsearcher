@@ -1,0 +1,192 @@
+{
+  "results": {
+    "recommendations:status": false,
+    "geo:indexStatus": true,
+    "search:listings": {
+      "page": [
+        {
+          "_id": "000000000000000000020000listings",
+          "amenities": [
+            "WiFi",
+            "Washer",
+            "Fireplace",
+            "Parking"
+          ],
+          "availableFrom": 1797724800000,
+          "bathrooms": 1,
+          "bedrooms": 2,
+          "city": "Flagstaff",
+          "createdAt": 1794668400000,
+          "minStay": 1,
+          "parkingIncluded": true,
+          "petFriendly": true,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 2450,
+          "propertyType": "Cabin",
+          "publicId": "FS-310000",
+          "state": "AZ",
+          "title": "Juniper ridge cabin",
+          "utilitiesIncluded": true,
+          "views": 0,
+          "mapLatitude": 35.22,
+          "mapLongitude": -111.63
+        },
+        {
+          "_id": "000000000000000000020001listings",
+          "amenities": [
+            "WiFi",
+            "Washer",
+            "Fireplace",
+            "Parking"
+          ],
+          "availableFrom": 1797724800000,
+          "bathrooms": 1,
+          "bedrooms": 1,
+          "city": "Flagstaff",
+          "createdAt": 1794582000000,
+          "minStay": 1,
+          "parkingIncluded": true,
+          "petFriendly": false,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 2100,
+          "propertyType": "Cabin",
+          "publicId": "FS-310001",
+          "state": "AZ",
+          "title": "Snowbowl A-frame with wood stove",
+          "utilitiesIncluded": true,
+          "views": 0,
+          "mapLatitude": 35.19,
+          "mapLongitude": -111.66
+        },
+        {
+          "_id": "000000000000000000020002listings",
+          "amenities": [
+            "WiFi",
+            "Washer",
+            "Fireplace",
+            "Parking"
+          ],
+          "availableFrom": 1797724800000,
+          "bathrooms": 2,
+          "bedrooms": 3,
+          "city": "Pinetop-Lakeside",
+          "createdAt": 1794495600000,
+          "minStay": 1,
+          "parkingIncluded": true,
+          "petFriendly": true,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 1850,
+          "propertyType": "Cabin",
+          "publicId": "FS-310002",
+          "state": "AZ",
+          "title": "Pinetop log cabin near the lakes",
+          "utilitiesIncluded": true,
+          "views": 0,
+          "mapLatitude": 34.14,
+          "mapLongitude": -109.96
+        },
+        {
+          "_id": "000000000000000000020003listings",
+          "amenities": [
+            "WiFi",
+            "Washer",
+            "Fireplace",
+            "Parking"
+          ],
+          "availableFrom": 1797724800000,
+          "bathrooms": 1,
+          "bedrooms": 2,
+          "city": "Payson",
+          "createdAt": 1794409200000,
+          "minStay": 1,
+          "parkingIncluded": true,
+          "petFriendly": false,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 1990,
+          "propertyType": "Cabin",
+          "publicId": "FS-310003",
+          "state": "AZ",
+          "title": "Mogollon Rim timber cabin",
+          "utilitiesIncluded": true,
+          "views": 0,
+          "mapLatitude": 34.23,
+          "mapLongitude": -111.33
+        },
+        {
+          "_id": "000000000000000000020004listings",
+          "amenities": [
+            "WiFi",
+            "Washer",
+            "Fireplace",
+            "Parking"
+          ],
+          "availableFrom": 1797724800000,
+          "bathrooms": 2,
+          "bedrooms": 2,
+          "city": "Greer",
+          "createdAt": 1794322800000,
+          "minStay": 1,
+          "parkingIncluded": true,
+          "petFriendly": true,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 2275,
+          "propertyType": "Cabin",
+          "publicId": "FS-310004",
+          "state": "AZ",
+          "title": "Greer creekside cabin",
+          "utilitiesIncluded": true,
+          "views": 0,
+          "mapLatitude": 34.01,
+          "mapLongitude": -109.46
+        },
+        {
+          "_id": "000000000000000000020005listings",
+          "amenities": [
+            "WiFi",
+            "Washer",
+            "Fireplace",
+            "Parking"
+          ],
+          "availableFrom": 1797724800000,
+          "bathrooms": 1,
+          "bedrooms": 1,
+          "city": "Williams",
+          "createdAt": 1794236400000,
+          "minStay": 1,
+          "parkingIncluded": true,
+          "petFriendly": false,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 1725.5,
+          "propertyType": "Cabin",
+          "publicId": "FS-310005",
+          "state": "AZ",
+          "title": "Williams ponderosa cabin",
+          "utilitiesIncluded": true,
+          "views": 0,
+          "mapLatitude": 35.25,
+          "mapLongitude": -112.19
+        }
+      ],
+      "isDone": true,
+      "continueCursor": "_end_cursor"
+    }
+  }
+}

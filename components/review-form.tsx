@@ -4,17 +4,16 @@ import { useMutation, useQuery, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+  ActionLink,
+  Button,
+  CheckField,
+  Input,
+  Modal,
+} from "@/components/ui-system/primitives";
+import { Textarea } from "@/components/admin/admin-ui";
 import { StarRating } from "@/components/star-rating";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 const day = (timestamp?: number) =>
   timestamp === undefined ? "" : new Date(timestamp).toISOString().slice(0, 10);
 type Props = {
@@ -92,61 +91,70 @@ export function ReviewForm(p: Props) {
         stayEvidence: evidence,
         experienceConfirmed: confirmed,
       });
-      toast.success("Review submitted for moderation. It is not public yet.");
+      toast.success("Review sent for moderation. It is not public yet.");
       p.onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not submit review.");
+      setError(errorMessage(e, "Could not submit review."));
     } finally {
       setBusy(false);
     }
   }
   return (
-    <Dialog
+    <Modal
       open={p.isOpen}
-      onOpenChange={(value) => !value && !busy && p.onClose()}
+      onOpenChange={(value) => {
+        if (!value && !busy) p.onClose();
+      }}
+      title={
+        p.kind === "traveler" ? "Review your traveler" : "Review your stay"
+      }
+      description={`${context?.listingTitle ?? p.landlordName}. Reviews are checked by staff before they are published.`}
+      className="ds-dialog--wide"
     >
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>
-            {p.kind === "traveler" ? "Review traveler" : "Review property"}
-          </DialogTitle>
-          <DialogDescription>
-            {context?.listingTitle ?? p.landlordName} · Reviews and responses
-            are moderated before publication.
-          </DialogDescription>
-        </DialogHeader>
-        {!context ? (
-          <p role="status">Loading review status…</p>
-        ) : !context.canSubmit ? (
-          <div className="space-y-3">
-            <p>
-              Your review is {existing?.status ?? "unavailable"}. Use My reviews
-              to follow its status or request removal.
+      {!context ? (
+        <div className="ds-dialog-body">
+          <p className="ds-caption" role="status">
+            Loading review status…
+          </p>
+        </div>
+      ) : !context.canSubmit ? (
+        <>
+          <div className="ds-dialog-body">
+            <p className="ds-caption">
+              Your review is{" "}
+              {existing?.status === "approved"
+                ? "published"
+                : existing?.status === "pending"
+                  ? "in moderation"
+                  : (existing?.status ?? "unavailable")}
+              . Follow its status or ask for removal from your reviews.
             </p>
-            <Button asChild variant="outline">
-              <a href="/dashboard/reviews">My reviews</a>
-            </Button>
           </div>
-        ) : (
-          <form onSubmit={submit} className="space-y-4">
+          <footer className="ds-dialog-footer">
+            <ActionLink href="/dashboard/reviews">Your reviews</ActionLink>
+          </footer>
+        </>
+      ) : (
+        <form onSubmit={submit}>
+          <div className="ds-dialog-body ds-workshop-form">
             {existing?.status === "removed" && (
-              <p className="rounded border p-3 text-sm">
-                Your previous review was removed. Submit a replacement for fresh
-                staff moderation. It stays private until approved; the prior
-                text and replies remain in staff history.
+              <p className="ds-admin-note">
+                Your previous review was removed. A replacement goes through
+                moderation again and stays private until approved.
               </p>
             )}
             {existing?.moderationNote && (
-              <p className="rounded border p-3 text-sm">
-                Staff feedback: {existing.moderationNote}
+              <p className="ds-admin-note">
+                <strong>Staff feedback: </strong>
+                {existing.moderationNote}
               </p>
             )}
-            <div>
-              <p className="text-sm font-medium">Rating</p>
+            <div className="ds-field">
+              <span>Rating</span>
               <StarRating rating={rating} interactive onChange={setRating} />
             </div>
-            <label className="block text-sm font-medium">
-              Review title
+            <label className="ds-field">
+              Title
               <Input
                 required
                 minLength={3}
@@ -155,7 +163,7 @@ export function ReviewForm(p: Props) {
                 onChange={(e) => setTitle(e.target.value)}
               />
             </label>
-            <label className="block text-sm font-medium">
+            <label className="ds-field">
               Your review
               <Textarea
                 required
@@ -165,12 +173,12 @@ export function ReviewForm(p: Props) {
                 onChange={(e) => setComment(e.target.value)}
                 rows={5}
               />
-              <span className="text-xs text-slate-500">
-                {comment.length}/1000 · Do not include names, addresses, contact
-                details, threats or promotional content.
-              </span>
+              <small className="ds-caption">
+                {comment.length}/1000. Leave out names, addresses, contact
+                details, threats and promotion.
+              </small>
             </label>
-            <label className="block text-sm font-medium">
+            <label className="ds-field">
               Private contact phone
               <Input
                 type="tel"
@@ -180,13 +188,12 @@ export function ReviewForm(p: Props) {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />
-              <span className="text-xs text-slate-500">
-                Only you and staff can see this. Providing a number does not
-                verify it.
-              </span>
+              <small className="ds-caption">
+                Only you and staff see this. Adding a number does not verify it.
+              </small>
             </label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="text-sm font-medium">
+            <div className="ds-admin-pair">
+              <label className="ds-field">
                 Check-in
                 <Input
                   type="date"
@@ -196,7 +203,7 @@ export function ReviewForm(p: Props) {
                   onChange={(e) => setStart(e.target.value)}
                 />
               </label>
-              <label className="text-sm font-medium">
+              <label className="ds-field">
                 Check-out
                 <Input
                   type="date"
@@ -209,67 +216,52 @@ export function ReviewForm(p: Props) {
               </label>
             </div>
             {bookingId ? (
-              <p className="text-xs text-slate-600">
-                Linked to your accepted inquiry. Staff still review the actual
-                stay and content.
+              <p className="ds-caption">
+                Linked to your accepted request. Staff still check the stay and
+                the content.
               </p>
             ) : (
-              <label className="block text-sm font-medium">
-                Private stay context
+              <label className="ds-field">
+                Private stay details
                 <Textarea
                   required
                   minLength={20}
                   maxLength={1000}
                   value={evidence}
                   onChange={(e) => setEvidence(e.target.value)}
-                  placeholder="Explain how the stay was arranged and confirmed. Do not include ID documents, payment details or private addresses."
+                  placeholder="How the stay was arranged and confirmed. Leave out ID documents, payment details and private addresses."
                 />
-                <span className="text-xs text-slate-500">
-                  A stay arranged outside this app needs staff review. Support
-                  may ask for more information.
-                </span>
+                <small className="ds-caption">
+                  Stays arranged outside globe need staff review. Support may
+                  ask for more information.
+                </small>
               </label>
             )}
-            <label className="flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                required
-                checked={confirmed}
-                onChange={(e) => setConfirmed(e.target.checked)}
-                className="mt-1"
-              />
-              <span>
-                I personally experienced this stay. This review is accurate,
-                unbiased, contains no private information, and is not
-                incentivized or about my own, a friend’s, or a relative’s
-                property.
-              </span>
-            </label>
+            <CheckField checked={confirmed} onCheckedChange={setConfirmed}>
+              I stayed here myself. This review is accurate, has no private
+              information, was not paid for or rewarded, and is not about my own
+              property or one owned by a friend or relative.
+            </CheckField>
             {error && (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="ds-admin-alert">
                 {error}
               </p>
             )}
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={p.onClose}
-                disabled={busy}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={busy || rating < 1 || !confirmed}>
-                {busy
-                  ? "Submitting…"
-                  : existing?.status === "removed"
-                    ? "Submit replacement for review"
-                    : "Submit for review"}
-              </Button>
-            </div>
-          </form>
-        )}
-      </DialogContent>
-    </Dialog>
+          </div>
+          <footer className="ds-dialog-footer">
+            <Button variant="secondary" onClick={p.onClose} disabled={busy}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={busy || rating < 1 || !confirmed}>
+              {busy
+                ? "Submitting…"
+                : existing?.status === "removed"
+                  ? "Submit replacement"
+                  : "Submit for review"}
+            </Button>
+          </footer>
+        </form>
+      )}
+    </Modal>
   );
 }

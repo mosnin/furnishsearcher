@@ -1,0 +1,50 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010006user",
+      "name": "Sam Rivera",
+      "email": "sam.rivera@example.test"
+    }
+  },
+  "results": {
+    "admin:waitlist": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_creationTime": 1796914800002.005,
+          "_id": "000000000000000000010070waitlist",
+          "createdAt": 1796310000000,
+          "email": "diego.alvarez@example.test",
+          "name": "Diego Alvarez",
+          "role": "guest",
+          "source": "newsletter",
+          "status": "waiting"
+        },
+        {
+          "_creationTime": 1796914800002.004,
+          "_id": "000000000000000000010069waitlist",
+          "city": "Nashville",
+          "createdAt": 1796223600000,
+          "email": "chloe.martin@example.test",
+          "role": "both",
+          "status": "waiting"
+        },
+        {
+          "_creationTime": 1796914800002.003,
+          "_id": "000000000000000000010068waitlist",
+          "city": "Austin",
+          "createdAt": 1796137200000,
+          "email": "ben.okafor@example.test",
+          "name": "Ben Okafor",
+          "referredBy": "maya.chen@example.test",
+          "role": "host",
+          "source": "referral",
+          "status": "waiting"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "clock": 1798988400000,
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010002user",
+      "name": "Jordan Lee",
+      "email": "jordan.lee@example.test"
+    }
+  },
+  "results": {
+    "inquiries:getMine": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_id": "0000000000010051bookingInquiries",
+          "canReview": false,
+          "createdAt": 1796914800001,
+          "landlordId": "000000000000000000000010001users",
+          "lifecycleRevision": 1,
+          "listingId": "000000000000000000010005listings",
+          "message": "Travel nurse, 13-week contract. Non-smoker, quiet hours.",
+          "moveIn": 1799539200000,
+          "moveOut": 1807401600000,
+          "occupants": 1,
+          "otherName": "Maya Chen",
+          "pets": false,
+          "status": "accepted",
+          "tenantId": "000000000000000000000010002users",
+          "title": "Sunlit South Congress loft"
+        }
+      ]
+    }
+  }
+}

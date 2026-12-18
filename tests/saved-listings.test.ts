@@ -18,12 +18,12 @@ afterEach(() => {
 async function fixture(count = 2) {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
-    const make = (clerkId: string, role: "tenant" | "landlord") =>
+    const make = (authUserId: string, role: "tenant" | "landlord") =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId,
         role,
-        name: clerkId,
-        email: `${clerkId}@example.test`,
+        name: authUserId,
+        email: `${authUserId}@example.test`,
         createdAt: now,
       });
     const owner = await make("saved-owner", "landlord"),
@@ -221,7 +221,7 @@ it("enforces account ownership and rejects anonymous/deleted identities across m
       listingId: f.ids.listings[1],
     }),
   ).rejects.toThrow("Not authorized");
-  await f.t.run((ctx) => ctx.db.patch(f.ids.traveler, { clerkDeletedAt: now }));
+  await f.t.run((ctx) => ctx.db.patch(f.ids.traveler, { offboardedAt: now }));
   await expect(f.traveler.query(api.saved.summary, {})).rejects.toThrow(
     "no longer available",
   );

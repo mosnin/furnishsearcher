@@ -8,8 +8,7 @@ import "@/components/public-experience/experience.css";
 import "@/components/ui-system/motion.css";
 import { PublicAuthProvider } from "@/components/public-experience/auth-context";
 import { ConvexClientProvider } from "./providers";
-
-export const dynamic = "force-dynamic";
+import { SiteJsonLd } from "@/components/seo/site-json-ld";
 
 export const metadata: Metadata = {
   title: {
@@ -49,6 +48,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="furnish-ui">
+        <SiteJsonLd />
         <ConvexClientProvider>
           <PublicAuthProvider>{children}</PublicAuthProvider>
           <Toaster position="bottom-right" richColors />

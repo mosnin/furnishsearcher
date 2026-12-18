@@ -1,3 +1,4 @@
+import { userError } from "./errors";
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 export function documentKeys() {
   const active = process.env.RENTAL_DOCUMENT_ACTIVE_KEY;
@@ -5,7 +6,7 @@ export function documentKeys() {
   try {
     keys = JSON.parse(process.env.RENTAL_DOCUMENT_KEYRING ?? "{}");
   } catch {
-    throw new Error("Private document storage is not configured.");
+    throw userError("Private document storage is not configured.");
   }
   if (
     !active ||
@@ -19,14 +20,14 @@ export function documentKeys() {
     !Object.prototype.hasOwnProperty.call(keys, active) ||
     !keys[active]
   )
-    throw new Error("Private document storage is not configured.");
+    throw userError("Private document storage is not configured.");
   return { active, keys };
 }
 export async function documentKey(keyId: string) {
   const { keys } = documentKeys(),
     raw = keys[keyId];
   if (!raw)
-    throw new Error(
+    throw userError(
       "This document’s encryption key is unavailable. Contact support.",
     );
   return crypto.subtle.importKey(
@@ -56,7 +57,7 @@ export async function encryptDocument(bytes: Uint8Array) {
 export async function decryptDocument(blob: Blob, keyId: string) {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   if (bytes.length < 29 || bytes.length > MAX_DOCUMENT_BYTES + 28)
-    throw new Error("Document content is unavailable.");
+    throw userError("Document content is unavailable.");
   return new Uint8Array(
     await crypto.subtle.decrypt(
       { name: "AES-GCM", iv: bytes.slice(0, 12) },
@@ -80,7 +81,7 @@ export function validatePdf(bytes: Uint8Array) {
     new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-" ||
     !new TextDecoder().decode(bytes.slice(-1024)).includes("%%EOF")
   )
-    throw new Error(
+    throw userError(
       "Choose a PDF up to 10 MB with a valid PDF header and end marker.",
     );
 }
@@ -91,6 +92,6 @@ export function documentFilename(value: string) {
     name.length > 160 ||
     !name.toLowerCase().endsWith(".pdf")
   )
-    throw new Error("Use a PDF filename of 5–160 characters.");
+    throw userError("Use a PDF filename of 5–160 characters.");
   return name;
 }

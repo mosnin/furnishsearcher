@@ -1,0 +1,23 @@
+{
+  "results": {
+    "threadContext:inquiries": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "createdAt": 1796914800001,
+          "explicitlyLinked": true,
+          "id": "0000000000010061bookingInquiries",
+          "initialNote": "Travel nurse, 13-week contract. Non-smoker, quiet hours.",
+          "moveIn": 1801440000000,
+          "moveOut": 1809302400000,
+          "occupants": 2,
+          "pets": true,
+          "status": "pending"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

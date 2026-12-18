@@ -8,6 +8,7 @@ import {
   billingReturnUrl,
   providerUrl,
 } from "../lib/billing";
+import { userError } from "./lib/errors";
 async function creemFetch(
   path: string,
   body: object,
@@ -26,7 +27,7 @@ async function creemFetch(
     },
   );
   if (!response.ok)
-    throw new Error(
+    throw userError(
       "Billing provider could not complete the request. Retry with the same checkout request or contact support.",
     );
   return await response.json();
@@ -82,7 +83,7 @@ export const createSubscriptionCheckout = action({
       typeof response.id !== "string" ||
       typeof response.checkout_url !== "string"
     )
-      throw new Error("Billing provider returned an incomplete checkout.");
+      throw userError("Billing provider returned an incomplete checkout.");
     const checkoutUrl = providerUrl(response.checkout_url);
     await ctx.runMutation(internal.payments.finishCheckout, {
       paymentId: pending._id,
@@ -137,7 +138,7 @@ export const createFeatureListingCheckout = action({
       typeof response.id !== "string" ||
       typeof response.checkout_url !== "string"
     )
-      throw new Error("Billing provider returned an incomplete checkout.");
+      throw userError("Billing provider returned an incomplete checkout.");
     const checkoutUrl = providerUrl(response.checkout_url);
     await ctx.runMutation(internal.payments.finishCheckout, {
       paymentId: pending._id,
@@ -153,14 +154,14 @@ export const createCustomerPortal = action({
   handler: async (ctx): Promise<string> => {
     const customer = await ctx.runQuery(internal.payments.portalAccount, {});
     if (customer.mode !== billingMode())
-      throw new Error(
+      throw userError(
         "This billing account belongs to a different environment. Contact support.",
       );
     const response = await creemFetch("/v1/customers/billing", {
       customer_id: customer.customerId,
     });
     if (typeof response.customer_portal_link !== "string")
-      throw new Error("Billing provider did not return a portal link.");
+      throw userError("Billing provider did not return a portal link.");
     return providerUrl(response.customer_portal_link);
   },
 });

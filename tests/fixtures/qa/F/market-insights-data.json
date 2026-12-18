@@ -1,0 +1,58 @@
+{
+  "auth": null,
+  "results": {
+    "marketInsights:overview": {
+      "collectedSince": 1794355200000,
+      "demand": [
+        {
+          "kind": "search",
+          "visible": true,
+          "count": 1284,
+          "buckets": [
+            { "dimension": "budget", "key": "$2,000 to $2,999", "count": 412 },
+            { "dimension": "budget", "key": "$3,000 to $3,999", "count": 301 },
+            { "dimension": "budget", "key": "Under $2,000", "count": 188 },
+            { "dimension": "bedrooms", "key": "1 bedroom", "count": 540 },
+            { "dimension": "bedrooms", "key": "2 bedrooms", "count": 322 },
+            { "dimension": "bedrooms", "key": "Studio", "count": 96 },
+            { "dimension": "type", "key": "Apartment", "count": 702 },
+            { "dimension": "type", "key": "House", "count": 214 },
+            { "dimension": "amenity", "key": "In-unit laundry", "count": 380 },
+            { "dimension": "amenity", "key": "Parking", "count": 255 },
+            { "dimension": "lead", "key": "Within 30 days", "count": 610 },
+            { "dimension": "lead", "key": "31 to 90 days", "count": 402 },
+            { "dimension": "duration", "key": "3 months", "count": 488 },
+            { "dimension": "duration", "key": "1 to 2 months", "count": 291 }
+          ]
+        },
+        { "kind": "inquiry", "visible": true, "count": 87, "buckets": [] },
+        { "kind": "conversation", "visible": true, "count": 64, "buckets": [] },
+        { "kind": "housing_request", "visible": false, "count": null, "buckets": [] }
+      ],
+      "from": 1794355200000,
+      "mode": "live",
+      "scope": "all",
+      "supply": {
+        "listings": 342,
+        "avgCents": 268500,
+        "startedAt": 1796900000000,
+        "completedAt": 1796900400000,
+        "buckets": [
+          { "dimension": "type", "key": "Apartment", "count": 201 },
+          { "dimension": "type", "key": "House", "count": 88 },
+          { "dimension": "type", "key": "Condo", "count": 53 },
+          { "dimension": "bedrooms", "key": "1 bedroom", "count": 150 },
+          { "dimension": "bedrooms", "key": "2 bedrooms", "count": 120 },
+          { "dimension": "amenity", "key": "Wi-Fi", "count": 330 },
+          { "dimension": "amenity", "key": "Kitchen", "count": 318 }
+        ]
+      },
+      "through": 1796914800001
+    },
+    "analytics:getPricesByCity": [
+      { "city": "San Francisco", "state": "CA", "avgPrice": 4120, "count": 31 },
+      { "city": "Boston", "state": "MA", "avgPrice": 3650, "count": 24 },
+      { "city": "Austin", "state": "TX", "avgPrice": 2480, "count": 40 }
+    ]
+  }
+}

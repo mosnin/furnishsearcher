@@ -2,6 +2,7 @@ import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { PHOTO_TYPES, validatePhotoBytes } from "../lib/photos";
 import { MAX_PROFILE_IMAGE_BYTES } from "./profileImages";
+import { userErrorText } from "./lib/errors";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "Authorization, Content-Type",
@@ -38,10 +39,7 @@ export const upload = httpAction(async (ctx, request) => {
     });
   } catch (error) {
     return respond(409, {
-      error:
-        error instanceof Error
-          ? error.message
-          : "Refresh your profile or try again later.",
+      error: userErrorText(error, "Refresh your profile or try again later."),
     });
   }
   const contentType =
@@ -122,10 +120,7 @@ export const upload = httpAction(async (ctx, request) => {
       /* Preserve the object for reconciliation if cleanup cannot be confirmed. */
     }
     return respond(409, {
-      error:
-        error instanceof Error
-          ? error.message
-          : "The photo could not be saved. Refresh and try again.",
+      error: userErrorText(error, "The photo could not be saved. Refresh and try again."),
     });
   }
 });

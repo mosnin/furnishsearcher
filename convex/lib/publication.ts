@@ -1,5 +1,5 @@
 import { syncRecommendation } from "./recommendations";
-import { subjectDeleted } from "./auth";
+import { isActiveDoc } from "./auth";
 import { recordMapEligibility } from "./mapEligibility";
 import { propertyIssues } from "./units";
 import { syncGeo } from "./geo";
@@ -40,8 +40,7 @@ export async function contentIssues(ctx: Ctx, listing: Doc<"listings">) {
 }
 export async function identityPassed(ctx: Ctx, user: Doc<"users">) {
   if (
-    user.clerkDeletedAt !== undefined ||
-    (await subjectDeleted(ctx, user.clerkId)) ||
+    !(await isActiveDoc(ctx, user)) ||
     user.identityHold ||
     !user.identityCheckId
   )
@@ -129,8 +128,7 @@ export async function reconcileListing(
   const owner = await ctx.db.get(listing.landlordId);
   const removed =
     !!owner &&
-    (owner.clerkDeletedAt !== undefined ||
-      (await subjectDeleted(ctx, owner.clerkId)));
+    !(await isActiveDoc(ctx, owner));
   const status = removed
     ? "inactive"
     : state.requested && state.eligible

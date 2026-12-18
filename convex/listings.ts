@@ -27,9 +27,8 @@ import {
 } from "./lib/publication";
 import { readinessValidator } from "./publication";
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { isAvailable, validateStay } from "../lib/stays";
 import { nextListingId } from "./lib/listingIds";
 import { normalizeCity, normalizeState } from "../lib/locations";
 import { removeFeed } from "./lib/calendarFeeds";
@@ -38,11 +37,66 @@ import { listingDetails } from "./validators/listingDetails";
 import {
   emptyListingDetails,
   validateListingDetails,
+  withStayPolicy,
 } from "../lib/listing-details";
 
 import { billingMode } from "../lib/billing";
 import { photoAsset } from "./validators/photos";
 import { listingPhotos, validatePhotoAssets } from "./lib/photos";
+import { userError } from "./lib/errors";
+import { audit } from "./lib/audit";
+import { notify } from "./lib/notify";
+import { SEARCH_TEXT_MIGRATION } from "./lib/search";
+import {
+  MAX_LISTING_TAGS,
+  TAG_BY_ID,
+  buildSearchText,
+} from "../lib/taxonomy";
+import type { Doc, Id } from "./_generated/dataModel";
+import type { MutationCtx } from "./_generated/server";
+
+// Length caps for owner-entered text (04-backend-audit L3). Generous for
+// real listings, small enough to keep documents and the search index bounded.
+const TEXT_LIMITS = {
+  title: [150, "Title"],
+  description: [10000, "Description"],
+  address: [200, "Address"],
+  city: [100, "City"],
+  state: [60, "State"],
+  zip: [12, "ZIP code"],
+  propertyType: [40, "Property type"],
+} as const;
+function checkListingText(
+  fields: Partial<Record<keyof typeof TEXT_LIMITS, string>> & {
+    amenities?: string[];
+  },
+) {
+  for (const key of Object.keys(TEXT_LIMITS) as (keyof typeof TEXT_LIMITS)[]) {
+    const [max, label] = TEXT_LIMITS[key];
+    if ((fields[key]?.length ?? 0) > max)
+      throw userError(
+        `${label} must be at most ${max.toLocaleString("en-US")} characters.`,
+      );
+  }
+  if ((fields.amenities?.length ?? 0) > 60)
+    throw userError("Choose at most 60 amenities.");
+}
+/** The indexed text for a listing as stored now (lib/taxonomy buildSearchText). */
+function listingSearchText(listing: Doc<"listings">) {
+  return buildSearchText(listing);
+}
+const SAVED_BATCH = 500;
+async function deleteSavedBatch(ctx: MutationCtx, listingId: Id<"listings">) {
+  const saved = await ctx.db
+    .query("savedListings")
+    .withIndex("by_listing", (q) => q.eq("listingId", listingId))
+    .take(SAVED_BATCH);
+  for (const row of saved) await ctx.db.delete(row._id);
+  if (saved.length === SAVED_BATCH)
+    await ctx.scheduler.runAfter(0, internal.listings.deleteSavedForListing, {
+      listingId,
+    });
+}
 
 export const create = mutation({
   args: {
@@ -74,16 +128,17 @@ export const create = mutation({
   returns: v.id("listings"),
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller) throw new Error("User not found");
+    if (!caller) throw userError("User not found");
     if (caller.role !== "admin" && caller._id !== args.landlordId) {
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
     }
+    checkListingText(args);
 
     const landlord = await ctx.db.get(args.landlordId);
-    if (!landlord) throw new Error(`Landlord ${args.landlordId} not found`);
+    if (!landlord) throw userError("Landlord not found");
 
     if (
       args.maxOccupancy !== undefined &&
@@ -91,9 +146,9 @@ export const create = mutation({
         args.maxOccupancy < 1 ||
         args.maxOccupancy > 30)
     )
-      throw new Error("Maximum occupancy must be 1–30.");
+      throw userError("Maximum occupancy must be 1–30.");
     if (args.photos.length)
-      throw new Error("Upload new photos using the photo editor.");
+      throw userError("Upload new photos using the photo editor.");
     const photoAssets = args.photoAssets
       ? await validatePhotoAssets(ctx, args.landlordId, args.photoAssets, [])
       : undefined;
@@ -106,7 +161,7 @@ export const create = mutation({
         parent.landlordId !== args.landlordId ||
         !args.independentSpace
       )
-        throw new Error(
+        throw userError(
           "Choose your own property and confirm this is a separate rentable space.",
         );
       const current = parent.propertyGroupId
@@ -115,11 +170,11 @@ export const create = mutation({
       const root = current
         ? await ctx.db.get(current.primaryListingId)
         : parent;
-      if (!root) throw new Error("Main rental space is missing.");
+      if (!root) throw userError("Main rental space is missing.");
       const issues = await setupIssues(ctx, root, current);
-      if (issues.length) throw new Error(issues.join(" "));
+      if (issues.length) throw userError(issues.join(" "));
       if (addressKey(current ?? root) !== addressKey(args))
-        throw new Error("A unit must use the same property address.");
+        throw userError("A unit must use the same property address.");
       group = await createPropertyGroup(ctx, root, caller._id);
       unitFields = {
         ...(await validateUnitName(ctx, group._id, args.unitName ?? "")),
@@ -166,6 +221,10 @@ export const create = mutation({
       status: "pending",
       createdAt: Date.now(),
       views: 0,
+      searchText: buildSearchText({
+        ...args,
+        amenities: listingAmenities(args),
+      }),
     });
     await syncPhotoReferences(ctx, (await ctx.db.get(listingId))!);
     if (!group) await syncRecommendation(ctx, (await ctx.db.get(listingId))!);
@@ -225,18 +284,19 @@ export const update = mutation({
       maxOccupancy !== null &&
       (!Number.isInteger(maxOccupancy) || maxOccupancy < 1 || maxOccupancy > 30)
     )
-      throw new Error("Maximum occupancy must be 1–30.");
+      throw userError("Maximum occupancy must be 1–30.");
+    checkListingText(fields);
 
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const listing = await ctx.db.get(id);
-    if (!listing) throw new Error(`Listing ${id} not found`);
+    if (!listing) throw userError("Listing not found");
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller) throw new Error("User not found");
+    if (!caller) throw userError("User not found");
     if (caller.role !== "admin" && caller._id !== listing.landlordId) {
-      throw new Error("Not authorized to edit this listing");
+      throw userError("Not authorized to edit this listing");
     }
 
     const assets = photoAssets
@@ -253,13 +313,13 @@ export const update = mutation({
       (photos.length > 30 ||
         photos.some((url) => !listing.photos.includes(url)))
     )
-      throw new Error("Upload new photos using the photo editor.");
+      throw userError("Upload new photos using the photo editor.");
     const updates = Object.fromEntries(
       Object.entries(fields).filter(([, val]) => val !== undefined),
     );
 
     if (unitName !== undefined && !listing.propertyGroupId)
-      throw new Error("Only grouped property spaces have unit names.");
+      throw userError("Only grouped property spaces have unit names.");
     const names =
       unitName !== undefined
         ? await validateUnitName(
@@ -283,7 +343,15 @@ export const update = mutation({
         : photos
           ? { photos, photoAssets: undefined }
           : {}),
-      ...(details ? { details: validateListingDetails(details) } : {}),
+      // Stay policy is edited through bookings.setStayPolicy; keep it here.
+      ...(details
+        ? {
+            details: withStayPolicy(
+              validateListingDetails(details),
+              listing.details,
+            ),
+          }
+        : {}),
       ...(maxOccupancy !== undefined
         ? { maxOccupancy: maxOccupancy ?? undefined }
         : {}),
@@ -294,7 +362,7 @@ export const update = mutation({
       locationChanged &&
       (listing.firstPublishedAt || listing.propertyGroupId)
     )
-      throw new Error(
+      throw userError(
         "A published property's address is locked. Contact support for a minor correction; use a new listing for a different property.",
       );
     if (locationChanged) {
@@ -340,6 +408,12 @@ export const update = mutation({
         ? { searchState: normalizeState(args.state) }
         : {}),
     });
+    // Kept out of `patch` so a listing that predates searchText is not sent
+    // back to review just because the field is filled in here.
+    const saved = (await ctx.db.get(id))!;
+    const searchText = listingSearchText(saved);
+    if (saved.searchText !== searchText)
+      await ctx.db.patch(id, { searchText });
     if (assets || photos)
       await syncPhotoReferences(ctx, (await ctx.db.get(id))!);
     if (!locationChanged && listing.mapLatitude !== undefined)
@@ -360,19 +434,19 @@ export const publish = mutation({
   returns: readinessValidator,
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const listing = await ctx.db.get(args.id);
-    if (!listing) throw new Error(`Listing ${args.id} not found`);
+    if (!listing) throw userError("Listing not found");
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller) throw new Error("User not found");
+    if (!caller) throw userError("User not found");
     if (caller.role !== "admin" && caller._id !== listing.landlordId) {
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
     }
 
     if (listing.moderationHold)
-      throw new Error(
+      throw userError(
         "This listing is under staff review. Contact support before publishing.",
       );
     const approvalStatus =
@@ -395,15 +469,15 @@ export const unpublish = mutation({
   args: { id: v.id("listings") },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const listing = await ctx.db.get(args.id);
-    if (!listing) throw new Error(`Listing ${args.id} not found`);
+    if (!listing) throw userError("Listing not found");
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller) throw new Error("User not found");
+    if (!caller) throw userError("User not found");
     if (caller.role !== "admin" && caller._id !== listing.landlordId) {
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
     }
 
     await ctx.db.patch(args.id, {
@@ -422,31 +496,29 @@ export const deleteListing = mutation({
   args: { id: v.id("listings") },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const listing = await ctx.db.get(args.id);
-    if (!listing) throw new Error(`Listing ${args.id} not found`);
+    if (!listing) throw userError("Listing not found");
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller) throw new Error("User not found");
+    if (!caller) throw userError("User not found");
     if (caller.role !== "admin" && caller._id !== listing.landlordId) {
-      throw new Error("Not authorized");
+      throw userError("Not authorized");
     }
 
     await unitDeleteGuard(ctx, listing, caller._id);
-    const savedEntries = await ctx.db
-      .query("savedListings")
-      .filter((q) => q.eq(q.field("listingId"), args.id))
-      .collect();
 
     const feeds = await ctx.db
       .query("calendarFeeds")
       .withIndex("by_listingId_and_provider", (q) => q.eq("listingId", args.id))
       .take(3);
     if (feeds.length > 2)
-      throw new Error("This property's calendar links require review.");
+      throw userError("This property's calendar links require review.");
     for (const feed of feeds) await removeFeed(ctx, feed);
-    await Promise.all(savedEntries.map((s) => ctx.db.delete(s._id)));
+    // Indexed and batched (04-backend-audit M6): saves beyond one batch are
+    // removed by a scheduled continuation.
+    await deleteSavedBatch(ctx, args.id);
     await removeGeo(ctx, listing);
     const privateLocation = await ctx.db
       .query("listingLocations")
@@ -455,6 +527,17 @@ export const deleteListing = mutation({
     if (privateLocation) await ctx.db.delete(privateLocation._id);
     await syncPhotoReferences(ctx, listing, true);
     await ctx.db.delete(args.id);
+    // Video rows and their Mux assets (area G).
+    await ctx.scheduler.runAfter(0, internal.media.purgeListing, {
+      listingId: args.id,
+    });
+    await audit(ctx, {
+      actorId: caller._id,
+      action: "listing.delete",
+      targetType: "listings",
+      targetId: args.id,
+      detail: { title: listing.title, byOwner: caller._id === listing.landlordId },
+    });
     await ctx.scheduler.runAfter(0, internal.publication.reconcileOwner, {
       userId: listing.landlordId,
       cursor: null,
@@ -495,123 +578,6 @@ export const getById = query({
           }
         : null,
     };
-  },
-});
-
-export const search = query({
-  args: {
-    location: v.optional(v.string()),
-    moveIn: v.optional(v.number()),
-    moveOut: v.optional(v.number()),
-    parkingIncluded: v.optional(v.boolean()),
-    utilitiesIncluded: v.optional(v.boolean()),
-    amenities: v.optional(v.array(v.string())),
-    city: v.optional(v.string()),
-    state: v.optional(v.string()),
-    maxPrice: v.optional(v.number()),
-    bedrooms: v.optional(v.number()),
-    propertyType: v.optional(v.string()),
-    petFriendly: v.optional(v.boolean()),
-  },
-  handler: async (ctx, args) => {
-    let listings = await (
-      args.city
-        ? ctx.db
-            .query("listings")
-            .withIndex("by_status_city", (q) =>
-              q.eq("status", "active").eq("city", args.city!),
-            )
-        : ctx.db
-            .query("listings")
-            .withIndex("by_status", (q) => q.eq("status", "active"))
-    ).take(501);
-
-    if (listings.length === 501)
-      throw new Error("Please narrow your search by city.");
-    if (args.location && !args.city) {
-      const terms = args.location.toLowerCase().split(/[ ,]+/).filter(Boolean);
-      listings = listings.filter((l) =>
-        terms.every((term) =>
-          `${l.city} ${l.state} ${l.zip} ${l.title}`
-            .toLowerCase()
-            .includes(term),
-        ),
-      );
-    }
-    if (args.city) {
-      const cityLower = args.city.toLowerCase();
-      listings = listings.filter((l) =>
-        l.city.toLowerCase().includes(cityLower),
-      );
-    }
-    if (args.state) {
-      const stateLower = args.state.toLowerCase();
-      listings = listings.filter((l) => l.state.toLowerCase() === stateLower);
-    }
-    if (args.maxPrice !== undefined) {
-      listings = listings.filter((l) => l.price <= args.maxPrice!);
-    }
-    if (args.bedrooms !== undefined) {
-      listings = listings.filter((l) => l.bedrooms >= args.bedrooms!);
-    }
-    if (args.propertyType) {
-      const typeLower = args.propertyType.toLowerCase();
-      listings = listings.filter(
-        (l) => l.propertyType.toLowerCase() === typeLower,
-      );
-    }
-    if (args.petFriendly !== undefined) {
-      listings = listings.filter((l) => l.petFriendly === args.petFriendly);
-    }
-
-    if (args.parkingIncluded)
-      listings = listings.filter((l) => l.parkingIncluded);
-    if (args.utilitiesIncluded)
-      listings = listings.filter((l) => l.utilitiesIncluded);
-    if (args.amenities?.length)
-      listings = listings.filter((l) =>
-        args.amenities!.every((a) => listingAmenities(l).includes(a)),
-      );
-    if (args.moveIn !== undefined || args.moveOut !== undefined) {
-      if (args.moveIn === undefined || args.moveOut === undefined)
-        throw new Error("Select both stay dates.");
-      const start = args.moveIn,
-        end = args.moveOut;
-      validateStay(start, end);
-      const availability = await Promise.all(
-        listings.map(async (listing) => {
-          if (!isAvailable(listing, [], start, end)) return false;
-          const conflict = await ctx.db
-            .query("availabilityBlocks")
-            .withIndex("by_listing_start", (q) =>
-              q.eq("listingId", listing._id).lt("startDate", end),
-            )
-            .filter((q) => q.gt(q.field("endDate"), start))
-            .first();
-          return conflict === null;
-        }),
-      );
-      listings = listings.filter((_, index) => availability[index]);
-    }
-    const visibility = await Promise.all(
-      listings.map((listing) => publiclyVisible(ctx, listing)),
-    );
-    listings = listings.filter((_, index) => visibility[index]);
-    const now = Date.now();
-    listings.sort((a, b) => {
-      const aFeat =
-        a.featured && a.featuredUntil && a.featuredUntil > now ? 1 : 0;
-      const bFeat =
-        b.featured && b.featuredUntil && b.featuredUntil > now ? 1 : 0;
-      if (aFeat !== bFeat) return bFeat - aFeat;
-      return b.createdAt - a.createdAt;
-    });
-
-    return Promise.all(
-      listings.map(async (listing) =>
-        publicListingDetail(await listingPhotos(ctx, listing)),
-      ),
-    );
   },
 });
 
@@ -731,13 +697,6 @@ export const getFeatured = query({
   },
 });
 
-// Kept for old clients. Unattributed calls must not inflate private/public counters.
-export const incrementViews = mutation({
-  args: { id: v.id("listings") },
-  returns: v.null(),
-  handler: async () => null,
-});
-
 export const approveListing = mutation({
   args: {
     id: v.id("listings"),
@@ -747,33 +706,33 @@ export const approveListing = mutation({
   returns: readinessValidator,
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller || caller.role !== "admin") throw new Error("Not authorized");
+    if (!caller || caller.role !== "admin") throw userError("Not authorized");
 
     const listing = await ctx.db.get(args.id);
-    if (!listing) throw new Error(`Listing ${args.id} not found`);
+    if (!listing) throw userError("Listing not found");
 
     const landlord = await ctx.db.get(listing.landlordId);
-    if (!landlord) throw new Error("Landlord not found");
+    if (!landlord) throw userError("Landlord not found");
 
     if (listing.moderationHold)
-      throw new Error(
+      throw userError(
         "This listing is under staff review. Contact support before publishing.",
       );
     if (
       args.expectedRevision === undefined ||
       args.expectedRevision !== (listing.revision ?? 0)
     )
-      throw new Error(
+      throw userError(
         "The listing revision changed. Review the current revision before deciding.",
       );
     const reviewNote = args.note?.trim() || "Listing content reviewed";
     if (reviewNote.length > 2000)
-      throw new Error("Review note must be at most 2000 characters.");
+      throw userError("Review note must be at most 2000 characters.");
     const missing = await contentIssues(ctx, listing);
-    if (missing.length) throw new Error(missing.join(" "));
+    if (missing.length) throw userError(missing.join(" "));
     if (listing.propertyGroupId) {
       const p = await ctx.db.get(listing.propertyGroupId);
       if (
@@ -804,6 +763,28 @@ export const approveListing = mutation({
       approvalStatus: "approved",
       approvedRevision: revision,
     });
+    await audit(ctx, {
+      actorId: caller._id,
+      action: "listing.approve",
+      targetType: "listings",
+      targetId: listing._id,
+      detail: { revision, note: reviewNote },
+    });
+    await notify(ctx, {
+      userId: listing.landlordId,
+      kind: "listing_approved",
+      title: "Listing approved",
+      body: `“${listing.title}” passed review.`,
+      href: "/dashboard/landlord/listings",
+      groupKey: `listing-review:${listing._id}`,
+    });
+    await ctx.scheduler.runAfter(0, internal.emails.sendListingApprovedEmail, {
+      ownerId: landlord._id,
+      toEmail: landlord.email,
+      toName: landlord.name ?? "there",
+      listingTitle: listing.title,
+      listingId: String(listing._id),
+    });
     return reconcileListing(ctx, {
       ...listing,
       approvalStatus: "approved",
@@ -820,24 +801,24 @@ export const rejectListing = mutation({
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
+    if (!identity) throw userError("Not authenticated");
 
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller || caller.role !== "admin") throw new Error("Not authorized");
+    if (!caller || caller.role !== "admin") throw userError("Not authorized");
 
     const listing = await ctx.db.get(args.id);
-    if (!listing) throw new Error(`Listing ${args.id} not found`);
+    if (!listing) throw userError("Listing not found");
 
     if (
       args.expectedRevision === undefined ||
       args.expectedRevision !== (listing.revision ?? 0)
     )
-      throw new Error(
+      throw userError(
         "The listing revision changed. Review the current revision before deciding.",
       );
     const reviewNote = args.note?.trim() || "Listing content reviewed";
     if (reviewNote.length > 2000)
-      throw new Error("Review note must be at most 2000 characters.");
+      throw userError("Review note must be at most 2000 characters.");
     const landlord = await ctx.db.get(listing.landlordId);
 
     await ctx.db.insert("listingReviews", {
@@ -854,6 +835,22 @@ export const rejectListing = mutation({
       approvedRevision: undefined,
     });
     await syncGeo(ctx, { ...listing, status: "rejected" });
+    await audit(ctx, {
+      actorId: caller._id,
+      action: "listing.reject",
+      targetType: "listings",
+      targetId: listing._id,
+      detail: { revision: listing.revision ?? 0, note: reviewNote },
+    });
+    // The staff note stays internal, as in the rejection email.
+    await notify(ctx, {
+      userId: listing.landlordId,
+      kind: "listing_rejected",
+      title: "Listing needs changes",
+      body: `“${listing.title}” was not approved. Review it and submit it again.`,
+      href: `/dashboard/landlord/listings/${listing._id}/edit`,
+      groupKey: `listing-review:${listing._id}`,
+    });
 
     if (landlord) {
       await ctx.scheduler.runAfter(
@@ -870,17 +867,88 @@ export const rejectListing = mutation({
   },
 });
 
-export const getAll = query({
-  args: {},
-  handler: async (ctx) => {
+/**
+ * Owner tags for search (lib/taxonomy.ts). Self-saving from the listing
+ * editor's tag picker. Tags only describe the listing for search, so a change
+ * does not send the listing back to review.
+ */
+export const setTags = mutation({
+  args: { id: v.id("listings"), tags: v.array(v.string()) },
+  returns: v.array(v.string()),
+  handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) return [];
-
+    if (!identity) throw userError("Not authenticated");
+    const listing = await ctx.db.get(args.id);
+    if (!listing) throw userError("Listing not found");
     const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller || caller.role !== "admin") return [];
+    if (!caller) throw userError("User not found");
+    if (caller.role !== "admin" && caller._id !== listing.landlordId)
+      throw userError("Not authorized to edit this listing");
+    if (args.tags.length > MAX_LISTING_TAGS * 2)
+      throw userError(`Choose at most ${MAX_LISTING_TAGS} tags.`);
+    const wanted = [...new Set(args.tags.map((t) => t.trim().toLowerCase()))];
+    if (wanted.some((id) => !TAG_BY_ID[id]))
+      throw userError("Choose tags from the list.");
+    if (wanted.length > MAX_LISTING_TAGS)
+      throw userError(`Choose at most ${MAX_LISTING_TAGS} tags.`);
+    const tags = Object.keys(TAG_BY_ID).filter((id) => wanted.includes(id));
+    const next = { ...listing, tags };
+    await ctx.db.patch(listing._id, {
+      tags,
+      searchText: listingSearchText(next),
+    });
+    return tags;
+  },
+});
 
-    const listings = await ctx.db.query("listings").collect();
-    listings.sort((a, b) => b.createdAt - a.createdAt);
-    return Promise.all(listings.map((listing) => listingPhotos(ctx, listing)));
+/** Removes saved-listing rows of a deleted listing, one batch per run. */
+export const deleteSavedForListing = internalMutation({
+  args: { listingId: v.id("listings") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await deleteSavedBatch(ctx, args.listingId);
+    return null;
+  },
+});
+
+/**
+ * Bounded backfill of `searchText` for listings created before it existed.
+ * Run once after deploying: `npx convex run listings:backfillSearchText`.
+ * Each run patches one page and schedules the next; when it finishes it marks
+ * the `searchTextV1` migration complete, which switches free-text search to
+ * the `search_text` index.
+ */
+export const backfillSearchText = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    let migration = await ctx.db
+      .query("dataMigrations")
+      .withIndex("by_name", (q) => q.eq("name", SEARCH_TEXT_MIGRATION))
+      .unique();
+    if (migration?.complete) return null;
+    if (!migration) {
+      const id = await ctx.db.insert("dataMigrations", {
+        name: SEARCH_TEXT_MIGRATION,
+        cursor: null,
+        complete: false,
+      });
+      migration = (await ctx.db.get(id))!;
+    }
+    const result = await ctx.db
+      .query("listings")
+      .paginate({ numItems: 100, cursor: migration.cursor });
+    for (const listing of result.page) {
+      const searchText = listingSearchText(listing);
+      if (listing.searchText !== searchText)
+        await ctx.db.patch(listing._id, { searchText });
+    }
+    await ctx.db.patch(migration._id, {
+      cursor: result.continueCursor,
+      complete: result.isDone,
+    });
+    if (!result.isDone)
+      await ctx.scheduler.runAfter(0, internal.listings.backfillSearchText, {});
+    return null;
   },
 });

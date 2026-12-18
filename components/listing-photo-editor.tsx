@@ -1,14 +1,15 @@
 "use client";
+import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { PhotoUpload } from "@/components/photo-upload";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button, Input } from "@/components/ui-system/primitives";
+import { Field, FormNote } from "@/components/listing-form";
+import styles from "./listing-photo-editor.module.css";
 import type { PhotoDraft } from "@/lib/photos";
 import { MAX_PHOTOS } from "@/lib/photos";
 import { useId, useState } from "react";
-import { useAuth } from "@clerk/nextjs";
 import { uploadPhotoFile } from "@/lib/upload-photo";
 import { PhotoAdjustDialog } from "@/components/photo-adjust-dialog";
+import { convexToken } from "@/lib/auth-client";
 
 export function ListingPhotoEditor({
   photos,
@@ -23,7 +24,6 @@ export function ListingPhotoEditor({
 }) {
   const prefix = useId();
   const [editing, setEditing] = useState<number | null>(null);
-  const { getToken } = useAuth();
   function move(index: number, to: number) {
     const next = [...photos];
     const [photo] = next.splice(index, 1);
@@ -31,19 +31,16 @@ export function ListingPhotoEditor({
     onChange(next);
   }
   return (
-    <div className="space-y-5">
-      <p className="text-sm text-slate-600">
-        Up to 30 JPEG, PNG or WebP photos, each smaller than 20 MB. The first
-        photo is the cover. Use clear photos that accurately show this property;
-        recommended size is at least 1024 × 683 pixels.
-      </p>
-      <div className="grid gap-4 sm:grid-cols-2">
+    <div className={styles.editor}>
+      <FormNote>
+        Up to {MAX_PHOTOS} JPEG, PNG or WebP photos, each smaller than 20 MB.
+        The first photo is the cover. Use clear photos that accurately show this
+        property, at least 1024 × 683 pixels.
+      </FormNote>
+      <div className={styles.grid}>
         {photos.map((photo, index) => (
-          <div
-            key={photo.storageId ?? photo.url}
-            className="space-y-3 rounded-xl border border-slate-200 p-3"
-          >
-            <p className="text-sm font-medium">
+          <div key={photo.storageId ?? photo.url} className={styles.card}>
+            <p className={styles.title}>
               {index === 0 ? "Cover photo" : `Photo ${index + 1}`}
             </p>
             <PhotoUpload
@@ -64,10 +61,7 @@ export function ListingPhotoEditor({
                 )
               }
             />
-            <div>
-              <Label htmlFor={`${prefix}-caption-${index}`}>
-                Caption for photo {index + 1}
-              </Label>
+            <Field label={`Caption for photo ${index + 1}`}>
               <Input
                 id={`${prefix}-caption-${index}`}
                 maxLength={240}
@@ -81,21 +75,20 @@ export function ListingPhotoEditor({
                   )
                 }
               />
-            </div>
-            <div className="flex flex-wrap gap-2">
+            </Field>
+            <div className={styles.actions}>
               <Button
                 type="button"
-                size="sm"
-                variant="outline"
+                variant="secondary"
                 disabled={busy}
+                aria-label={`Crop or rotate photo ${index + 1}`}
                 onClick={() => setEditing(index)}
               >
-                Crop or rotate photo {index + 1}
+                Crop or rotate
               </Button>
               <Button
                 type="button"
-                size="sm"
-                variant="outline"
+                variant="secondary"
                 disabled={busy || index === 0}
                 onClick={() => move(index, 0)}
               >
@@ -103,38 +96,38 @@ export function ListingPhotoEditor({
               </Button>
               <Button
                 type="button"
-                size="sm"
-                variant="outline"
+                variant="secondary"
+                size="icon"
                 aria-label={`Move photo ${index + 1} earlier`}
                 disabled={busy || index === 0}
                 onClick={() => move(index, index - 1)}
               >
-                Move earlier
+                <CaretLeft size={14} />
               </Button>
               <Button
                 type="button"
-                size="sm"
-                variant="outline"
+                variant="secondary"
+                size="icon"
                 aria-label={`Move photo ${index + 1} later`}
                 disabled={busy || index === photos.length - 1}
                 onClick={() => move(index, index + 1)}
               >
-                Move later
+                <CaretRight size={14} />
               </Button>
               <Button
                 type="button"
-                size="sm"
                 variant="ghost"
                 disabled={busy}
+                aria-label={`Remove photo ${index + 1}`}
                 onClick={() => onChange(photos.filter((_, i) => i !== index))}
               >
-                Remove photo {index + 1}
+                Remove
               </Button>
             </div>
           </div>
         ))}
         {photos.length < MAX_PHOTOS && (
-          <div className="rounded-xl border border-slate-200 p-3">
+          <div className={styles.card}>
             <PhotoUpload
               disabled={busy}
               maxSizeMB={20}
@@ -154,7 +147,7 @@ export function ListingPhotoEditor({
           onSave={async (file) => {
             onBusyChange(true);
             try {
-              const token = await getToken({ template: "convex" });
+              const token = await convexToken();
               const uploaded = await uploadPhotoFile(file, token);
               onChange(
                 photos.map((photo, index) =>
@@ -169,11 +162,11 @@ export function ListingPhotoEditor({
           }}
         />
       )}
-      <p className="text-xs text-slate-500" role="status">
+      <FormNote role="status">
         {busy
           ? "Uploading photo. Wait before saving."
           : `${photos.length} of ${MAX_PHOTOS} photos. Save your listing to keep photo order, captions and removals.`}
-      </p>
+      </FormNote>
     </div>
   );
 }

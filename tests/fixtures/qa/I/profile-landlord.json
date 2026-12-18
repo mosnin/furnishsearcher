@@ -1,0 +1,66 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "users:current": {
+      "_creationTime": 1796914800001,
+      "_id": "000000000000000000000010001users",
+      "authUserId": "0000000000000000000000010000user",
+      "bio": "I host furnished monthly stays in South Austin, mostly for travel nurses and visiting researchers.",
+      "city": "Austin",
+      "createdAt": 1786546800000,
+      "displayName": "Maya Chen",
+      "email": "maya.chen@example.test",
+      "firstName": "Maya",
+      "identityCheckId": "000000000000010010identityChecks",
+      "lastName": "Chen",
+      "name": "Maya Chen",
+      "occupation": "Property owner",
+      "phoneVerified": false,
+      "role": "landlord",
+      "state": "TX",
+      "zip": "78704"
+    },
+    "profileImages:mine": {
+      "pet": {
+        "revision": 0,
+        "url": null
+      },
+      "profile": {
+        "revision": 0,
+        "url": null
+      }
+    },
+    "phoneContacts:settings": {
+      "canEnable": false,
+      "enabled": false,
+      "expiresAt": null
+    },
+    "emailContacts:settings": {
+      "confirmed": false,
+      "email": null,
+      "enabled": false,
+      "expiresAt": null,
+      "mode": "test"
+    },
+    "inboundEmails:mine": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "reviews:listPublic": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

@@ -1,13 +1,7 @@
 "use client";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { Button, Modal } from "@/components/ui-system/primitives";
+
+/** Confirms removing a rental from the traveler's saved list (wishlist). */
 export function RemoveSavedDialog({
   open,
   onOpenChange,
@@ -20,32 +14,26 @@ export function RemoveSavedDialog({
   busy: boolean;
 }) {
   return (
-    <Dialog
+    <Modal
       open={open}
       onOpenChange={(next) => {
         if (!busy) onOpenChange(next);
       }}
+      title="Remove this saved rental?"
+      description="It leaves your saved rentals. You can save it again from search or the listing page."
     >
-      <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Remove from saved listings?</DialogTitle>
-          <DialogDescription>
-            This will remove the listing from your saved list.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="gap-2">
-          <Button
-            variant="outline"
-            disabled={busy}
-            onClick={() => onOpenChange(false)}
-          >
-            Keep saved
-          </Button>
-          <Button variant="destructive" disabled={busy} onClick={onConfirm}>
-            {busy ? "Removing…" : "Remove listing"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <footer className="ds-dialog-footer">
+        <Button
+          variant="secondary"
+          disabled={busy}
+          onClick={() => onOpenChange(false)}
+        >
+          Keep saved
+        </Button>
+        <Button variant="danger" disabled={busy} onClick={onConfirm}>
+          {busy ? "Removing…" : "Remove"}
+        </Button>
+      </footer>
+    </Modal>
   );
 }

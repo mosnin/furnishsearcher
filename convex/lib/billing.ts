@@ -2,13 +2,14 @@ import { billingMode } from "../../lib/billing";
 import { requireUser } from "./auth";
 import type { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
+import { userError } from "./errors";
 export async function requireBillingOwner(
   ctx: QueryCtx | MutationCtx,
   userId: Id<"users">,
 ) {
   const user = await requireUser(ctx);
   if (user._id !== userId && user.role !== "admin")
-    throw new Error("Not authorized to view this billing account.");
+    throw userError("Not authorized to view this billing account.");
   return user;
 }
 

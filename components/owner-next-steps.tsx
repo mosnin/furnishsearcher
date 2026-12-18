@@ -37,7 +37,9 @@ export default function OwnerNextSteps() {
       description="Account setup and publication requirements"
       action={
         <span className="ds-caption">
-          {loading ? "Checking…" : `${tasks.length} loaded`}
+          {loading
+            ? "Checking…"
+            : `${tasks.length} ${tasks.length === 1 ? "step" : "steps"}`}
         </span>
       }
     >

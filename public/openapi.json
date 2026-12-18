@@ -1,0 +1,1085 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "globe public listing API",
+    "version": "1.0.0",
+    "description": "Read-only API for finding furnished monthly rentals on globe. No key is needed. Locations are given at city level only; street addresses, ZIP codes and map positions are never returned. Calls are limited to 60 a minute per visitor; over the limit the API answers 429 with a Retry-After header. Data from these endpoints describes listings as published by their owners; confirm details with the owner before committing to a stay."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "The globe site that serves this file"
+    }
+  ],
+  "paths": {
+    "/api/v1/search": {
+      "get": {
+        "operationId": "searchListings",
+        "summary": "Search public monthly rentals",
+        "description": "Free text in q is read into filters (as /api/v1/intent does). Any structured parameter wins over what q implies. Returns up to 24 results per page.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "description": "A stay description, for example \"2 bedrooms in Austin, TX under $3,000 with parking\"."
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "City name, for example Austin."
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "description": "Two-letter US state code, for example TX."
+          },
+          {
+            "name": "location",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A free-form place name when city and state are not known."
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            },
+            "description": "Lowest monthly rent in USD."
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            },
+            "description": "Highest monthly rent in USD."
+          },
+          {
+            "name": "bedrooms",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Minimum bedrooms. 0 means studios are fine."
+          },
+          {
+            "name": "bathrooms",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            },
+            "description": "Minimum bathrooms."
+          },
+          {
+            "name": "occupants",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Number of people staying."
+          },
+          {
+            "name": "propertyType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "Apartment",
+                  "House",
+                  "Condo",
+                  "Studio",
+                  "Townhouse",
+                  "Room",
+                  "Cabin",
+                  "Cottage",
+                  "Loft",
+                  "Guesthouse"
+                ]
+              }
+            },
+            "description": "Repeat to allow several types.",
+            "style": "form",
+            "explode": true
+          },
+          {
+            "name": "amenity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "WiFi",
+                  "Parking",
+                  "Washer/Dryer",
+                  "Air Conditioning",
+                  "Heating",
+                  "Kitchen",
+                  "Gym",
+                  "Pool",
+                  "Pet Friendly",
+                  "Dishwasher",
+                  "TV",
+                  "Balcony",
+                  "Utilities Included",
+                  "Elevator",
+                  "Doorman",
+                  "Dedicated Workspace",
+                  "Step-free Entry",
+                  "Wheelchair Accessible",
+                  "Accessible Bathroom"
+                ]
+              }
+            },
+            "description": "Repeat for each required amenity.",
+            "style": "form",
+            "explode": true
+          },
+          {
+            "name": "petFriendly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Only pet-friendly rentals."
+          },
+          {
+            "name": "parkingIncluded",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Only rentals with parking."
+          },
+          {
+            "name": "utilitiesIncluded",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Only rentals with utilities included."
+          },
+          {
+            "name": "moveIn",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Move-in date (YYYY-MM-DD). Give moveOut too."
+          },
+          {
+            "name": "moveOut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Move-out date (YYYY-MM-DD). Give moveIn too."
+          },
+          {
+            "name": "flexibleDays",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Days of flexibility around the dates."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recommended",
+                "newest",
+                "price_asc",
+                "price_desc",
+                "most_viewed"
+              ],
+              "default": "newest"
+            },
+            "description": "Result order."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "description": "nextCursor from the previous page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of results.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Always *. Requests carry no cookies."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The query or a filter is not valid (codes invalid_query, invalid_cursor, invalid_filters).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (code rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait."
+              }
+            }
+          },
+          "502": {
+            "description": "The listing service failed (code upstream_error).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Search is not available (code unavailable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/intent": {
+      "get": {
+        "operationId": "parseIntent",
+        "summary": "Read a stay description into search filters",
+        "description": "Pure text parsing: nothing is read or stored. Use the returned searchUrl to send a person to the results, or pass the filters to /api/v1/search.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "description": "The stay description."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Filters read from the text.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Always *. Requests carry no cookies."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "q is missing or too long (code invalid_query).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "parseIntentPost",
+        "summary": "Read a stay description into search filters (JSON body)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "q"
+                ],
+                "properties": {
+                  "q": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Filters read from the text.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Always *. Requests carry no cookies."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body or q is not valid (codes invalid_body, invalid_query).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listings/{id}": {
+      "get": {
+        "operationId": "getListing",
+        "summary": "Get one public listing",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{16,64}$"
+            },
+            "description": "The listing id from a search result."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The listing.",
+            "headers": {
+              "Access-Control-Allow-Origin": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Always *. Requests carry no cookies."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Listing"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No public listing has this id (code not_found).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (code rate_limited).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait."
+              }
+            }
+          },
+          "502": {
+            "description": "The listing service failed (code upstream_error).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Listings are not available (code unavailable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "Filters": {
+        "type": "object",
+        "description": "Search filters in the same names the /search page uses.",
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "minPrice": {
+            "type": "number"
+          },
+          "maxPrice": {
+            "type": "number"
+          },
+          "bedrooms": {
+            "type": "integer"
+          },
+          "bathrooms": {
+            "type": "number"
+          },
+          "occupants": {
+            "type": "integer"
+          },
+          "propertyTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Apartment",
+                "House",
+                "Condo",
+                "Studio",
+                "Townhouse",
+                "Room",
+                "Cabin",
+                "Cottage",
+                "Loft",
+                "Guesthouse"
+              ]
+            }
+          },
+          "amenities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "WiFi",
+                "Parking",
+                "Washer/Dryer",
+                "Air Conditioning",
+                "Heating",
+                "Kitchen",
+                "Gym",
+                "Pool",
+                "Pet Friendly",
+                "Dishwasher",
+                "TV",
+                "Balcony",
+                "Utilities Included",
+                "Elevator",
+                "Doorman",
+                "Dedicated Workspace",
+                "Step-free Entry",
+                "Wheelchair Accessible",
+                "Accessible Bathroom"
+              ]
+            }
+          },
+          "petFriendly": {
+            "type": "boolean"
+          },
+          "parkingIncluded": {
+            "type": "boolean"
+          },
+          "utilitiesIncluded": {
+            "type": "boolean"
+          },
+          "moveIn": {
+            "type": "integer",
+            "description": "UTC midnight, epoch milliseconds."
+          },
+          "moveOut": {
+            "type": "integer",
+            "description": "UTC midnight, epoch milliseconds."
+          },
+          "flexibleDays": {
+            "type": "integer"
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "recommended",
+              "newest",
+              "price_asc",
+              "price_desc",
+              "most_viewed"
+            ]
+          }
+        },
+        "additionalProperties": true
+      },
+      "Chip": {
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "A plain-language label for the filter, for example \"Austin, TX\"."
+          }
+        }
+      },
+      "IntentResponse": {
+        "type": "object",
+        "required": [
+          "query",
+          "filters",
+          "chips",
+          "searchUrl"
+        ],
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/Filters"
+          },
+          "chips": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Chip"
+            }
+          },
+          "searchUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "SearchResult": {
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "title",
+          "city",
+          "state",
+          "price",
+          "currency",
+          "pricePeriod"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "publicId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "unitName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "propertyType": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "currency": {
+            "const": "USD"
+          },
+          "pricePeriod": {
+            "const": "month"
+          },
+          "bedrooms": {
+            "type": "number"
+          },
+          "bathrooms": {
+            "type": "number"
+          },
+          "minStayMonths": {
+            "type": "integer"
+          },
+          "availableFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "matchedMoveIn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "matchedMoveOut": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "petFriendly": {
+            "type": "boolean"
+          },
+          "utilitiesIncluded": {
+            "type": "boolean"
+          },
+          "parkingIncluded": {
+            "type": "boolean"
+          },
+          "amenities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "photo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          }
+        }
+      },
+      "SearchResponse": {
+        "type": "object",
+        "required": [
+          "query",
+          "filters",
+          "chips",
+          "searchUrl",
+          "results",
+          "nextCursor"
+        ],
+        "properties": {
+          "query": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "filters": {
+            "$ref": "#/components/schemas/Filters"
+          },
+          "chips": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Chip"
+            }
+          },
+          "searchUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchResult"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass as cursor for the next page; null on the last page."
+          }
+        }
+      },
+      "Listing": {
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "title",
+          "description",
+          "city",
+          "state",
+          "price",
+          "currency",
+          "pricePeriod"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "publicId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "unitName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "propertyType": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "currency": {
+            "const": "USD"
+          },
+          "pricePeriod": {
+            "const": "month"
+          },
+          "bedrooms": {
+            "type": "number"
+          },
+          "bathrooms": {
+            "type": "number"
+          },
+          "maxOccupancy": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "minStayMonths": {
+            "type": "integer"
+          },
+          "availableFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "petFriendly": {
+            "type": "boolean"
+          },
+          "utilitiesIncluded": {
+            "type": "boolean"
+          },
+          "parkingIncluded": {
+            "type": "boolean"
+          },
+          "amenities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "beds": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "bathroomDetails": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "fees": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number"
+                },
+                "currency": {
+                  "const": "USD"
+                },
+                "frequency": {
+                  "type": "string",
+                  "enum": [
+                    "once",
+                    "monthly"
+                  ]
+                },
+                "refundable": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "houseRules": {
+            "type": "object",
+            "properties": {
+              "smoking": {
+                "type": "string",
+                "enum": [
+                  "unspecified",
+                  "allowed",
+                  "prohibited"
+                ]
+              },
+              "maxVehicles": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "notes": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "nearbyFacilities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "miles": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "cancellationPolicy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "flexible",
+              "moderate",
+              "strict",
+              null
+            ]
+          },
+          "owner": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "memberSince": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              }
+            }
+          },
+          "createdAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        }
+      }
+    }
+  }
+}
