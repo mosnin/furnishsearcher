@@ -14,7 +14,9 @@ const money = (cents: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    minimumFractionDigits: 2,
+    // Whole-dollar rents read "$2,650", as on the listing and in search.
+    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
   }).format(cents / 100);
 
 const STATUS_TONE: Record<string, "neutral" | "positive" | "caution" | "critical"> = {
