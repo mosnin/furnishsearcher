@@ -48,7 +48,12 @@ const entries: Entry[] = [
   ...(["landlord", "tenant", "admin"] as const).map((role) => ({
     file: `QA/account-${role}.json`,
     role,
-    calls: () => [call(api.users.current), call(api.inbox.summary)],
+    calls: () => [
+      call(api.users.current),
+      call(api.inbox.summary),
+      // The dashboard rail and the public bell both show the unread badge.
+      call(api.notifications.unreadCount),
+    ],
   })),
   { file: "QA/signed-out.json", role: null, calls: () => [] },
   {
