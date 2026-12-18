@@ -71,7 +71,7 @@ export function IdentityPanel({ enabled = true }: { enabled?: boolean }) {
         </p>
       ) : (
         <>
-          {!state.configured && (
+          {!state.configured && state.status !== "passed" && (
             <p className="ds-admin-note">
               Verification is not available yet. Contact support to finish
               provider setup.
