@@ -1,50 +1,20 @@
 import assert from "node:assert/strict";
-import { readFileSync, openSync } from "node:fs";
+import { openSync, mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve, dirname } from "node:path";
 import { spawn } from "node:child_process";
-import { createClerkClient } from "@clerk/backend";
-import { ConvexHttpClient } from "convex/browser";
-import { makeFunctionReference } from "convex/server";
+import {
+  accountClient,
+  assertLocalAuth,
+  localDeployment,
+} from "./lib/auth-accounts.mjs";
 
 process.env.PATH = `${dirname(process.execPath)}:${process.env.PATH ?? ""}`;
 
-// Explicitly opt in per process; never persist a login bypass in shared env files.
-const selector = readFileSync(".env.local", "utf8");
-assert(
-  /^CONVEX_DEPLOYMENT=anonymous:/m.test(selector),
-  "Preview requires the existing anonymous local deployment",
-);
-const config = JSON.parse(
-  readFileSync(".convex/local/default/config.json", "utf8"),
-);
-const url = selector
-  .match(/^NEXT_PUBLIC_CONVEX_URL=(.+)$/m)?.[1]
-  .trim()
-  .replace(/^"|"$/g, "");
-assert.equal(url, `http://127.0.0.1:${config.ports.cloud}`);
-const credentials = JSON.parse(
-  readFileSync(".clerk/.tmp/keyless.json", "utf8"),
-);
-assert(credentials.publishableKey.startsWith("pk_test_"));
-const instance = await fetch("https://api.clerk.com/v1/instance", {
-  headers: { Authorization: `Bearer ${credentials.secretKey}` },
-}).then(async (r) => {
-  assert(r.ok, "Development auth unavailable");
-  return r.json();
-});
-assert.equal(instance.environment_type, "development");
-assert.equal(instance.id, "ins_3L9oPR1TeW643w6zPX1vgsOFAxU");
-const clerk = createClerkClient({ secretKey: credentials.secretKey });
-const account = JSON.parse(
-  readFileSync("../hosted-auth-session.private.json", "utf8"),
-);
-const user = await clerk.users.getUser(account.userId);
-assert(user.externalId?.startsWith("furnishsearcher-qa-"));
-const email = user.emailAddresses.find((row) =>
-  row.emailAddress.endsWith("+clerk_test@example.com"),
-)?.emailAddress;
-assert(email, "Reserved QA account required");
+// Explicitly opt in per process; never persist a login shortcut in shared env files.
+const deployment = localDeployment();
+const { config, url } = deployment;
+const email = "globe-preview-owner@example.test";
 
 const backendReady = async () => {
   try {
@@ -91,35 +61,15 @@ if (!(await backendReady())) {
   assert(await backendReady(), "Local Convex did not start");
 }
 
-const localAdmin = new ConvexHttpClient(url, { logger: false });
-localAdmin.setAdminAuth(config.adminKey);
-// CLI equivalent, reads local env only. Refuse a local replica with real email delivery.
-const envRows = await localAdmin.query(
-  makeFunctionReference("_system/cli/queryEnvironmentVariables"),
-  {},
-);
-assert(
-  !envRows.some((row) => row.name === "RESEND_API_KEY" && row.value),
-  "Preview requires disabled email delivery",
-);
-const client = new ConvexHttpClient(url, { logger: false });
-client.setAuth(
-  (await clerk.sessions.getToken(account.sessionId, "convex")).jwt,
-);
-const call = (type, name, args) =>
-  client[type](makeFunctionReference(name), args);
-let localUser = await call("query", "users:getByClerkId", { clerkId: user.id });
-if (!localUser) {
-  localUser = await call("mutation", "users:getOrCreate", {
-    clerkId: user.id,
-    email,
-    name: "Local preview owner",
-  });
+const auth = await assertLocalAuth(deployment);
+const owner = await accountClient(deployment, auth, email);
+const call = owner.call;
+let localUser = owner.user;
+if (owner.status === "pending_type")
   localUser = await call("mutation", "users:updateRole", {
     userId: localUser._id,
     role: "landlord",
   });
-}
 assert.equal(localUser.role, "landlord");
 const existing = await call("query", "listings:getByLandlord", {
   landlordId: localUser._id,
@@ -156,6 +106,11 @@ console.log(
 );
 const port = "3006";
 const origin = `http://localhost:${port}`;
+assert.equal(auth.siteOrigin, origin, `Run: npx convex env set SITE_URL ${origin}`);
+// Read by /api/local-preview; gitignored. Holds only the reserved email address.
+const accountFile = ".auth/.tmp/preview.json";
+mkdirSync(".auth/.tmp", { recursive: true, mode: 0o700 });
+writeFileSync(accountFile, JSON.stringify({ email }), { mode: 0o600 });
 const next = spawn(
   process.execPath,
   [
@@ -173,10 +128,9 @@ const next = spawn(
       ...process.env,
       LOCAL_PREVIEW_ENABLED: "1",
       LOCAL_PREVIEW_ORIGIN: origin,
-      LOCAL_PREVIEW_USER_ID: user.id,
+      LOCAL_PREVIEW_ACCOUNT_FILE: accountFile,
       NEXT_PUBLIC_CONVEX_URL: url,
-      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: credentials.publishableKey,
-      CLERK_SECRET_KEY: credentials.secretKey,
+      NEXT_PUBLIC_CONVEX_SITE_URL: deployment.siteUrl,
     },
   },
 );
