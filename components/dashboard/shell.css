@@ -350,37 +350,12 @@ a.notification-main:hover {
   margin-top: 6px;
 }
 
-/*
- * Settings embeds the existing email components unchanged (they belong to
- * other areas and still carry legacy Tailwind type sizes). These rules bring
- * their type and controls onto the dashboard scale inside this page only.
- */
+/* Settings embeds the message-email and lead-email components, which carry
+   their own dashboard type. The panel adds padding; native selects stay at
+   a readable width on this wide page. */
 .settings-embed {
   padding: 16px 18px 18px;
   font-size: 13px;
-}
-.settings-embed :is(h2, h3) {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--ds-ink);
-}
-.settings-embed p {
-  max-width: 640px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--ds-muted);
-}
-.settings-embed p[role="alert"] {
-  color: #b42318;
-}
-.settings-embed .text-amber-700 {
-  color: #684b00;
-}
-.settings-embed label {
-  font-size: 12px;
-  font-weight: 500;
 }
 .settings-embed select {
   display: block;
@@ -389,14 +364,6 @@ a.notification-main:hover {
   height: 32px;
   padding: 0 10px;
   font-size: 13px;
-}
-.settings-embed > .border-t {
-  border-top: 0;
-  padding-top: 0;
-}
-.settings-embed li {
-  border-color: var(--ds-line);
-  border-radius: 8px;
 }
 .notification-page-list .notification-dot {
   align-self: center;

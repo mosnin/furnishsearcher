@@ -14,6 +14,7 @@ import edit from "@/tests/fixtures/qa/G/listing-edit.json";
 import editNoVideo from "@/tests/fixtures/qa/G/listing-edit-no-video.json";
 import editVideoWaiting from "@/tests/fixtures/qa/G/listing-edit-video-waiting.json";
 import analytics from "@/tests/fixtures/qa/G/landlord-analytics.json";
+import responseRate from "@/tests/fixtures/qa/G/response-rate.json";
 import billing from "@/tests/fixtures/qa/G/landlord-billing.json";
 import units from "@/tests/fixtures/qa/G/listing-units.json";
 import location from "@/tests/fixtures/qa/G/listing-location.json";
@@ -125,6 +126,19 @@ export const screens: QaScreen[] = [
     title: "Listing performance",
     path: "/dashboard/landlord/analytics",
     fixtures: [landlord, analytics],
+    render: () => (
+      <DashboardLayout>
+        <AnalyticsPage />
+      </DashboardLayout>
+    ),
+  },
+  {
+    // Pick a rental in "Property or unit" to see the response-rate widget
+    // with a measured history (hand-written; the seed world has none).
+    id: "g-landlord-analytics-response",
+    title: "Listing performance, response rate",
+    path: "/dashboard/landlord/analytics",
+    fixtures: [landlord, analytics, responseRate],
     render: () => (
       <DashboardLayout>
         <AnalyticsPage />

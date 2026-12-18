@@ -1,6 +1,6 @@
 /*
- * Brings the shared identity panel onto the dashboard type scale while its
- * owner restyles the component itself. Scoped to this page only.
+ * The identity panel's type and measure on this page: 12px copy at 72ch.
+ * Kept because the panel's own admin-card styles render wider, smaller copy.
  */
 .identity > section {
   border: 1px solid var(--ds-line);
@@ -23,10 +23,4 @@
 }
 .identity p[role="status"] {
   color: var(--ds-ink, #1d1d1f);
-}
-.identity p:global(.text-amber-800) {
-  color: #8a4b00;
-}
-.identity p:global(.text-xs) {
-  font-size: 11px;
 }

@@ -621,7 +621,7 @@
   color: #b5b5b5;
 }
 
-/* Messaging dialogs (templates, report, delete lead) */
+/* Messaging dialogs (templates, report) */
 .ds-messaging-dialog {
   display: grid;
   gap: 16px;
@@ -685,14 +685,6 @@
   font: inherit;
   color: var(--ds-ink);
   padding: 0 8px;
-}
-.ds-form-error {
-  font-size: 12px;
-  color: #8e1f17;
-  margin: 0;
-}
-.ds-danger-text {
-  color: #b42318;
 }
 .ds-dialog-actions {
   display: flex;

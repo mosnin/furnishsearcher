@@ -4,11 +4,16 @@ import { useState } from "react";
 import { useMutation, useQuery, usePaginatedQuery } from "convex/react";
 import Link from "next/link";
 import { api } from "@/convex/_generated/api";
-import { Button } from "@/components/ui/button";
+import { ActionLink, Button, Input } from "@/components/ui-system/primitives";
 import { useAuthState } from "@/components/auth/use-account";
 import { authClient } from "@/lib/auth-client";
 import { errorMessage } from "@/lib/errors";
-import { Turnstile, captchaHeaders, turnstileEnabled } from "@/components/turnstile";
+import {
+  Turnstile,
+  captchaHeaders,
+  turnstileEnabled,
+} from "@/components/turnstile";
+import styles from "./message-email-settings.module.css";
 
 export function MessageEmailSettings() {
   const { authUserId } = useAuthState();
@@ -76,18 +81,17 @@ function AccountEmailSettings() {
       "Could not turn off message emails. Please try again.",
     );
   return (
-    <section aria-labelledby="message-email-heading" className="space-y-3">
-      <h2
-        id="message-email-heading"
-        className="text-base font-semibold text-gray-900"
-      >
+    <section aria-labelledby="message-email-heading" className={styles.root}>
+      <h2 id="message-email-heading" className={styles.heading}>
         Message emails
       </h2>
       {settings === undefined ? (
-        <p role="status">Loading email settings…</p>
+        <p role="status" className={styles.note}>
+          Loading email settings…
+        </p>
       ) : (
         <>
-          <p className="text-sm text-gray-600">
+          <p className={styles.state}>
             {settings.enabled && settings.confirmed
               ? `Message email notifications are on for ${settings.email}.`
               : settings.enabled
@@ -95,19 +99,19 @@ function AccountEmailSettings() {
                 : "Message email notifications are off."}
           </p>
           {settings.confirmed && settings.expiresAt && (
-            <p className="text-xs text-gray-500">
+            <p className={styles.note}>
               Confirmation expires{" "}
               {new Date(settings.expiresAt).toLocaleDateString()}. Refresh after
               changing your account email.
             </p>
           )}
           {settings.mode === "test" && (
-            <p className="text-xs text-amber-700">
+            <p className={styles.caution}>
               Test account confirmation. Production email setup and delivery
               remain unverified.
             </p>
           )}
-          <p className="text-sm text-gray-600">
+          <p className={styles.note}>
             Notifications may contain a message preview. Turning them off keeps
             your conversations available in the inbox. Emails already sent
             cannot be recalled. Only notifications that explicitly offer email
@@ -116,9 +120,8 @@ function AccountEmailSettings() {
           {needsCode && (
             <Turnstile onToken={setCaptcha} resetKey={captchaReset} />
           )}
-          <div className="flex flex-wrap gap-2">
+          <div className={styles.actions}>
             <Button
-              type="button"
               disabled={busy || (needsCode && turnstileEnabled && !captcha)}
               onClick={enable}
             >
@@ -129,31 +132,26 @@ function AccountEmailSettings() {
                   : "Turn on message emails"}
             </Button>
             {settings.enabled && (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy}
-                onClick={disable}
-              >
+              <Button variant="secondary" disabled={busy} onClick={disable}>
                 Turn off message emails
               </Button>
             )}
-            <Button type="button" variant="outline" asChild>
-              <Link href="/account/security">Manage account email</Link>
-            </Button>
+            <ActionLink href="/account/security">
+              Manage account email
+            </ActionLink>
           </div>
           {codeSent && (
             <form
-              className="flex flex-wrap items-end gap-2"
+              className={styles.codeForm}
               onSubmit={(event) => {
                 event.preventDefault();
                 void confirmCode();
               }}
             >
-              <label className="text-sm">
+              <label className="ds-field">
                 Code sent to {user?.email}
-                <input
-                  className="mt-1 block w-32 rounded-md border px-3 py-2 tracking-widest"
+                <Input
+                  className={styles.code}
                   autoComplete="one-time-code"
                   inputMode="numeric"
                   maxLength={6}
@@ -170,7 +168,7 @@ function AccountEmailSettings() {
         </>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className={styles.error}>
           {error}
         </p>
       )}
@@ -204,22 +202,22 @@ function EmailReplyActivity() {
     conversation_unavailable: "The original conversation is unavailable.",
   };
   return (
-    <div className="space-y-2 pt-3">
-      <h3 className="text-sm font-semibold">Email reply activity</h3>
+    <div className={styles.activity}>
+      <h3 className={styles.subheading}>Email reply activity</h3>
       {status === "LoadingFirstPage" ? (
-        <p role="status" className="text-sm">
+        <p role="status" className={styles.note}>
           Loading reply activity…
         </p>
       ) : results.length === 0 ? (
-        <p className="text-xs text-gray-500">
+        <p className={styles.note}>
           No email replies are recorded for your account. Replies without a
           recognized private reply address cannot appear here.
         </p>
       ) : (
-        <ul className="space-y-2">
+        <ul className={styles.replies}>
           {results.map((row) => (
-            <li key={row.id} className="text-sm border rounded-lg p-3">
-              <p>
+            <li key={row.id}>
+              <p className={styles.state}>
                 {row.state === "accepted"
                   ? "Added to conversation"
                   : row.state === "rejected"
@@ -228,19 +226,19 @@ function EmailReplyActivity() {
                 · {new Date(row.createdAt).toLocaleString()}
               </p>
               {row.reason && (
-                <p className="text-xs text-gray-600">
+                <p className={styles.note}>
                   {reasons[row.reason] ??
                     "This email could not be imported. Reply in your inbox."}
                 </p>
               )}
               {row.attachmentsOmitted && (
-                <p className="text-xs text-gray-600">
+                <p className={styles.note}>
                   Images and attachments were not included.
                 </p>
               )}
               {row.conversationId && (
                 <Link
-                  className="text-xs underline"
+                  className="ds-link"
                   href={`/dashboard/messages?conv=${row.conversationId}`}
                 >
                   Open conversation
@@ -251,12 +249,16 @@ function EmailReplyActivity() {
         </ul>
       )}
       {status === "CanLoadMore" && (
-        <Button type="button" variant="outline" onClick={() => loadMore(10)}>
+        <Button
+          variant="secondary"
+          className={styles.more}
+          onClick={() => loadMore(10)}
+        >
           More reply activity
         </Button>
       )}
       {status === "LoadingMore" && (
-        <p role="status" className="text-xs">
+        <p role="status" className={styles.note}>
           Loading more…
         </p>
       )}

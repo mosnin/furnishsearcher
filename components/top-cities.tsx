@@ -2,8 +2,11 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { MagnifyingGlass as Search, MapPin, CaretDown as ChevronDown } from "@phosphor-icons/react";
-import { cn } from "@/lib/utils";
+import {
+  MagnifyingGlass as Search,
+  MapPin,
+  CaretDown as ChevronDown,
+} from "@phosphor-icons/react";
 import { TOP_CITIES, STATES, type City } from "@/lib/cities";
 
 type SortOption = "popular" | "alpha" | "state";
@@ -63,23 +66,22 @@ export default function TopCities() {
         <p>Choose a city to see furnished monthly rentals there.</p>
 
         {/* Controls */}
-        <div className="flex flex-wrap items-center gap-3 mb-8">
+        <div className="w-cities-controls">
           {/* Search */}
-          <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-xs">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8a8a8a]" />
+          <div className="w-cities-search">
+            <Search aria-hidden="true" />
             <input
               type="text"
               aria-label="Search cities"
               placeholder="Search cities"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-10 w-full rounded-full border border-[#e5e5e5] bg-white pl-10 pr-4 text-sm text-[#222] placeholder:text-[#8a8a8a] focus:outline-none focus-visible:border-[#222] focus-visible:ring-2 focus-visible:ring-black/10"
             />
           </div>
 
           {/* Sort */}
-          <div className="flex h-10 items-center gap-1 rounded-full bg-[#f5f5f5] p-1" role="group" aria-label="Sort cities">
-            <span className="px-2 text-xs font-medium text-[#616161]">Sort</span>
+          <div className="w-cities-sort" role="group" aria-label="Sort cities">
+            <span>Sort</span>
             {(
               [
                 { value: "popular", label: "Selected first" },
@@ -92,26 +94,20 @@ export default function TopCities() {
                 type="button"
                 aria-pressed={sortBy === opt.value}
                 onClick={() => setSortBy(opt.value)}
-                className={cn(
-                  "h-8 rounded-full px-3 text-xs font-medium transition-colors",
-                  sortBy === opt.value
-                    ? "bg-white text-[#222] shadow-sm"
-                    : "text-[#616161] hover:text-[#222]",
-                )}
               >
                 {opt.label}
               </button>
             ))}
           </div>
 
-          {/* State filter. The important modifiers beat the global
-              `.furnish-ui select` field rule so this matches the pill row. */}
-          <div className="relative">
+          {/* State filter. `.w-cities-select` outranks the global
+              `.furnish-ui select` field rule so it matches the pill row. */}
+          <div className="w-cities-state">
             <select
               value={selectedState}
               aria-label="Filter by state"
               onChange={(e) => setSelectedState(e.target.value)}
-              className="h-10 cursor-pointer appearance-none !rounded-full !border-[#e5e5e5] bg-white pl-4 pr-9 !text-sm text-[#222] focus:outline-none focus-visible:border-[#222] focus-visible:ring-2 focus-visible:ring-black/10"
+              className="w-cities-select"
             >
               <option value="all">All states</option>
               {STATES.map((s) => (
@@ -120,7 +116,7 @@ export default function TopCities() {
                 </option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a8a8a]" />
+            <ChevronDown aria-hidden="true" />
           </div>
 
           {search || selectedState !== "all" ? (
@@ -130,7 +126,7 @@ export default function TopCities() {
                 setSearch("");
                 setSelectedState("all");
               }}
-              className="px-2 text-xs text-[#616161] underline hover:text-[#222]"
+              className="w-cities-clear"
             >
               Clear filters
             </button>
@@ -139,7 +135,7 @@ export default function TopCities() {
 
         {/* Results count */}
         {(search || selectedState !== "all") && (
-          <p className="mb-4 text-sm text-[#616161]" aria-live="polite">
+          <p className="w-cities-count" aria-live="polite">
             {filtered.length} {filtered.length === 1 ? "city" : "cities"} found
           </p>
         )}
@@ -155,20 +151,16 @@ export default function TopCities() {
           <button
             type="button"
             onClick={() => setShowAll(true)}
-            className="mt-6 text-sm font-medium text-[#222] underline"
+            className="w-cities-more"
           >
             Show all {filtered.length} cities
           </button>
         )}
 
         {filtered.length === 0 && (
-          <p className="py-8 text-center text-sm text-[#616161]">
+          <p className="w-cities-empty">
             No cities found matching &quot;{search}&quot;.{" "}
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              className="text-[#222] underline"
-            >
+            <button type="button" onClick={() => setSearch("")}>
               Clear search
             </button>
           </p>
@@ -202,8 +194,8 @@ function CityByState({ cities }: { cities: City[] }) {
     <div className="space-y-8">
       {byState.map(([stateCode, stateCities]) => (
         <div key={stateCode}>
-          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[#222]">
-            <MapPin className="w-3.5 h-3.5" />
+          <h3 className="w-cities-state-heading">
+            <MapPin aria-hidden="true" />
             {stateCities[0].state} ({stateCode})
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-4 gap-y-2">
@@ -221,15 +213,11 @@ function CityLink({ city }: { city: City }) {
   return (
     <Link
       href={`/search?location=${encodeURIComponent(`${city.name}, ${city.stateCode}`)}&city=${encodeURIComponent(city.name)}&state=${encodeURIComponent(city.stateCode)}`}
-      className={cn(
-        "text-sm text-[#424242] transition-colors hover:text-[#222] hover:underline",
-        city.popular && "font-medium text-[#222]",
-      )}
+      className="w-cities-link"
+      data-popular={city.popular || undefined}
     >
       {city.name}
-      {city.popular && (
-        <span className="ml-1 text-[10px] text-[#8a8a8a]" aria-hidden="true">★</span>
-      )}
+      {city.popular && <span aria-hidden="true">★</span>}
     </Link>
   );
 }

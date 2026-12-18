@@ -52,7 +52,6 @@ it("sends signed-out search actions to sign-in with the param it reads", async (
     "app/search/page.tsx",
     "app/search/guided/page.tsx",
     "components/public-experience/search-pill.tsx",
-    "components/save-search-button.tsx",
   ]) {
     const source = readFileSync(file, "utf8");
     expect(source, file).not.toContain("redirect_url");

@@ -894,3 +894,17 @@ a:focus-visible .t-learn-arrow {
     clip-path: none !important;
   }
 }
+/* /cities sort pills and city links: colour only. */
+.w-cities-sort button,
+.w-cities-link {
+  transition:
+    color var(--motion-fast) var(--motion-ease),
+    background-color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .w-cities-sort button,
+  .w-cities-link {
+    transition: none !important;
+  }
+}

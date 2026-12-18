@@ -1,0 +1,19 @@
+{
+  "results": {
+    "responsiveness:report": {
+      "ready": true,
+      "hasUnmeasuredHistory": true,
+      "received": 12,
+      "onTime": 11,
+      "replied": 12,
+      "percent": 91.7,
+      "grade": "Great",
+      "typical": "Usually replies within an hour",
+      "basis": "90_days",
+      "windowStart": 1789228800000,
+      "resetAt": null,
+      "resetUsed": false,
+      "canReset": true
+    }
+  }
+}

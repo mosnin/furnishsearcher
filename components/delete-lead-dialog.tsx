@@ -5,7 +5,6 @@ import { useMutation } from "convex/react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import "@/components/messaging.css";
 import { Button, Modal } from "@/components/ui-system/primitives";
 import { errorMessage } from "@/lib/errors";
 
@@ -60,29 +59,29 @@ export function DeleteLeadDialog({
         title="Delete this tenant lead?"
         description={`Permanently remove ${traveler}’s ${location} lead from your tenant requests. You cannot restore it. Stay requests and existing conversations stay in Messages. The traveler’s request remains available to other owners. Emails already sent or in progress cannot be recalled.`}
       >
-        <div className="ds-dialog-body ds-messaging-dialog">
-          {error && (
+        {error && (
+          <div className="ds-dialog-body">
             <p role="alert" className="ds-form-error">
               {error}
             </p>
-          )}
-          <div className="ds-dialog-actions">
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => setOpen(false)}
-            >
-              Keep lead
-            </Button>
-            <Button
-              variant="danger"
-              disabled={busy}
-              onClick={() => void confirm()}
-            >
-              {busy ? "Deleting…" : "Permanently delete lead"}
-            </Button>
           </div>
-        </div>
+        )}
+        <footer className="ds-dialog-footer">
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => setOpen(false)}
+          >
+            Keep lead
+          </Button>
+          <Button
+            variant="danger"
+            disabled={busy}
+            onClick={() => void confirm()}
+          >
+            {busy ? "Deleting…" : "Permanently delete lead"}
+          </Button>
+        </footer>
       </Modal>
     </>
   );

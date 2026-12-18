@@ -2,19 +2,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
+import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { toast } from "sonner";
+import { Button, Modal, Widget } from "@/components/ui-system/primitives";
 import { errorMessage } from "@/lib/errors";
+import styles from "./response-rate-panel.module.css";
 export function ResponseRatePanel({
   listingId,
   refreshKey,
@@ -37,48 +30,47 @@ export function ResponseRatePanel({
       setOpen(false);
       toast.success("Response rates reset for all your rental spaces.");
     } catch (e) {
-      toast.error(
-        errorMessage(e, "Could not reset response rates."),
-      );
+      toast.error(errorMessage(e, "Could not reset response rates."));
     } finally {
       setBusy(false);
     }
   }
   return (
-    <Card>
-      <CardContent className="p-5 space-y-3">
-        <h2 className="font-semibold text-lg">Response rate</h2>
+    <Widget title="Response rate">
+      <div className={`ds-widget-body ${styles.body}`}>
         {!listingId ? (
-          <p className="text-sm text-slate-600">
+          <p className={styles.note}>
             Select a property or unit to see its private response rate and
             public response time.
           </p>
         ) : !report ? (
-          <p role="status">Loading response history…</p>
+          <p role="status" className={styles.note}>
+            Loading response history…
+          </p>
         ) : (
           <>
-            <p className="font-semibold">
+            <p className={styles.rate}>
               {report.percent === null
                 ? report.grade
                 : `${report.percent.toFixed(1)}% · ${report.grade}`}
             </p>
             {report.ready ? (
               <>
-                <p className="text-sm">
+                <p>
                   {report.onTime} of {report.received} first traveler
                   conversations answered within 24 hours.{" "}
                   {report.basis === "last_three" && report.received > 0
                     ? "No new qualifying conversations in the last 90 days; using the last three since your reset, if any."
                     : "Based on new conversations in the last 90 days."}
                 </p>
-                <p className="text-sm text-slate-600">
+                <p className={styles.note}>
                   Only your first in-app reply counts. Housing requests,
                   owner-started conversations, email/phone replies and booking
                   status changes do not count. An unanswered conversation is
                   included even while its 24-hour window is open, so this rate
                   can change.
                 </p>
-                <p className="text-sm">
+                <p>
                   Public response time:{" "}
                   {report.typical ?? "Not enough measured reply history"}.{" "}
                   {report.typical
@@ -87,78 +79,62 @@ export function ResponseRatePanel({
                   Your percentage is private.
                 </p>
                 {report.hasUnmeasuredHistory && (
-                  <p className="text-sm text-slate-600">
+                  <p className={styles.note}>
                     Some older conversations lack a known first-message source
                     and are unmeasured.
                   </p>
                 )}
                 {report.resetAt !== null && (
-                  <p className="text-sm text-slate-600">
+                  <p className={styles.note}>
                     One-time account reset used{" "}
                     {new Date(report.resetAt).toISOString().slice(0, 10)}.
                     Earlier messages remain in your inbox; public response-time
                     history is unchanged.
                   </p>
                 )}
-                {report.canReset && (
-                  <Button variant="outline" onClick={() => setOpen(true)}>
-                    Reset my response rates
-                  </Button>
-                )}
               </>
             ) : (
-              <p className="text-sm text-slate-600">
+              <p className={styles.note}>
                 Adopting native conversation history. Rates and public
                 response-time labels remain unavailable until it finishes.
               </p>
             )}
-            <p>
-              <Link className="text-sm underline" href="/dashboard/messages">
+            <div className={styles.actions}>
+              {report.ready && report.canReset && (
+                <Button variant="secondary" onClick={() => setOpen(true)}>
+                  Reset my response rates
+                </Button>
+              )}
+              <Link className="ds-link" href="/dashboard/messages">
                 Open messages
               </Link>
-            </p>
+            </div>
           </>
         )}
-        <Dialog
-          open={open}
-          onOpenChange={(value) => {
-            if (!busy) setOpen(value);
-          }}
-        >
-          <DialogContent
-            onEscapeKeyDown={(e) => {
-              if (busy) e.preventDefault();
-            }}
-            onPointerDownOutside={(e) => {
-              if (busy) e.preventDefault();
-            }}
+      </div>
+      <Modal
+        open={open}
+        onOpenChange={(value) => {
+          if (!busy) setOpen(value);
+        }}
+        title="Reset rates for all rental spaces?"
+        description="This one-time account reset cannot be undone. Every current rental space starts fresh; only conversations started after this reset affect its response rate. Existing messages and public response-time history are retained."
+      >
+        <footer className="ds-dialog-footer">
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => setOpen(false)}
+            autoFocus
           >
-            <DialogHeader>
-              <DialogTitle>Reset rates for all rental spaces?</DialogTitle>
-              <DialogDescription>
-                This one-time account reset cannot be undone. Every current
-                rental space starts fresh; only conversations started after this
-                reset affect its response rate. Existing messages and public
-                response-time history are retained.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex flex-wrap justify-end gap-3">
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() => setOpen(false)}
-                autoFocus
-              >
-                Keep my rates
-              </Button>
-              <Button disabled={busy} onClick={confirmReset}>
-                {busy ? "Resetting…" : "Use my one-time reset"}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-      </CardContent>
-    </Card>
+            Keep my rates
+          </Button>
+          <Button disabled={busy} onClick={confirmReset}>
+            {busy ? "Resetting…" : "Use my one-time reset"}
+          </Button>
+        </footer>
+      </Modal>
+    </Widget>
   );
 }
 export function ListingResponseTime({
@@ -167,7 +143,6 @@ export function ListingResponseTime({
   listingId: Id<"listings">;
 }) {
   const time = useQuery(api.responsiveness.publicTime, { listingId });
-  return time ? (
-    <p className="text-xs text-slate-500 mt-1">{time.label}</p>
-  ) : null;
+  // Styled by its parent, `.w-property-owner > div > p` (property.css).
+  return time ? <p>{time.label}</p> : null;
 }

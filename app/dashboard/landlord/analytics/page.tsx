@@ -161,13 +161,11 @@ function AccountPerformance() {
           UTC.
         </p>
       )}
-      <div className={styles.legacyPanel}>
-        <ResponseRatePanel
-          key={listingId ?? "all"}
-          listingId={listingId}
-          refreshKey={refreshKey}
-        />
-      </div>
+      <ResponseRatePanel
+        key={listingId ?? "all"}
+        listingId={listingId}
+        refreshKey={refreshKey}
+      />
       {status === "LoadingFirstPage" || status === "LoadingMore" ? (
         <p role="status" className={styles.note}>
           Loading rental spaces…

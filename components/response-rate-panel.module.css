@@ -1,0 +1,26 @@
+/* Response-rate widget on the dashboard scale (01 section 3). */
+.body {
+  display: grid;
+  gap: 8px;
+}
+.body p {
+  margin: 0;
+  max-width: 110ch;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ds-ink);
+}
+.body p.note {
+  color: var(--ds-muted);
+}
+.body p.rate {
+  font-size: 13px;
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
