@@ -35,6 +35,7 @@ vi.mock("@/convex/lib/errors", () => vi.importActual("../convex/lib/errors"));
 vi.mock("@/lib/auth-proxy", () => vi.importActual("../lib/auth-proxy"));
 vi.mock("@/lib/cities", () => vi.importActual("../lib/cities"));
 vi.mock("@/lib/errors", () => vi.importActual("../lib/errors"));
+vi.mock("@/lib/legal", () => vi.importActual("../lib/legal"));
 vi.mock("@/lib/locations", () => vi.importActual("../lib/locations"));
 vi.mock("@/lib/search", () => vi.importActual("../lib/search"));
 vi.mock("@/lib/search-options", () => vi.importActual("../lib/search-options"));
@@ -352,6 +353,16 @@ describe("robots and sitemap", () => {
     expect(urls.filter((u) => /&(?!amp;)/.test(u))).toEqual([]);
     expect(urls.some((u) => /referral|dashboard|account|\/qa/.test(u))).toBe(false);
     expect(STATIC_ROUTES.map((r) => r.path)).toContain("/privacy");
+    expect(STATIC_ROUTES.map((r) => r.path)).toContain("/waitlist");
+    // Draft legal pages stay out until counsel approves them (D9).
+    for (const draft of [
+      "/host-terms",
+      "/community-guidelines",
+      "/nondiscrimination",
+      "/cancellation-policy",
+      "/copyright",
+    ])
+      expect(STATIC_ROUTES.map((r) => r.path)).not.toContain(draft);
   });
 
   it("serves the static sitemap when the backend fails", async () => {

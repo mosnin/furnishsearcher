@@ -2,12 +2,13 @@ import type { MetadataRoute } from "next";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
 import { TOP_CITIES } from "@/lib/cities";
+import { legalHref, publishedLegalDocs } from "@/lib/legal";
 import type { FunctionReturnType } from "convex/server";
 import { withTimeout } from "./listing";
 
 type SitemapPage = FunctionReturnType<typeof api.publicOwnerListings.sitemap>;
 
-/** Public, indexable pages. The draft legal pages stay out until counsel approves them (D9). */
+/** Public, indexable pages. Draft legal pages stay out until counsel approves them (D9). */
 export const STATIC_ROUTES: {
   path: string;
   priority: number;
@@ -35,11 +36,14 @@ export const STATIC_ROUTES: {
   { path: "/blog", priority: 0.4, changeFrequency: "weekly" },
   { path: "/success-stories", priority: 0.4, changeFrequency: "monthly" },
   { path: "/affiliates", priority: 0.3, changeFrequency: "monthly" },
+  { path: "/waitlist", priority: 0.4, changeFrequency: "monthly" },
   { path: "/legal", priority: 0.3, changeFrequency: "yearly" },
-  { path: "/terms", priority: 0.3, changeFrequency: "yearly" },
-  { path: "/privacy", priority: 0.3, changeFrequency: "yearly" },
-  { path: "/cookies", priority: 0.3, changeFrequency: "yearly" },
-  { path: "/accessibility", priority: 0.3, changeFrequency: "yearly" },
+  // Published legal pages only, from the registry in lib/legal.ts.
+  ...publishedLegalDocs().map((doc) => ({
+    path: legalHref(doc.slug),
+    priority: 0.3,
+    changeFrequency: "yearly" as const,
+  })),
 ];
 
 /** At most 25 pages of 200 listings (5,000 URLs) per sitemap build. */
