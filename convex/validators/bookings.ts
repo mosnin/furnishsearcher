@@ -1,11 +1,25 @@
 import { v } from "convex/values";
+// `offered` (a host's special offer awaiting the traveler) and `expired` (a
+// request or offer nobody answered in time) are reserved for area B's offer and
+// expiry work. No code path writes them yet (00-plan 1B).
 export const inquiryStatus = v.union(
   v.literal("pending"),
   v.literal("accepted"),
   v.literal("declined"),
   v.literal("withdrawn"),
   v.literal("cancelled"),
+  v.literal("offered"),
+  v.literal("expired"),
 );
+// Special offers and expiry (area B). All optional; nothing writes them yet.
+// `origin: "offer"` marks a stay the host offered; absent means a traveler request.
+export const offerFields = {
+  expiresAt: v.optional(v.number()),
+  origin: v.optional(v.literal("offer")),
+  offerMonthlyRateCents: v.optional(v.number()),
+  offeredMoveIn: v.optional(v.number()),
+  offeredMoveOut: v.optional(v.number()),
+};
 export const changeKind = v.union(v.literal("dates"), v.literal("cancel"));
 export const originalRequest = v.object({
   moveIn: v.number(),
@@ -39,6 +53,11 @@ export const eventAction = v.union(
   v.literal("dates_changed"),
   v.literal("cancelled"),
   v.literal("calendar_repaired"),
+  // Reserved for area B (special offers and expiry); not written yet.
+  v.literal("offer_sent"),
+  v.literal("offer_accepted"),
+  v.literal("offer_declined"),
+  v.literal("expired"),
 );
 export const changeFields = {
   inquiryId: v.id("bookingInquiries"),
@@ -83,4 +102,5 @@ export const inquiryDoc = v.object({
   pendingBookingChangeId: v.optional(v.id("bookingChanges")),
   cancelledAt: v.optional(v.number()),
   cancelledEffectiveEnd: v.optional(v.number()),
+  ...offerFields,
 });

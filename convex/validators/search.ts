@@ -69,3 +69,10 @@ export const searchDeliveryStatus = v.union(
   v.literal("unconfigured"),
   v.literal("suppressed"),
 );
+
+// Listing search fields owned by area A. Optional on `listings`; `searchText` is
+// maintained by listings.create/update and backs the `search_text` index.
+export const listingSearchFields = {
+  tags: v.optional(v.array(v.string())),
+  searchText: v.optional(v.string()),
+};

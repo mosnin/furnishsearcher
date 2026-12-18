@@ -12,6 +12,7 @@ import {
   changeFields,
   eventAction,
   originalRequest,
+  offerFields,
 } from "./validators/bookings";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
@@ -28,8 +29,19 @@ import {
   conversationFields,
   templateFields,
 } from "./validators/messaging";
-import { searchFields, searchDeliveryStatus } from "./validators/search";
-import { calendarFeedFields } from "./validators/calendars";
+import {
+  searchFields,
+  searchDeliveryStatus,
+  listingSearchFields,
+} from "./validators/search";
+import {
+  calendarFeedFields,
+  calendarExportFields,
+} from "./validators/calendars";
+import { rateLimitFields, auditLogFields } from "./validators/admin";
+import { notificationFields } from "./validators/notifications";
+import { waitlistFields } from "./validators/waitlist";
+import { listingVideoFields } from "./validators/media";
 
 import { listingDetails } from "./validators/listingDetails";
 
@@ -660,6 +672,7 @@ export default defineSchema({
     featuredUntil: v.optional(v.number()),
     featuredPaymentId: v.optional(v.id("payments")),
     featuredMode: v.optional(v.union(v.literal("test"), v.literal("prod"))),
+    ...listingSearchFields,
   })
     .index("by_property", ["propertyGroupId"])
     .index("by_property_name", ["propertyGroupId", "unitNameKey"])
@@ -687,7 +700,11 @@ export default defineSchema({
     .index("by_search_views", ["status", "views"])
     .index("by_city_newest", ["status", "searchCity", "createdAt"])
     .index("by_city_price", ["status", "searchCity", "price"])
-    .index("by_city_views", ["status", "searchCity", "views"]),
+    .index("by_city_views", ["status", "searchCity", "views"])
+    .searchIndex("search_text", {
+      searchField: "searchText",
+      filterFields: ["status", "searchState", "propertyType"],
+    }),
 
   savedListings: defineTable({
     tenantId: v.id("users"),
@@ -1124,6 +1141,7 @@ export default defineSchema({
     createdAt: v.number(),
     updatedAt: v.number(),
     availabilityBlockId: v.optional(v.id("availabilityBlocks")),
+    ...offerFields,
   })
     .index("by_tenantId", ["tenantId"])
     .index("by_tenant_request", ["tenantId", "clientRequestId"])
@@ -1140,7 +1158,9 @@ export default defineSchema({
     .index("by_listingId_and_status", ["listingId", "status"])
     .index("by_listing_status_end", ["listingId", "status", "moveOut"])
     .index("by_tenant_landlord", ["tenantId", "landlordId"])
-    .index("by_listing_tenant", ["listingId", "tenantId"]),
+    .index("by_listing_tenant", ["listingId", "tenantId"])
+    .index("by_status_created", ["status", "createdAt"])
+    .index("by_status_expires", ["status", "expiresAt"]),
 
   bookingChanges: defineTable(changeFields)
     .index("by_inquiry", ["inquiryId"])
@@ -1270,4 +1290,35 @@ export default defineSchema({
   })
     .index("by_email", ["email"])
     .index("by_window_start", ["windowStart"]),
+
+  // ---- Phase 1B foundation (00-plan 1B). Shapes live in each area's
+  // validators file; this file is frozen for Phase 2.
+  // Fixed-window counters for convex/lib/rateLimit.ts (area E).
+  rateLimits: defineTable(rateLimitFields)
+    .index("by_key", ["key"])
+    .index("by_window", ["windowStart"]),
+  // Privileged-action trail written by convex/lib/audit.ts (area E).
+  auditLog: defineTable(auditLogFields)
+    .index("by_created", ["createdAt"])
+    .index("by_target", ["targetType", "targetId", "createdAt"])
+    .index("by_actor", ["actorId", "createdAt"]),
+  // In-app notifications written by convex/lib/notify.ts (area D reads them).
+  notifications: defineTable(notificationFields)
+    .index("by_user_created", ["userId", "createdAt"])
+    .index("by_user_read_created", ["userId", "read", "createdAt"])
+    .index("by_user_group", ["userId", "groupKey", "read"]),
+  // Public waitlist (area E).
+  waitlist: defineTable(waitlistFields)
+    .index("by_email", ["email"])
+    .index("by_created", ["createdAt"])
+    .index("by_status_created", ["status", "createdAt"]),
+  // Mux listing videos (area G).
+  listingVideos: defineTable(listingVideoFields)
+    .index("by_listing", ["listingId"])
+    .index("by_upload", ["muxUploadId"])
+    .index("by_asset", ["muxAssetId"]),
+  // Per-listing iCal export tokens, stored as hashes (area B).
+  calendarExports: defineTable(calendarExportFields)
+    .index("by_listing", ["listingId"])
+    .index("by_token_hash", ["tokenHash"]),
 });

@@ -12,6 +12,8 @@ export interface ListingDetails {
   maxVehicles?: number;
   rules: string;
   facilities: { name: string; miles: number }[];
+  checkInInstructions?: string;
+  cancellationPolicy?: "flexible" | "moderate" | "strict";
 }
 export const emptyListingDetails = (): ListingDetails => ({
   rooms: [],
@@ -47,8 +49,15 @@ export function validateListingDetails(
       details.maxVehicles > 30)
   )
     throw userError("Maximum vehicles must be 0–30.");
+  // checkInInstructions and cancellationPolicy are reserved for area B (00-plan
+  // 1B). Until B validates and stores them, the owner editor cannot set them.
+  const {
+    checkInInstructions: _checkInInstructions,
+    cancellationPolicy: _cancellationPolicy,
+    ...editable
+  } = details;
   return {
-    ...details,
+    ...editable,
     ...(details.bathroomDetails
       ? {
           bathroomDetails: details.bathroomDetails.map((room) => ({
