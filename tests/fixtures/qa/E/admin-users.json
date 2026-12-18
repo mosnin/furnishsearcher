@@ -1,0 +1,53 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010006user",
+      "name": "Sam Rivera",
+      "email": "sam.rivera@example.test"
+    }
+  },
+  "results": {
+    "admin:users": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "createdAt": 1786546800000,
+          "email": "sam.rivera@example.test",
+          "id": "000000000000000000000010004users",
+          "name": "Sam Rivera",
+          "offboarded": false,
+          "role": "admin"
+        },
+        {
+          "createdAt": 1786546800000,
+          "email": "priya.shah@example.test",
+          "id": "000000000000000000000010003users",
+          "name": "Priya Shah",
+          "offboarded": false,
+          "role": "tenant",
+          "suspendedAt": 1796914860001,
+          "suspendedReason": "Asked three hosts to pay a deposit by wire transfer outside globe."
+        },
+        {
+          "createdAt": 1786546800000,
+          "email": "jordan.lee@example.test",
+          "id": "000000000000000000000010002users",
+          "name": "Jordan Lee",
+          "offboarded": false,
+          "role": "tenant"
+        },
+        {
+          "createdAt": 1786546800000,
+          "email": "maya.chen@example.test",
+          "id": "000000000000000000000010001users",
+          "name": "Maya Chen",
+          "offboarded": false,
+          "role": "landlord"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

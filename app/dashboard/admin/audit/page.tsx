@@ -49,8 +49,10 @@ function actionLabel(action: string) {
 }
 
 function tone(action: string) {
-  if (/suspend$|\.hold$|reject|delete|remove/.test(action)) return "critical" as const;
-  if (/unsuspend|release|approve|publish/.test(action)) return "positive" as const;
+  if (/suspend$|\.hold$|reject|delete|remove/.test(action))
+    return "critical" as const;
+  if (/unsuspend|release|approve|publish/.test(action))
+    return "positive" as const;
   return "neutral" as const;
 }
 
@@ -59,6 +61,13 @@ function targetHref(type: string, id: string) {
   if (type === "users") return `/dashboard/admin/audit?type=users&id=${id}`;
   return null;
 }
+
+const valueLabels: Record<string, string> = {
+  tenant: "traveler",
+  landlord: "property owner",
+  admin: "platform admin",
+  pending: "not chosen",
+};
 
 /** Audit detail is stored as JSON text; show it as label and value pairs. */
 function Detail({ detail }: { detail?: string }) {
@@ -80,7 +89,7 @@ function Detail({ detail }: { detail?: string }) {
       {entries
         .map(
           ([key, value]) =>
-            `${key.replace(/([A-Z])/g, " $1").toLowerCase()}: ${typeof value === "object" ? JSON.stringify(value) : String(value)}`,
+            `${key.replace(/([A-Z])/g, " $1").toLowerCase()}: ${typeof value === "object" ? JSON.stringify(value) : (valueLabels[String(value)] ?? String(value))}`,
         )
         .join(" · ")}
     </small>
@@ -125,7 +134,10 @@ function AuditConsole({
         description="Every staff action on accounts, listings, reviews and the waitlist, newest first."
         action={
           scoped ? (
-            <Link className="ds-button ds-button--secondary" href="/dashboard/admin/audit">
+            <Link
+              className="ds-button ds-button--secondary"
+              href="/dashboard/admin/audit"
+            >
               Show everything
             </Link>
           ) : undefined
@@ -153,7 +165,12 @@ function AuditConsole({
             Staff actions appear here as they happen.
           </Empty>
         ) : (
-          <div className="ds-table-wrap" tabIndex={0} role="region" aria-label="Audit log">
+          <div
+            className="ds-table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label="Audit log"
+          >
             <table className="ds-table ds-admin-table">
               <thead>
                 <tr>
@@ -170,7 +187,9 @@ function AuditConsole({
                     <tr key={row._id}>
                       <td>{formatDateTime(row.createdAt)}</td>
                       <td className="ds-admin-wrap">
-                        <Status tone={tone(row.action)}>{actionLabel(row.action)}</Status>
+                        <Status tone={tone(row.action)}>
+                          {actionLabel(row.action)}
+                        </Status>
                         <Detail detail={row.detail} />
                       </td>
                       <td>
@@ -181,9 +200,16 @@ function AuditConsole({
                         ) : (
                           (row.targetName ?? row.targetId)
                         )}
-                        <small>{targetTypes.find((t) => t.value === row.targetType)?.label ?? row.targetType}</small>
+                        <small>
+                          {targetTypes.find((t) => t.value === row.targetType)
+                            ?.label ?? row.targetType}
+                        </small>
                       </td>
-                      <td>{row.actorId ? (row.actorName ?? "Former staff") : "System"}</td>
+                      <td>
+                        {row.actorId
+                          ? (row.actorName ?? "Former staff")
+                          : "System"}
+                      </td>
                     </tr>
                   );
                 })}

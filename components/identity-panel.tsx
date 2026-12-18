@@ -28,27 +28,38 @@ export function IdentityPanel({ enabled = true }: { enabled?: boolean }) {
         toast.success("Verification status refreshed");
       }
     } catch (error) {
-      toast.error(
-        errorMessage(error, "Could not update verification."),
-      );
+      toast.error(errorMessage(error, "Could not update verification."));
     } finally {
       setBusy(false);
     }
   }
-  const status = state ? (statusLabels[state.status] ?? state.status.replaceAll("_", " ")) : "";
+  const status = state
+    ? (statusLabels[state.status] ?? state.status.replaceAll("_", " "))
+    : "";
   return (
-    <section id="owner-verification" className="ds-panel ds-admin-card scroll-mt-20">
+    <section
+      id="owner-verification"
+      className="ds-panel ds-admin-card scroll-mt-20"
+    >
       <header>
         <div>
           <h2>Owner identity verification</h2>
           <p className="ds-caption">
-            Verify through Jumio&rsquo;s hosted ID and selfie check, and read the
-            provider&rsquo;s consent and privacy terms there. Your ID images and
-            document details are never stored by globe.
+            Verify through Jumio&rsquo;s hosted ID and selfie check, and read
+            the provider&rsquo;s consent and privacy terms there. Your ID images
+            and document details are never stored by globe.
           </p>
         </div>
         {state && (
-          <Status tone={state.status === "passed" ? "positive" : state.status === "review" ? "caution" : "neutral"}>
+          <Status
+            tone={
+              state.status === "passed"
+                ? "positive"
+                : state.status === "review"
+                  ? "caution"
+                  : "neutral"
+            }
+          >
             {status}
             {state.mode === "test" ? " (test)" : ""}
           </Status>
@@ -86,7 +97,11 @@ export function IdentityPanel({ enabled = true }: { enabled?: boolean }) {
           <div className="ds-admin-actions">
             {state.status !== "passed" && (
               <Button
-                disabled={busy || !state.configured || ["creating", "review"].includes(state.status)}
+                disabled={
+                  busy ||
+                  !state.configured ||
+                  ["creating", "review"].includes(state.status)
+                }
                 onClick={() => void run(true)}
               >
                 {busy

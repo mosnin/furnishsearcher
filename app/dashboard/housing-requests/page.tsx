@@ -13,8 +13,11 @@ import {
   Empty,
   Status,
 } from "@/components/ui-system/primitives";
-import { DirectoryFoot, formatStayDate } from "@/components/admin/admin-ui";
-import { formatPrice } from "@/lib/utils";
+import {
+  DirectoryFoot,
+  formatDollars,
+  formatStayDate,
+} from "@/components/admin/admin-ui";
 import { DAY } from "@/lib/stays";
 import { errorMessage } from "@/lib/errors";
 
@@ -67,7 +70,11 @@ export default function HousingRequestsPage() {
         <Panel>
           <Empty
             title="No housing requests yet"
-            action={<ActionLink href="/housing-request">Describe what you need</ActionLink>}
+            action={
+              <ActionLink href="/housing-request">
+                Describe what you need
+              </ActionLink>
+            }
           >
             Tell hosts where and when you need a place, and they reach out with
             homes that fit.
@@ -76,7 +83,10 @@ export default function HousingRequestsPage() {
       ) : (
         <div className="ds-admin-list">
           {results.map((r) => {
-            const state = states[r.status] ?? { label: r.status, tone: "neutral" as const };
+            const state = states[r.status] ?? {
+              label: r.status,
+              tone: "neutral" as const,
+            };
             return (
               <Panel key={r._id} className="ds-admin-card">
                 <header>
@@ -97,11 +107,13 @@ export default function HousingRequestsPage() {
                   <dt>Dates</dt>
                   <dd>
                     {formatStayDate(r.moveInDate)} to{" "}
-                    {formatStayDate(r.moveOutDate ?? r.moveInDate + r.duration * 30 * DAY)}
+                    {formatStayDate(
+                      r.moveOutDate ?? r.moveInDate + r.duration * 30 * DAY,
+                    )}
                   </dd>
                   <dt>Budget</dt>
                   <dd>
-                    Up to {formatPrice(r.maxBudget)}/mo · {r.bedrooms}+{" "}
+                    Up to {formatDollars(r.maxBudget)}/mo · {r.bedrooms}+{" "}
                     {r.bedrooms === 1 ? "bedroom" : "bedrooms"}
                   </dd>
                   {r.nearbyCities?.length ? (
@@ -119,7 +131,9 @@ export default function HousingRequestsPage() {
                 </dl>
                 {r.status === "open" && (
                   <p className="ds-caption">
-                    {r.matchingStatus === "matching" ? "Checking active homes. " : ""}
+                    {r.matchingStatus === "matching"
+                      ? "Checking active homes. "
+                      : ""}
                     {(r.matchedProperties ?? 0) === 1
                       ? "1 home matches"
                       : `${r.matchedProperties ?? 0} homes match`}{" "}
@@ -127,7 +141,9 @@ export default function HousingRequestsPage() {
                   </p>
                 )}
                 <div className="ds-admin-actions">
-                  <ActionLink href="/dashboard/messages">Host replies</ActionLink>
+                  <ActionLink href="/dashboard/messages">
+                    Host replies
+                  </ActionLink>
                   {r.status === "open" && (
                     <>
                       <Button

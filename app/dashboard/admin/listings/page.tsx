@@ -19,8 +19,8 @@ import {
 } from "@/components/ui-system/primitives";
 import { StaffListingReview } from "@/components/staff-listing-review";
 import { ListingStatus } from "@/components/dashboard/home-widgets";
-import { DirectoryFoot } from "@/components/admin/admin-ui";
-import { formatDate, formatPrice } from "@/lib/utils";
+import { DirectoryFoot, formatDollars } from "@/components/admin/admin-ui";
+import { formatDate } from "@/lib/utils";
 import { errorMessage } from "@/lib/errors";
 
 type StatusFilter = "all" | "active" | "pending" | "inactive" | "rejected";
@@ -45,7 +45,10 @@ export default function AdminListingsPage() {
     { initialNumItems: 25 },
   );
   const deleteListing = useMutation(api.listings.deleteListing);
-  const [target, setTarget] = useState<{ id: Id<"listings">; title: string } | null>(null),
+  const [target, setTarget] = useState<{
+      id: Id<"listings">;
+      title: string;
+    } | null>(null),
     [deleting, setDeleting] = useState(false),
     [error, setError] = useState("");
   const focus = useRef<HTMLElement | null>(null);
@@ -114,13 +117,20 @@ export default function AdminListingsPage() {
         {status === "LoadingFirstPage" ? (
           <Empty title="Loading listings…" />
         ) : !results.length ? (
-          <Empty title={more ? "No matches on this page" : "No matching listings"}>
+          <Empty
+            title={more ? "No matches on this page" : "No matching listings"}
+          >
             {more
               ? "Load more to keep looking."
               : "Adjust the filters and search again."}
           </Empty>
         ) : (
-          <div className="ds-table-wrap" tabIndex={0} role="region" aria-label="Listings">
+          <div
+            className="ds-table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label="Listings"
+          >
             <table className="ds-table ds-admin-table">
               <thead>
                 <tr>
@@ -168,7 +178,7 @@ export default function AdminListingsPage() {
                       <ListingStatus status={listing.status} />
                       {listing.moderationHold && <small>On hold</small>}
                     </td>
-                    <td>{formatPrice(listing.price)}/mo</td>
+                    <td>{formatDollars(listing.price)}/mo</td>
                     <td>{listing.views.toLocaleString("en-US")}</td>
                     <td>{formatDate(listing.createdAt)}</td>
                     <td>
@@ -189,7 +199,10 @@ export default function AdminListingsPage() {
                           onClick={(e) => {
                             focus.current = e.currentTarget;
                             setError("");
-                            setTarget({ id: listing._id, title: listing.title });
+                            setTarget({
+                              id: listing._id,
+                              title: listing.title,
+                            });
                           }}
                         >
                           <Trash size={15} />
@@ -231,10 +244,18 @@ export default function AdminListingsPage() {
           )}
         </div>
         <footer className="ds-dialog-footer">
-          <Button variant="secondary" disabled={deleting} onClick={() => setTarget(null)}>
+          <Button
+            variant="secondary"
+            disabled={deleting}
+            onClick={() => setTarget(null)}
+          >
             Cancel
           </Button>
-          <Button variant="danger" disabled={deleting} onClick={() => void remove()}>
+          <Button
+            variant="danger"
+            disabled={deleting}
+            onClick={() => void remove()}
+          >
             {deleting ? "Deleting…" : "Delete listing"}
           </Button>
         </footer>

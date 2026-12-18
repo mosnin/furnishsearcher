@@ -1,0 +1,90 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010006user",
+      "name": "Sam Rivera",
+      "email": "sam.rivera@example.test"
+    }
+  },
+  "results": {
+    "admin:auditLog": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_creationTime": 1796914860001.002,
+          "_id": "000000000000000000010075auditLog",
+          "action": "user.suspend",
+          "actorId": "000000000000000000000010004users",
+          "actorName": "Sam Rivera",
+          "createdAt": 1796914860001,
+          "detail": "{\"reason\":\"Asked three hosts to pay a deposit by wire transfer outside globe.\",\"sessionsRevoked\":1}",
+          "targetId": "000000000000000000000010003users",
+          "targetName": "Priya Shah",
+          "targetType": "users"
+        },
+        {
+          "_creationTime": 1796914800002.0068,
+          "_id": "000000000000000000010072auditLog",
+          "action": "waitlist.invite",
+          "actorId": "000000000000000000000010004users",
+          "actorName": "Sam Rivera",
+          "createdAt": 1796914800002,
+          "targetId": "000000000000000000010067waitlist",
+          "targetName": "ana.torres@example.test",
+          "targetType": "waitlist"
+        },
+        {
+          "_creationTime": 1796914980002.0098,
+          "_id": "000000000000000000010088auditLog",
+          "action": "role.change",
+          "actorId": "000000000000000000000010004users",
+          "actorName": "Sam Rivera",
+          "createdAt": 1795878000000,
+          "detail": "{\"from\":\"landlord\",\"to\":\"tenant\"}",
+          "targetId": "000000000000000000000010003users",
+          "targetName": "Priya Shah",
+          "targetType": "users"
+        },
+        {
+          "_creationTime": 1796914980002.0088,
+          "_id": "000000000000000000010087auditLog",
+          "action": "listing.release",
+          "actorId": "000000000000000000000010004users",
+          "actorName": "Sam Rivera",
+          "createdAt": 1793545200000,
+          "detail": "{\"caseNote\":\"Owner replaced the photos.\"}",
+          "targetId": "000000000000000000010006listings",
+          "targetName": "Quiet Travis Heights bungalow",
+          "targetType": "listings"
+        },
+        {
+          "_creationTime": 1796914980002.0078,
+          "_id": "000000000000000000010086auditLog",
+          "action": "listing.hold",
+          "actorId": "000000000000000000000010004users",
+          "actorName": "Sam Rivera",
+          "createdAt": 1793458800000,
+          "detail": "{\"caseNote\":\"Photos showed a different address.\"}",
+          "targetId": "000000000000000000010006listings",
+          "targetName": "Quiet Travis Heights bungalow",
+          "targetType": "listings"
+        },
+        {
+          "_creationTime": 1796914980002.0068,
+          "_id": "000000000000000000010085auditLog",
+          "action": "role.select",
+          "actorId": "000000000000000000000010001users",
+          "actorName": "Maya Chen",
+          "createdAt": 1786719600000,
+          "detail": "{\"from\":\"pending\",\"to\":\"landlord\"}",
+          "targetId": "000000000000000000000010001users",
+          "targetName": "Maya Chen",
+          "targetType": "users"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

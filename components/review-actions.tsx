@@ -46,7 +46,8 @@ export function ReviewActions({ id }: { id: Id<"reviews"> }) {
     <>
       {state.responseStatus && (
         <p className="ds-caption">
-          Your response: {responseLabels[state.responseStatus] ?? state.responseStatus}
+          Your response:{" "}
+          {responseLabels[state.responseStatus] ?? state.responseStatus}
           {state.responseNote ? `. ${state.responseNote}` : ""}
         </p>
       )}
@@ -116,11 +117,19 @@ export function ReviewActions({ id }: { id: Id<"reviews"> }) {
             </label>
           </div>
           <footer className="ds-dialog-footer">
-            <Button variant="secondary" disabled={busy} onClick={() => setMode(null)}>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => setMode(null)}
+            >
               Cancel
             </Button>
             <Button type="submit" disabled={busy || text.trim().length < min}>
-              {busy ? "Sending…" : mode === "reply" ? "Send reply" : "Send to staff"}
+              {busy
+                ? "Sending…"
+                : mode === "reply"
+                  ? "Send reply"
+                  : "Send to staff"}
             </Button>
           </footer>
         </form>

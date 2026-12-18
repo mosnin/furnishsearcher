@@ -4,7 +4,12 @@ import { useQuery, useMutation } from "convex/react";
 import type { Id } from "@/convex/_generated/dataModel";
 import { api } from "@/convex/_generated/api";
 import { ArrowSquareOut, MapPin } from "@phosphor-icons/react";
-import { Button, Input, Modal, Status } from "@/components/ui-system/primitives";
+import {
+  Button,
+  Input,
+  Modal,
+  Status,
+} from "@/components/ui-system/primitives";
 import { Textarea } from "@/components/admin/admin-ui";
 import { PublicationStatus } from "./publication-status";
 import { toast } from "sonner";
@@ -43,9 +48,7 @@ export function StaffListingReview({ id }: { id: Id<"listings"> }) {
           : "Provider recheck requested. Identity is not confirmed until the result returns.",
       );
     } catch (error) {
-      toast.error(
-        errorMessage(error, "Could not update identity review."),
-      );
+      toast.error(errorMessage(error, "Could not update identity review."));
     } finally {
       setBusy(false);
     }
@@ -87,9 +90,7 @@ export function StaffListingReview({ id }: { id: Id<"listings"> }) {
       setOpen(false);
       setNote("");
     } catch (error) {
-      toast.error(
-        errorMessage(error, "Could not record review."),
-      );
+      toast.error(errorMessage(error, "Could not record review."));
     } finally {
       setBusy(false);
     }
@@ -164,7 +165,9 @@ export function StaffListingReview({ id }: { id: Id<"listings"> }) {
               <h3>
                 Identity review{" "}
                 <Status tone={identity.onHold ? "critical" : "neutral"}>
-                  {identity.onHold ? `${identity.status}, staff hold` : identity.status}
+                  {identity.onHold
+                    ? `${identity.status}, staff hold`
+                    : identity.status}
                 </Status>
               </h3>
               <p className="ds-caption">

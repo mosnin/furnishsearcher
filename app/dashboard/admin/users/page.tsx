@@ -109,7 +109,9 @@ export default function AdminUsers() {
         title="User accounts"
         description="Change account types, suspend accounts that break the rules and lift suspensions."
         action={
-          <ActionLink href="/dashboard/admin/audit?type=users">Audit log</ActionLink>
+          <ActionLink href="/dashboard/admin/audit?type=users">
+            Audit log
+          </ActionLink>
         }
       />
       <Panel>
@@ -160,7 +162,9 @@ export default function AdminUsers() {
         {status === "LoadingFirstPage" ? (
           <Empty title="Loading accounts…" />
         ) : !results.length ? (
-          <Empty title={more ? "No matches on this page" : "No matching accounts"}>
+          <Empty
+            title={more ? "No matches on this page" : "No matching accounts"}
+          >
             {more
               ? "Name searches look through accounts a page at a time. Load more to keep searching."
               : emailSearch
@@ -211,7 +215,9 @@ export default function AdminUsers() {
                           <Button
                             variant="secondary"
                             disabled={account.offboarded}
-                            onClick={(e) => open(account, "edit", e.currentTarget)}
+                            onClick={(e) =>
+                              open(account, "edit", e.currentTarget)
+                            }
                             aria-label={`Edit ${account.name}`}
                           >
                             Edit
@@ -220,7 +226,9 @@ export default function AdminUsers() {
                             <Button
                               variant="secondary"
                               disabled={account.offboarded}
-                              onClick={(e) => open(account, "unsuspend", e.currentTarget)}
+                              onClick={(e) =>
+                                open(account, "unsuspend", e.currentTarget)
+                              }
                               aria-label={`Lift suspension of ${account.name}`}
                             >
                               Lift suspension
@@ -228,8 +236,14 @@ export default function AdminUsers() {
                           ) : (
                             <Button
                               variant="ghost"
-                              disabled={account.offboarded || self || account.role === "admin"}
-                              onClick={(e) => open(account, "suspend", e.currentTarget)}
+                              disabled={
+                                account.offboarded ||
+                                self ||
+                                account.role === "admin"
+                              }
+                              onClick={(e) =>
+                                open(account, "suspend", e.currentTarget)
+                              }
                               aria-label={`Suspend ${account.name}`}
                             >
                               Suspend
@@ -345,13 +359,19 @@ export default function AdminUsers() {
             )}
           </div>
           <footer className="ds-dialog-footer">
-            <Button variant="secondary" disabled={busy} onClick={() => setSelected(null)}>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => setSelected(null)}
+            >
               Cancel
             </Button>
             <Button
               type="submit"
               variant={mode === "suspend" ? "danger" : "primary"}
-              disabled={busy || (mode === "suspend" && reason.trim().length < 3)}
+              disabled={
+                busy || (mode === "suspend" && reason.trim().length < 3)
+              }
             >
               {busy
                 ? "Saving…"

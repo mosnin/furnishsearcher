@@ -42,7 +42,10 @@ const tabs = [
   { value: "removed", label: "Removed" },
   { value: "legacy", label: "Legacy" },
 ];
-const statusTone: Record<string, "neutral" | "positive" | "caution" | "critical"> = {
+const statusTone: Record<
+  string,
+  "neutral" | "positive" | "caution" | "critical"
+> = {
   pending: "caution",
   approved: "positive",
   rejected: "critical",
@@ -103,7 +106,9 @@ function ModerationCard({ r, view }: { r: Row; view: View }) {
     stale = revision !== (part === "review" ? r.revision : r.responseRevision),
     noted = note.trim().length >= 3;
 
-  async function decide(decision: "approved" | "rejected" | "removed" | "resolve") {
+  async function decide(
+    decision: "approved" | "rejected" | "removed" | "resolve",
+  ) {
     setBusy(true);
     try {
       if (decision === "resolve") await resolve({ id: r._id, note });
@@ -136,10 +141,14 @@ function ModerationCard({ r, view }: { r: Row; view: View }) {
               <Star size={11} weight="fill" /> {r.rating}/5
             </span>
             <span>Revision {r.revision}</span>
-            <span>{r.kind === "traveler" ? "Traveler review" : "Property review"}</span>
+            <span>
+              {r.kind === "traveler" ? "Traveler review" : "Property review"}
+            </span>
           </p>
         </div>
-        <Status tone={statusTone[r.status] ?? "neutral"}>{label(r.status)}</Status>
+        <Status tone={statusTone[r.status] ?? "neutral"}>
+          {label(r.status)}
+        </Status>
       </header>
       <div>
         <h3>{r.title}</h3>
@@ -154,7 +163,9 @@ function ModerationCard({ r, view }: { r: Row; view: View }) {
           {r.stayEnd ? formatStayDate(r.stayEnd) : "Missing"}
         </dd>
         <dt>Stay request</dt>
-        <dd>{r.bookingId ? "Accepted in the app" : "Arranged outside the app"}</dd>
+        <dd>
+          {r.bookingId ? "Accepted in the app" : "Arranged outside the app"}
+        </dd>
         <dt>Stay context</dt>
         <dd>{r.stayEvidence || "None supplied"}</dd>
       </dl>
@@ -263,35 +274,42 @@ export default function ReviewModeration() {
         title="Review moderation"
         description="Publish reviews on stay experience and content standards, whatever the rating. Legacy reviews need the author to add the missing stay details first."
       />
-      <ViewTabs value={view} onValueChange={(v) => setView(v as View)} tabs={tabs}>
-        {status === "LoadingFirstPage" ? (
-          <Panel>
-            <Empty title="Loading the queue…" />
-          </Panel>
-        ) : !results.length ? (
-          <Panel>
-            <Empty title="Nothing in this queue">
-              Submissions appear here as authors and hosts send them.
-            </Empty>
-          </Panel>
-        ) : (
-          <div className="ds-admin-list">
-            {results.map((r) => (
-              <ModerationCard key={`${view}-${r._id}`} r={r} view={view} />
-            ))}
-          </div>
-        )}
-        {status !== "LoadingFirstPage" && (status === "CanLoadMore" || status === "LoadingMore") && (
-          <Panel>
-            <DirectoryFoot
-              status={status}
-              loaded={results.length}
-              noun={results.length === 1 ? "submission" : "submissions"}
-              onMore={() => loadMore(10)}
-            />
-          </Panel>
-        )}
-      </ViewTabs>
+      <div className="ds-admin-tabs">
+        <ViewTabs
+          value={view}
+          onValueChange={(v) => setView(v as View)}
+          tabs={tabs}
+        >
+          {status === "LoadingFirstPage" ? (
+            <Panel>
+              <Empty title="Loading the queue…" />
+            </Panel>
+          ) : !results.length ? (
+            <Panel>
+              <Empty title="Nothing in this queue">
+                Submissions appear here as authors and hosts send them.
+              </Empty>
+            </Panel>
+          ) : (
+            <div className="ds-admin-list">
+              {results.map((r) => (
+                <ModerationCard key={`${view}-${r._id}`} r={r} view={view} />
+              ))}
+            </div>
+          )}
+          {status !== "LoadingFirstPage" &&
+            (status === "CanLoadMore" || status === "LoadingMore") && (
+              <Panel>
+                <DirectoryFoot
+                  status={status}
+                  loaded={results.length}
+                  noun={results.length === 1 ? "submission" : "submissions"}
+                  onMore={() => loadMore(10)}
+                />
+              </Panel>
+            )}
+        </ViewTabs>
+      </div>
     </div>
   );
 }

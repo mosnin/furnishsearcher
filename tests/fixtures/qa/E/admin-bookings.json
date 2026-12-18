@@ -1,0 +1,34 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010006user",
+      "name": "Sam Rivera",
+      "email": "sam.rivera@example.test"
+    }
+  },
+  "results": {
+    "admin:bookings": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_id": "0000000000010050bookingInquiries",
+          "createdAt": 1796914800001,
+          "landlordId": "000000000000000000000010001users",
+          "landlordName": "Maya Chen",
+          "listingCity": "Austin, TX",
+          "listingId": "000000000000000000010005listings",
+          "listingTitle": "Sunlit South Congress loft",
+          "moveIn": 1799539200000,
+          "moveOut": 1807401600000,
+          "occupants": 1,
+          "status": "pending",
+          "tenantId": "000000000000000000000010002users",
+          "tenantName": "Jordan Lee"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

@@ -7,7 +7,9 @@ import "./admin.css";
 
 /** Multi-line field in the dashboard field geometry. */
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
-  return <textarea className={cn("ds-input ds-textarea", className)} {...props} />;
+  return (
+    <textarea className={cn("ds-input ds-textarea", className)} {...props} />
+  );
 }
 
 export const roleLabels: Record<string, string> = {
@@ -24,7 +26,8 @@ export function AccountState({
   suspendedAt?: number;
 }) {
   if (offboarded) return <Status>Deleted</Status>;
-  if (suspendedAt !== undefined) return <Status tone="critical">Suspended</Status>;
+  if (suspendedAt !== undefined)
+    return <Status tone="critical">Suspended</Status>;
   return <Status tone="positive">Active</Status>;
 }
 
@@ -48,7 +51,11 @@ export function formatStayDate(value: number) {
   }).format(new Date(value));
 }
 
-type PageStatus = "LoadingFirstPage" | "CanLoadMore" | "LoadingMore" | "Exhausted";
+type PageStatus =
+  | "LoadingFirstPage"
+  | "CanLoadMore"
+  | "LoadingMore"
+  | "Exhausted";
 
 /** Table footer for a paginated console: what is loaded and a load-more button. */
 export function DirectoryFoot({
@@ -76,7 +83,11 @@ export function DirectoryFoot({
         {children}
       </span>
       {canMore && (
-        <Button variant="secondary" disabled={status === "LoadingMore"} onClick={onMore}>
+        <Button
+          variant="secondary"
+          disabled={status === "LoadingMore"}
+          onClick={onMore}
+        >
           {status === "LoadingMore" ? "Loading…" : more}
         </Button>
       )}
@@ -100,4 +111,13 @@ const caseStates = {
 export function CaseState({ status }: { status: keyof typeof caseStates }) {
   const state = caseStates[status];
   return <Status tone={state.tone}>{state.label}</Status>;
+}
+
+/** Whole-dollar monthly amounts, e.g. "$2,650". */
+export function formatDollars(value: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(value);
 }

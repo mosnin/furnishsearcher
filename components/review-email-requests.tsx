@@ -64,9 +64,7 @@ export function ReviewEmailRequests({
       await fn();
       toast.success(message);
     } catch (e) {
-      toast.error(
-        errorMessage(e, "Could not update review request."),
-      );
+      toast.error(errorMessage(e, "Could not update review request."));
     } finally {
       setBusy(false);
     }
@@ -93,7 +91,9 @@ export function ReviewEmailRequests({
           "Request unavailable. Check the property and the account email. No email was sent.",
         );
       else if (result.status === "limited")
-        toast.error("You reached today's limit for review requests. Try again tomorrow.");
+        toast.error(
+          "You reached today's limit for review requests. Try again tomorrow.",
+        );
       else {
         toast.success(
           result.status === "existing"
@@ -108,7 +108,9 @@ export function ReviewEmailRequests({
       setBusy(false);
     }
   }
-  const owned = properties.results.some((p) => (p.publicId ?? p.id) === reference);
+  const owned = properties.results.some(
+    (p) => (p.publicId ?? p.id) === reference,
+  );
   return (
     <>
       <Widget
@@ -165,7 +167,9 @@ export function ReviewEmailRequests({
           </CheckField>
           <Button
             type="submit"
-            disabled={!enabled || busy || !agreed || !reference.trim() || !email.trim()}
+            disabled={
+              !enabled || busy || !agreed || !reference.trim() || !email.trim()
+            }
           >
             {busy ? "Sending…" : "Send request"}
           </Button>
@@ -209,12 +213,17 @@ export function ReviewEmailRequests({
                       <td>
                         <div className="ds-row-actions">
                           {r.available &&
-                            ["failed", "unconfigured", "suppressed"].includes(r.emailStatus) && (
+                            ["failed", "unconfigured", "suppressed"].includes(
+                              r.emailStatus,
+                            ) && (
                               <Button
                                 variant="secondary"
                                 disabled={busy}
                                 onClick={() =>
-                                  run(() => retry({ id: r.id }), "Email retry requested")
+                                  run(
+                                    () => retry({ id: r.id }),
+                                    "Email retry requested",
+                                  )
                                 }
                               >
                                 Retry email
@@ -271,7 +280,9 @@ export function ReviewEmailRequests({
                       <Button
                         variant="ghost"
                         disabled={busy}
-                        onClick={() => run(() => close({ id: r.id }), "Request declined")}
+                        onClick={() =>
+                          run(() => close({ id: r.id }), "Request declined")
+                        }
                       >
                         Decline
                       </Button>
@@ -318,8 +329,8 @@ export function ReviewEmailRequests({
             </p>
           ) : context === null ? (
             <p className="ds-caption">
-              This request is unavailable, expired or already completed. Sign
-              in with the invited account, or contact the person who asked.
+              This request is unavailable, expired or already completed. Sign in
+              with the invited account, or contact the person who asked.
             </p>
           ) : (
             <>
@@ -372,9 +383,12 @@ export function ReviewEmailRequests({
 }
 
 const stateLabel = (state: string) =>
-  ({ closed: "Withdrawn", declined: "Declined", expired: "Expired", revoked: "Withdrawn" })[
-    state
-  ] ?? state.charAt(0).toUpperCase() + state.slice(1);
+  ({
+    closed: "Withdrawn",
+    declined: "Declined",
+    expired: "Expired",
+    revoked: "Withdrawn",
+  })[state] ?? state.charAt(0).toUpperCase() + state.slice(1);
 const emailLabel = (status: string) =>
   ({
     pending: "Email sending",

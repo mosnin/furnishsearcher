@@ -1,0 +1,64 @@
+{
+  "caseId": "00000000000000010076supportCases",
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010006user",
+      "name": "Sam Rivera",
+      "email": "sam.rivera@example.test"
+    }
+  },
+  "results": {
+    "support:get": {
+      "_creationTime": 1796914920002,
+      "_id": "00000000000000010076supportCases",
+      "body": "The host of the South Congress loft asked me to confirm my move-in date by text instead of in the app. Is that allowed?",
+      "createdAt": 1796914920002,
+      "email": "jordan.lee@example.test",
+      "isStaff": true,
+      "kind": "support",
+      "listingHeld": false,
+      "name": "Jordan Lee",
+      "notificationStatus": "unconfigured",
+      "status": "reviewing",
+      "subject": "Landlord Support",
+      "updatedAt": 1796914980002,
+      "userId": "000000000000000000000010002users"
+    },
+    "support:replies": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_creationTime": 1796914980002,
+          "_id": "000000000000010078supportReplies",
+          "authorId": "000000000000000000000010004users",
+          "body": "Thanks for checking. Keep the conversation in globe messages so we can help if anything goes wrong.",
+          "caseId": "00000000000000010076supportCases",
+          "createdAt": 1796914980002,
+          "emailStatus": "unconfigured",
+          "internal": false,
+          "staff": true
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "support:audit": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_creationTime": 1796914980002.002,
+          "_id": "00000000000000010080supportAudit",
+          "action": "reviewing",
+          "actorId": "000000000000000000000010004users",
+          "caseId": "00000000000000010076supportCases",
+          "createdAt": 1796914980002,
+          "note": "Asked the host to keep scheduling in app messages."
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

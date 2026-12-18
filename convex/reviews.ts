@@ -86,8 +86,11 @@ async function privateProjection(
     invitationId: r.invitationId,
     bookingId: r.bookingId,
     stayEvidence: r.stayEvidence ?? "",
+    // Only legacy reviews (no status) get the stay-details prompt; a review
+    // staff have not decided on yet has no feedback to show.
     moderationNote:
-      r.moderationNote ?? "Legacy review requires submission of stay details.",
+      r.moderationNote ??
+      (r.status ? "" : "Legacy review requires submission of stay details."),
     removalRequested: !!r.removalRequested,
     removalReason: staff ? (r.removalReason ?? "") : "",
     responseDraft: r.response ?? "",

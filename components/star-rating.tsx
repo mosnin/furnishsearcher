@@ -65,7 +65,7 @@ export function StarRating({
                   "transition-colors",
                   filled
                     ? "text-amber-400"
-                    : "text-muted-foreground/40 hover:text-amber-300"
+                    : "text-muted-foreground/40 hover:text-amber-300",
                 )}
               />
             </button>
@@ -73,7 +73,12 @@ export function StarRating({
         })}
 
         {showNumeric && (
-          <span className={cn("ml-1 font-medium text-foreground", TEXT_SIZE_MAP[size])}>
+          <span
+            className={cn(
+              "ml-1 font-medium text-foreground",
+              TEXT_SIZE_MAP[size],
+            )}
+          >
             {hovered !== null ? hovered : rating > 0 ? rating : ""}
           </span>
         )}
@@ -90,7 +95,11 @@ export function StarRating({
         const half = !filled && rating >= starValue - 0.5;
 
         return (
-          <span key={starValue} className="relative inline-flex" aria-hidden="true">
+          <span
+            key={starValue}
+            className="relative inline-flex"
+            aria-hidden="true"
+          >
             {/* Background empty star */}
             <Star className={cn(iconSize, "text-muted-foreground/30")} />
             {/* Filled overlay */}
@@ -99,7 +108,10 @@ export function StarRating({
                 className="absolute inset-0 overflow-hidden"
                 style={{ width: filled ? "100%" : "50%" }}
               >
-                <Star weight="fill" className={cn(iconSize, "text-amber-400")} />
+                <Star
+                  weight="fill"
+                  className={cn(iconSize, "text-amber-400")}
+                />
               </span>
             )}
           </span>
@@ -107,7 +119,12 @@ export function StarRating({
       })}
 
       {showNumeric && rating > 0 && (
-        <span className={cn("ml-1.5 font-semibold text-foreground", TEXT_SIZE_MAP[size])}>
+        <span
+          className={cn(
+            "ml-1.5 font-semibold text-foreground",
+            TEXT_SIZE_MAP[size],
+          )}
+        >
           {rating % 1 === 0 ? rating.toFixed(1) : rating}
         </span>
       )}

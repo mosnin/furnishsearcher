@@ -72,7 +72,12 @@ export default function AdminBookingsPage() {
               : "No requests have this status."}
           </Empty>
         ) : (
-          <div className="ds-table-wrap" tabIndex={0} role="region" aria-label="Stay requests">
+          <div
+            className="ds-table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label="Stay requests"
+          >
             <table className="ds-table ds-admin-table">
               <thead>
                 <tr>
@@ -88,7 +93,7 @@ export default function AdminBookingsPage() {
                 {results.map((row) => (
                   <tr key={row._id}>
                     <td>
-                      <Link className="ds-link" href={`/listings/${row.listingId}`}>
+                      <Link href={`/listings/${row.listingId}`}>
                         <strong>{row.listingTitle}</strong>
                       </Link>
                       <small>{row.listingCity}</small>
@@ -96,7 +101,9 @@ export default function AdminBookingsPage() {
                     <td>
                       {row.tenantName}
                       <small>
-                        {row.occupants === 1 ? "1 guest" : `${row.occupants} guests`}
+                        {row.occupants === 1
+                          ? "1 guest"
+                          : `${row.occupants} guests`}
                       </small>
                     </td>
                     <td>{row.landlordName}</td>
@@ -108,7 +115,9 @@ export default function AdminBookingsPage() {
                       <Status tone={states[row.status].tone}>
                         {states[row.status].label}
                       </Status>
-                      {row.origin === "offer" && <small>From a host offer</small>}
+                      {row.origin === "offer" && (
+                        <small>From a host offer</small>
+                      )}
                     </td>
                     <td>{formatDate(row.createdAt)}</td>
                   </tr>

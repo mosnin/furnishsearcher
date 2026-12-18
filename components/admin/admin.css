@@ -191,3 +191,27 @@ form.ds-admin-card {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
+/* Tables inside half-width widgets fit their column instead of scrolling. */
+.ds-table.ds-admin-compact {
+  min-width: 0;
+}
+.ds-table.ds-admin-compact th:first-child {
+  min-width: 0;
+}
+.ds-table.ds-admin-compact td:first-child {
+  white-space: normal;
+}
+.ds-admin-meta > span,
+.ds-admin-meta > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+/* Consoles with many queues: the tab row scrolls instead of overflowing. */
+.ds-admin-tabs .ds-tabs [role="tablist"] {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ds-admin-tabs .ds-tab {
+  flex-shrink: 0;
+}

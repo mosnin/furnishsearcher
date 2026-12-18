@@ -48,7 +48,9 @@ function ReviewHistory() {
       <PageHeader
         title="Reviews"
         description="Reviews and host responses are published after staff moderation. For a stay arranged outside globe, open the property's review form and add the private stay details."
-        action={<ActionLink href="/dashboard/support">Contact support</ActionLink>}
+        action={
+          <ActionLink href="/dashboard/support">Contact support</ActionLink>
+        }
       />
       <ReviewInvitation me={me ?? null} />
       <ReviewInbox enabled={!!me} />
@@ -63,9 +65,12 @@ function ReviewHistory() {
         ) : !mine.results.length ? (
           <Empty
             title="No reviews yet"
-            action={<ActionLink href="/dashboard/inquiries">Review a stay</ActionLink>}
+            action={
+              <ActionLink href="/dashboard/inquiries">Review a stay</ActionLink>
+            }
           >
-            Review a stay from your requests, or from the property you stayed in.
+            Review a stay from your requests, or from the property you stayed
+            in.
           </Empty>
         ) : (
           <div className="ds-admin-list ds-admin-section">
@@ -80,11 +85,16 @@ function ReviewHistory() {
                     <div>
                       <h3>{r.title}</h3>
                       <p className="ds-admin-meta">
-                        <Link className="ds-link" href={`/listings/${r.listingId}`}>
+                        <Link
+                          className="ds-link"
+                          href={`/listings/${r.listingId}`}
+                        >
                           {r.listingTitle}
                         </Link>
                         <span>
-                          {r.kind === "traveler" ? "Traveler review" : "Property review"}
+                          {r.kind === "traveler"
+                            ? "Traveler review"
+                            : "Property review"}
                         </span>
                       </p>
                     </div>
@@ -100,7 +110,9 @@ function ReviewHistory() {
                   <div className="ds-admin-actions">
                     {r.canResubmit && (
                       <Button variant="secondary" onClick={() => setEdit(r)}>
-                        {r.status === "removed" ? "Submit a replacement" : "Edit and resubmit"}
+                        {r.status === "removed"
+                          ? "Submit a replacement"
+                          : "Edit and resubmit"}
                       </Button>
                     )}
                     <ReviewActions id={r._id} />
@@ -137,7 +149,8 @@ function ReviewHistory() {
             ))}
           </div>
         )}
-        {(received.status === "CanLoadMore" || received.status === "LoadingMore") && (
+        {(received.status === "CanLoadMore" ||
+          received.status === "LoadingMore") && (
           <footer className="ds-directory-foot">
             <span />
             <Button
@@ -180,10 +193,16 @@ function ReviewInvitation({ me }: { me: { _id: Id<"users"> } | null }) {
     <Widget
       title={data ? data.title : "Your stay"}
       description={
-        data ? (data.kind === "traveler" ? "Review your traveler" : "Review your stay") : undefined
+        data
+          ? data.kind === "traveler"
+            ? "Review your traveler"
+            : "Review your stay"
+          : undefined
       }
       action={
-        data?.eligible ? <Button onClick={() => setOpen(true)}>Write a review</Button> : undefined
+        data?.eligible ? (
+          <Button onClick={() => setOpen(true)}>Write a review</Button>
+        ) : undefined
       }
     >
       {!data ? (
@@ -254,7 +273,9 @@ function ReviewInbox({ enabled }: { enabled: boolean }) {
                       await retry({ id: n._id });
                       toast.success("Email retry requested");
                     } catch (e) {
-                      toast.error(errorMessage(e, "Could not retry the email."));
+                      toast.error(
+                        errorMessage(e, "Could not retry the email."),
+                      );
                     }
                   }}
                 >

@@ -44,7 +44,12 @@ export default function SupportCasesPage() {
             Questions you send and listings or messages you report appear here.
           </Empty>
         ) : (
-          <div className="ds-table-wrap" tabIndex={0} role="region" aria-label="Your support cases">
+          <div
+            className="ds-table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label="Your support cases"
+          >
             <table className="ds-table">
               <thead>
                 <tr>
@@ -58,7 +63,7 @@ export default function SupportCasesPage() {
                 {results.map((c) => (
                   <tr key={c._id}>
                     <td>
-                      <Link className="ds-link" href={`/dashboard/support/${c._id}`}>
+                      <Link href={`/dashboard/support/${c._id}`}>
                         <strong>{c.subject}</strong>
                       </Link>
                     </td>

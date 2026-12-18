@@ -42,7 +42,8 @@ const consoles = [
   },
   {
     title: "Audit log",
-    detail: "Every suspension, role change, hold, invite and moderation decision.",
+    detail:
+      "Every suspension, role change, hold, invite and moderation decision.",
     href: "/dashboard/admin/audit",
   },
 ];
@@ -74,19 +75,32 @@ export default function AdminHome() {
       <div className="ds-metrics">
         <Metric
           label="Awaiting review"
-          value={overview ? capped(overview.pendingListings, overview.listings.pending.capped) : "—"}
+          value={
+            overview
+              ? capped(
+                  overview.pendingListings,
+                  overview.listings.pending.capped,
+                )
+              : "—"
+          }
           detail="Listings with a pending revision"
           loading={!overview}
         />
         <Metric
           label="Open cases"
-          value={overview ? capped(overview.cases.count, overview.cases.capped) : "—"}
+          value={
+            overview ? capped(overview.cases.count, overview.cases.capped) : "—"
+          }
           detail="Support cases and reports not yet picked up"
           loading={!overview}
         />
         <Metric
           label="Waitlist"
-          value={overview ? capped(overview.waiting.count, overview.waiting.capped) : "—"}
+          value={
+            overview
+              ? capped(overview.waiting.count, overview.waiting.capped)
+              : "—"
+          }
           detail="People waiting for an invite"
           loading={!overview}
         />
@@ -115,7 +129,7 @@ export default function AdminHome() {
             </Empty>
           ) : (
             <div className="ds-table-wrap">
-              <table className="ds-table">
+              <table className="ds-table ds-admin-compact">
                 <thead>
                   <tr>
                     <th>Listing</th>

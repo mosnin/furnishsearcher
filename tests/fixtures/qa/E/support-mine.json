@@ -1,0 +1,27 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010002user",
+      "name": "Jordan Lee",
+      "email": "jordan.lee@example.test"
+    }
+  },
+  "results": {
+    "support:mine": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_id": "00000000000000010076supportCases",
+          "createdAt": 1796914920002,
+          "kind": "support",
+          "status": "reviewing",
+          "subject": "Landlord Support",
+          "updatedAt": 1796914980002
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

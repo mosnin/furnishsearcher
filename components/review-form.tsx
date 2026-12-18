@@ -105,7 +105,9 @@ export function ReviewForm(p: Props) {
       onOpenChange={(value) => {
         if (!value && !busy) p.onClose();
       }}
-      title={p.kind === "traveler" ? "Review your traveler" : "Review your stay"}
+      title={
+        p.kind === "traveler" ? "Review your traveler" : "Review your stay"
+      }
       description={`${context?.listingTitle ?? p.landlordName}. Reviews are checked by staff before they are published.`}
       className="ds-dialog--wide"
     >
@@ -119,8 +121,13 @@ export function ReviewForm(p: Props) {
         <>
           <div className="ds-dialog-body">
             <p className="ds-caption">
-              Your review is {existing?.status === "approved" ? "published" : existing?.status === "pending" ? "in moderation" : (existing?.status ?? "unavailable")}.
-              Follow its status or ask for removal from your reviews.
+              Your review is{" "}
+              {existing?.status === "approved"
+                ? "published"
+                : existing?.status === "pending"
+                  ? "in moderation"
+                  : (existing?.status ?? "unavailable")}
+              . Follow its status or ask for removal from your reviews.
             </p>
           </div>
           <footer className="ds-dialog-footer">
@@ -232,8 +239,8 @@ export function ReviewForm(p: Props) {
             )}
             <CheckField checked={confirmed} onCheckedChange={setConfirmed}>
               I stayed here myself. This review is accurate, has no private
-              information, was not paid for or rewarded, and is not about my
-              own property or one owned by a friend or relative.
+              information, was not paid for or rewarded, and is not about my own
+              property or one owned by a friend or relative.
             </CheckField>
             {error && (
               <p role="alert" className="ds-admin-alert">

@@ -18,8 +18,7 @@ import {
   Empty,
 } from "@/components/ui-system/primitives";
 import { ListingStatus } from "@/components/dashboard/home-widgets";
-import { roleLabels } from "@/components/admin/admin-ui";
-import { formatPrice } from "@/lib/utils";
+import { formatDollars, roleLabels } from "@/components/admin/admin-ui";
 
 const capped = (count: number, cap: boolean) =>
   `${count.toLocaleString("en-US")}${cap ? "+" : ""}`;
@@ -65,7 +64,7 @@ export default function AdminReportsPage() {
         />
         <Metric
           label="Average rent"
-          value={supply ? `${formatPrice(supply.avgPrice)}/mo` : "—"}
+          value={supply ? `${formatDollars(supply.avgPrice)}/mo` : "—"}
           detail="Across published listings"
           loading={!supply}
         />
@@ -166,7 +165,10 @@ export default function AdminReportsPage() {
               rows={(["tenant", "landlord", "admin"] as const).map((role) => ({
                 key: role,
                 label: roleLabels[role],
-                value: capped(overview.users[role].count, overview.users[role].capped),
+                value: capped(
+                  overview.users[role].count,
+                  overview.users[role].capped,
+                ),
               }))}
             />
           )}
@@ -182,23 +184,20 @@ export default function AdminReportsPage() {
             <Empty title="Loading listings…" />
           ) : (
             <Breakdown
-              rows={(["active", "pending", "inactive", "rejected"] as const).map(
-                (status) => ({
-                  key: status,
-                  label: <ListingStatus status={status} />,
-                  value: capped(
-                    overview.listings[status].count,
-                    overview.listings[status].capped,
-                  ),
-                }),
-              )}
+              rows={(
+                ["active", "pending", "inactive", "rejected"] as const
+              ).map((status) => ({
+                key: status,
+                label: <ListingStatus status={status} />,
+                value: capped(
+                  overview.listings[status].count,
+                  overview.listings[status].capped,
+                ),
+              }))}
             />
           )}
         </Widget>
-        <Widget
-          title="Published supply by property type"
-          className="ds-full"
-        >
+        <Widget title="Published supply by property type" className="ds-full">
           {!types ? (
             <Empty title="Loading property types…" />
           ) : !types.length ? (
@@ -227,7 +226,7 @@ function Breakdown({
 }) {
   return (
     <div className="ds-table-wrap">
-      <table className="ds-table">
+      <table className="ds-table ds-admin-compact">
         <tbody>
           {rows.map((row) => (
             <tr key={row.key}>

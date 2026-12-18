@@ -87,7 +87,11 @@ export default function AdminWaitlistPage() {
         title="Waitlist"
         description="People who asked for access. Invite them one at a time, or export the list."
         action={
-          <Button variant="secondary" disabled={exporting} onClick={() => void download()}>
+          <Button
+            variant="secondary"
+            disabled={exporting}
+            onClick={() => void download()}
+          >
             <DownloadSimple size={15} />
             {exporting ? "Exporting…" : "Export CSV"}
           </Button>
@@ -102,13 +106,22 @@ export default function AdminWaitlistPage() {
           {status === "LoadingFirstPage" ? (
             <Empty title="Loading the waitlist…" />
           ) : !results.length ? (
-            <Empty title={filter === "waiting" ? "Nobody is waiting" : "No one here yet"}>
+            <Empty
+              title={
+                filter === "waiting" ? "Nobody is waiting" : "No one here yet"
+              }
+            >
               {filter === "waiting"
                 ? "New sign-ups from the waitlist page appear here."
                 : "People move here as they are invited and join."}
             </Empty>
           ) : (
-            <div className="ds-table-wrap" tabIndex={0} role="region" aria-label="Waitlist">
+            <div
+              className="ds-table-wrap"
+              tabIndex={0}
+              role="region"
+              aria-label="Waitlist"
+            >
               <table className="ds-table ds-admin-table">
                 <thead>
                   <tr>
@@ -134,8 +147,13 @@ export default function AdminWaitlistPage() {
                         {entry.city && <small>{entry.city}</small>}
                       </td>
                       <td>
-                        {entry.source || "Direct"}
-                        {entry.referredBy && <small>Referred by {entry.referredBy}</small>}
+                        {entry.source
+                          ? entry.source.charAt(0).toUpperCase() +
+                            entry.source.slice(1)
+                          : "Direct"}
+                        {entry.referredBy && (
+                          <small>Referred by {entry.referredBy}</small>
+                        )}
                       </td>
                       <td>{formatDate(entry.createdAt)}</td>
                       <td>
@@ -154,7 +172,9 @@ export default function AdminWaitlistPage() {
                               ? "Invited"
                               : "Joined"}
                         </Status>
-                        {entry.invitedAt && <small>{formatDate(entry.invitedAt)}</small>}
+                        {entry.invitedAt && (
+                          <small>{formatDate(entry.invitedAt)}</small>
+                        )}
                       </td>
                       <td>
                         <div className="ds-row-actions">

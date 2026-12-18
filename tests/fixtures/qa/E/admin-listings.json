@@ -1,0 +1,83 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010006user",
+      "name": "Sam Rivera",
+      "email": "sam.rivera@example.test"
+    }
+  },
+  "results": {
+    "admin:listings": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_id": "000000000000000000010008listings",
+          "approvalStatus": "pending",
+          "city": "Austin",
+          "createdAt": 1795273200000,
+          "landlordId": "000000000000000000000010001users",
+          "landlordName": "Maya Chen",
+          "landlordSuspended": false,
+          "moderationHold": false,
+          "photo": "/media/globe-hero-poster.jpg",
+          "price": 4200,
+          "state": "TX",
+          "status": "pending",
+          "title": "East Cesar Chavez townhouse",
+          "views": 0
+        },
+        {
+          "_id": "000000000000000000010007listings",
+          "approvalStatus": "approved",
+          "city": "Austin",
+          "createdAt": 1794668400000,
+          "landlordId": "000000000000000000000010001users",
+          "landlordName": "Maya Chen",
+          "landlordSuspended": false,
+          "moderationHold": false,
+          "photo": "/media/globe-hero-poster.jpg",
+          "price": 1890,
+          "state": "TX",
+          "status": "active",
+          "title": "Mueller garden studio",
+          "views": 0
+        },
+        {
+          "_id": "000000000000000000010006listings",
+          "approvalStatus": "approved",
+          "city": "Austin",
+          "createdAt": 1794063600000,
+          "landlordId": "000000000000000000000010001users",
+          "landlordName": "Maya Chen",
+          "landlordSuspended": false,
+          "moderationHold": false,
+          "photo": "/media/globe-hero-poster.jpg",
+          "price": 3400,
+          "state": "TX",
+          "status": "active",
+          "title": "Quiet Travis Heights bungalow",
+          "views": 0
+        },
+        {
+          "_id": "000000000000000000010005listings",
+          "approvalStatus": "approved",
+          "city": "Austin",
+          "createdAt": 1793458800000,
+          "landlordId": "000000000000000000000010001users",
+          "landlordName": "Maya Chen",
+          "landlordSuspended": false,
+          "moderationHold": false,
+          "photo": "/media/globe-hero-poster.jpg",
+          "price": 2650,
+          "state": "TX",
+          "status": "active",
+          "title": "Sunlit South Congress loft",
+          "views": 0
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}
