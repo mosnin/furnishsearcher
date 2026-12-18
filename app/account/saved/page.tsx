@@ -14,12 +14,18 @@ import {
   AccountLoading,
 } from "@/components/public-experience/account-state";
 import { errorMessage } from "@/lib/errors";
+import {
+  CardSkeletonGrid,
+  Reveal,
+} from "@/components/public-experience/motion";
+const firstPage = 18;
+
 export default function WishlistPage() {
   const { account, loading, signedIn } = usePublicAccount();
   const { results, status, loadMore } = usePaginatedQuery(
     api.saved.mine,
     account?.role === "tenant" && !account.accountTypePending ? {} : "skip",
-    { initialNumItems: 18 },
+    { initialNumItems: firstPage },
   );
   const remove = useMutation(api.saved.unsave),
     [pending, setPending] = useState<Id<"listings"> | null>(null),
@@ -38,12 +44,28 @@ export default function WishlistPage() {
     );
   if (account.role !== "tenant")
     return <AccountRoleBoundary role={account.role} subject="Your wishlist" />;
-  if (status === "LoadingFirstPage") return <AccountLoading />;
+  if (status === "LoadingFirstPage")
+    return (
+      <main className="w-account-list-page w-wishlist-page">
+        <Link className="w-account-back" href="/account">
+          Back to your account
+        </Link>
+        <header>
+          <h1>Your wishlist</h1>
+          <p>The properties you’ve saved for your next stay.</p>
+        </header>
+        <CardSkeletonGrid
+          count={3}
+          columns={3}
+          label="Loading your wishlist…"
+        />
+      </main>
+    );
   if (!results.length && status === "Exhausted")
     return (
       <AccountEmpty
         title="Your wishlist is empty"
-        description="You don’t have any saved properties yet. Start exploring and add your favorites to your wishlist."
+        description="Tap the heart on any property to save it here for your next stay."
       />
     );
   return (
@@ -56,9 +78,16 @@ export default function WishlistPage() {
         <p>The properties you’ve saved for your next stay.</p>
       </header>
       <div className="w-wishlist-grid">
-        {results.map((entry) =>
+        {results.map((entry, index) =>
           entry.listing ? (
-            <ListingCard key={entry._id} listing={entry.listing} />
+            // Only cards appended by "Load more" reveal; the first page is on screen at once.
+            index < firstPage ? (
+              <ListingCard key={entry._id} listing={entry.listing} />
+            ) : (
+              <Reveal key={entry._id} index={index - firstPage}>
+                <ListingCard listing={entry.listing} />
+              </Reveal>
+            )
           ) : (
             <article className="w-wishlist-unavailable" key={entry._id}>
               <h2>Property unavailable</h2>
@@ -86,7 +115,7 @@ export default function WishlistPage() {
         <button
           className="w-account-pill"
           disabled={status === "LoadingMore"}
-          onClick={() => loadMore(18)}
+          onClick={() => loadMore(firstPage)}
         >
           {status === "LoadingMore" ? "Loading…" : "Load more saved properties"}
         </button>
@@ -108,9 +137,7 @@ export default function WishlistPage() {
           void remove({ tenantId: account._id, listingId: pending })
             .then(() => setPending(null))
             .catch((e) =>
-              setError(
-                errorMessage(e, "Could not update your wishlist."),
-              ),
+              setError(errorMessage(e, "Could not update your wishlist.")),
             )
             .finally(() => setBusy(false));
         }}
