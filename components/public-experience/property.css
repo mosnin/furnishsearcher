@@ -1427,7 +1427,7 @@
   }
   .w-request-columns {
     display: flex;
-    flex-direction: column-reverse;
+    flex-direction: column;
     gap: 30px;
   }
   .w-request-main,
