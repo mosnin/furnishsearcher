@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
-import { createClerkClient } from "@clerk/backend";
+import { retiredClerkScript } from "./lib/retired-clerk.mjs";
 const mode = process.argv[2];
 assert(["local", "hosted"].includes(mode));
 const query = (client, name, args = {}) =>
@@ -24,41 +24,14 @@ if (mode === "local") {
   anonymous = new ConvexHttpClient(url, { logger: false });
   owner.setAdminAuth(config.adminKey, {
     subject: "qa-owner-search",
-    issuer: "https://qa.clerk.accounts.dev",
+    issuer: "https://qa.furnishsearcher.invalid",
   });
-  me = await query(owner, "users:getByClerkId", { clerkId: "qa-owner-search" });
+  me = await query(owner, "users:current");
   assert.equal(me.email, "qa-owner@example.test");
-  authClass =
-    "privileged synthetic local owner; not actual Clerk authentication";
+  authClass = "privileged synthetic local owner; not a real sign-in";
 } else {
-  const keys = JSON.parse(readFileSync(".clerk/.tmp/keyless.json", "utf8"));
-  assert(keys.publishableKey.startsWith("pk_test_"));
-  const response = await fetch("https://api.clerk.com/v1/instance", {
-    headers: { Authorization: `Bearer ${keys.secretKey}` },
-  });
-  assert.equal(response.status, 200);
-  const instance = await response.json();
-  assert.equal(instance.environment_type, "development");
-  assert.equal(instance.id, "ins_3L9oPR1TeW643w6zPX1vgsOFAxU");
-  const clerk = createClerkClient({ secretKey: keys.secretKey }),
-    session = JSON.parse(
-      readFileSync("../hosted-auth-session.private.json", "utf8"),
-    ),
-    account = await clerk.users.getUser(session.userId);
-  assert(account.externalId?.startsWith("furnishsearcher-qa-"));
-  assert(
-    account.emailAddresses.every((e) =>
-      e.emailAddress.endsWith("+clerk_test@example.com"),
-    ),
-  );
-  url = "https://cheerful-ferret-182.convex.cloud";
-  owner = new ConvexHttpClient(url, { logger: false });
-  anonymous = new ConvexHttpClient(url, { logger: false });
-  owner.setAuth(
-    (await clerk.sessions.getToken(session.sessionId, "convex")).jwt,
-  );
-  me = await query(owner, "users:getByClerkId", { clerkId: account.id });
-  authClass = "actual reserved owner Clerk JWT";
+  // Hosted mode used a Clerk development session; see docs/auth.md.
+  retiredClerkScript("public-owner-profile-smoke");
 }
 assert.equal(me.role, "landlord");
 const all = async (client, name, args = {}) => {

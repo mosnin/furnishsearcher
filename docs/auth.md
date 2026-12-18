@@ -140,6 +140,22 @@ Run these on the production deployment with the production deploy key. Every ste
   - This also works for a legacy row that is not linked yet: its email can no longer open a session or an account. After the suspension is lifted, the next sign-in links the row as usual.
   - The admin UI for this is area E's work. In Phase 1 the fields, the checks and the helper exist.
 
+## Retired Clerk scripts
+
+These scripts signed in to the hosted development deployment (`cheerful-ferret-182`) with a Clerk development session and `@clerk/backend`. They cannot be ported to the local dev code capture: `AUTH_DEV_CODE_CAPTURE` refuses any cloud deployment by design (Setup, step 7). They now stop at once with a message that points here (`scripts/lib/retired-clerk.mjs`). The originals are in git history at `bcc3d95`.
+
+- Hosted-only, retired:
+  - `hosted-account-offboarding-smoke`, `hosted-closed-documents-smoke`, `hosted-contact-review-fixtures`, `hosted-document-workspace-fixtures`, `hosted-favorites-fixtures`, `hosted-lead-history-fixtures`
+  - `hosted-owner-directory-fixtures`, `hosted-owner-gallery-fixtures`, `hosted-owner-tasks-fixtures`, `hosted-photo-editor-fixtures`, `hosted-photo-retention-smoke`, `hosted-recommended-fixtures`
+  - `hosted-report-clock-smoke`, `hosted-responsiveness-fixtures`, `hosted-review-email-closed-smoke`, `hosted-review-email-fixtures`, `hosted-review-replacement-fixtures`, `hosted-stay-lifecycle-fixtures`, `hosted-traveler-dashboard-fixtures`
+- `local|hosted` scripts: `insurance-readiness-smoke`, `public-listing-payloads-smoke`, `public-owner-profile-smoke`.
+  - `hosted` is retired as above.
+  - `local` keeps its privileged synthetic owner (`setAdminAuth` with subject `qa-owner-search`). It now reads that owner through `users:current`, so the local owner row needs `authUserId` set to that subject. Not re-run in this sandbox (no local backend).
+
+The replacement for a hosted, signed-in check is a real browser sign-in by email code on the hosted deployment, which is operator smoke P-OP1 below. For local scripted sign-in, use `scripts/lib/auth-accounts.mjs` (`accountClient`), as `scripts/local-preview.mjs` and `scripts/local-role-previews.mjs` do.
+
+Other `scripts/local-*` smokes still look owners up with `users:getByClerkId`, which no longer exists. They do not import Clerk, but they fail at that call until they move to `users:current` or `accountClient`.
+
 ## Not verified in this sandbox
 
 The Convex backend, Clerk, Convex cloud and Resend are not reachable here, so these remain open:

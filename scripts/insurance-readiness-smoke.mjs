@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
-import { createClerkClient } from "@clerk/backend";
+import { retiredClerkScript } from "./lib/retired-clerk.mjs";
 const mode = process.argv[2];
 assert(["local", "hosted"].includes(mode));
 let url, owner, subject, authClass;
@@ -23,38 +23,12 @@ if (mode === "local") {
   subject = "qa-owner-search";
   owner.setAdminAuth(config.adminKey, {
     subject,
-    issuer: "https://qa.clerk.accounts.dev",
+    issuer: "https://qa.furnishsearcher.invalid",
   });
-  authClass =
-    "privileged synthetic local owner identity; not real Clerk authentication";
+  authClass = "privileged synthetic local owner identity; not a real sign-in";
 } else {
-  url = "https://cheerful-ferret-182.convex.cloud";
-  const keys = JSON.parse(readFileSync(".clerk/.tmp/keyless.json", "utf8"));
-  assert(keys.publishableKey.startsWith("pk_test_"));
-  const instance = await fetch("https://api.clerk.com/v1/instance", {
-    headers: { Authorization: `Bearer ${keys.secretKey}` },
-  });
-  assert.equal(instance.status, 200);
-  const metadata = await instance.json();
-  assert.equal(metadata.id, "ins_3L9oPR1TeW643w6zPX1vgsOFAxU");
-  assert.equal(metadata.environment_type, "development");
-  const clerk = createClerkClient({ secretKey: keys.secretKey });
-  const session = JSON.parse(
-    readFileSync("../hosted-auth-session.private.json", "utf8"),
-  );
-  const account = await clerk.users.getUser(session.userId);
-  assert(account.externalId?.startsWith("furnishsearcher-qa-"));
-  assert(
-    account.emailAddresses.every((e) =>
-      e.emailAddress.endsWith("+clerk_test@example.com"),
-    ),
-  );
-  subject = account.id;
-  owner = new ConvexHttpClient(url, { logger: false });
-  owner.setAuth(
-    (await clerk.sessions.getToken(session.sessionId, "convex")).jwt,
-  );
-  authClass = "actual provider-issued Clerk JWT for reserved development owner";
+  // Hosted mode used a Clerk development session; see docs/auth.md.
+  retiredClerkScript("insurance-readiness-smoke");
 }
 const call = (client, type, name, args = {}) =>
   client[type](makeFunctionReference(name), args);
@@ -64,9 +38,7 @@ assert.equal(
   false,
   "Readiness check refuses an enabled provider; it never sends an insurance request",
 );
-const me = await call(owner, "query", "users:getByClerkId", {
-  clerkId: subject,
-});
+const me = await call(owner, "query", "users:current");
 assert.equal(me.role, "landlord");
 const page = await call(owner, "query", "insurance:properties", {
   paginationOpts: { cursor: null, numItems: 100 },
