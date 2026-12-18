@@ -1,0 +1,26 @@
+/* Photo well for the profile and pet photos (dashboard surface, ds palette). */
+.photo {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 160px;
+  overflow: hidden;
+  border: 1px dashed var(--ds-line-strong, #dedee3);
+  border-radius: 12px;
+  background: var(--ds-inset, #f7f7f7);
+  color: var(--ds-muted, #616161);
+}
+.round {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo:has(img) {
+  border-style: solid;
+  border-color: var(--ds-line, #e8e8ed);
+}
