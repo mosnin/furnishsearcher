@@ -18,6 +18,7 @@ import {
 } from "@/components/ui-system/primitives";
 import { MotionSamples } from "@/components/public-experience/motion";
 import { dashboardDNA } from "@/components/ui-system/dna";
+import { InteractionSamples } from "./interaction-samples";
 
 export default function ComponentLibrary() {
   const [name, setName] = useState("");
@@ -243,6 +244,7 @@ export default function ComponentLibrary() {
           </div>
         )}
       </ViewTabs>
+      <InteractionSamples />
       <MotionSamples />
       <Modal
         open={open}
