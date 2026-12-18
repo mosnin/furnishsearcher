@@ -6,7 +6,7 @@ import { CaretDown, CaretUp } from "@phosphor-icons/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { formatDate, formatStayDate } from "@/lib/utils";
-import { formatCents, statusLabel } from "@/lib/stays";
+import { formatCents, statusLabel, travelerRequest } from "@/lib/stays";
 import { Button, Status, ViewTabs } from "./ui-system/primitives";
 import { SendOfferButton } from "./send-offer-button";
 
@@ -46,9 +46,13 @@ export function ConversationDetails({
     loadMore,
   } = usePaginatedQuery(
     api.threadContext.inquiries,
-    open && tab === "inquiry" ? { conversationId } : "skip",
+    // The owner's offer dialog starts from the traveler's requested dates.
+    (open && tab === "inquiry") || data?.viewerIsOwner
+      ? { conversationId }
+      : "skip",
     { initialNumItems: 10 },
   );
+  const requested = travelerRequest(inquiries);
   return (
     <div>
       <div className="ds-context-bar">
@@ -67,6 +71,14 @@ export function ConversationDetails({
             travelerName={data.recipient?.name}
             defaults={{
               monthlyRateCents: data.property.currentMonthlyRateCents,
+              ...(requested
+                ? {
+                    moveIn: requested.moveIn,
+                    moveOut: requested.moveOut,
+                    occupants: requested.occupants,
+                    pets: requested.pets,
+                  }
+                : {}),
             }}
           />
         )}
@@ -213,7 +225,7 @@ export function ConversationDetails({
                         <p>
                           {status === "Exhausted"
                             ? "No dated stay request is linked to this conversation. Housing-request leads and ordinary messages do not create one."
-                            : "No stay requests loaded yet. More records may be available."}
+                            : "No stay requests shown yet. Load more to see older ones."}
                         </p>
                       )}
                       {inquiries.map((inquiry) => (

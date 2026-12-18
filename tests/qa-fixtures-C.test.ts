@@ -113,6 +113,8 @@ async function live(entry: Entry) {
     { ref: api.messages.listMessages, args: { conversationId, ...page(50) } },
     { ref: api.messages.threadEvents, args: { conversationId } },
     { ref: api.threadContext.get, args: { conversationId } },
+    // The owner's special offer starts from the traveler's request.
+    { ref: api.threadContext.inquiries, args: { conversationId, ...page(10) } },
     { ref: api.messageTemplates.getSettings, args: {} },
   ]);
   const person = qaPeople[entry.role];
