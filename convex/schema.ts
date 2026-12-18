@@ -93,6 +93,9 @@ export default defineSchema({
     rejectionReason: v.optional(v.string()),
     alertsSentAt: v.optional(v.number()),
     updatedAt: v.optional(v.number()),
+    // Denormalized from published reviews (written by reviews module)
+    ratingAvg: v.optional(v.number()),
+    ratingCount: v.optional(v.number()),
   })
     .index("by_landlord", ["landlordId"])
     .index("by_landlord_status", ["landlordId", "status"])
