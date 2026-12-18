@@ -5,7 +5,9 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ElementType,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { cn } from "@/lib/utils";
 
@@ -122,14 +124,209 @@ export function SuccessCheck({
   );
 }
 
+/* ---- Reveal on scroll: one IntersectionObserver shared by every Reveal on the page. ---- */
+type RevealTarget = { armed: boolean; reveal: () => void; arm: () => void };
+let revealObserver: IntersectionObserver | null = null;
+const revealTargets = new Map<Element, RevealTarget>();
+
+function sharedRevealObserver() {
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const target = revealTargets.get(entry.target);
+        if (!target) continue;
+        // The first report says where the element starts. Only content that starts below
+        // the visible area is hidden and armed; anything on screen or above stays as rendered.
+        // Not intersecting yet not above the top edge means it sits below the window or
+        // below a scrolling ancestor's visible area.
+        const startsBelow =
+          !entry.isIntersecting &&
+          entry.boundingClientRect.bottom > (entry.rootBounds?.top ?? 0);
+        if (!target.armed && startsBelow) {
+          target.armed = true;
+          target.arm();
+          continue;
+        }
+        if (target.armed && !entry.isIntersecting) continue;
+        revealTargets.delete(entry.target);
+        revealObserver?.unobserve(entry.target);
+        if (target.armed) target.reveal();
+      }
+    });
+  }
+  return revealObserver;
+}
+
+/** Number of elements the shared observer is still watching. Exposed for tests. */
+export function pendingRevealCount() {
+  return revealTargets.size;
+}
+
+/**
+ * Attach to an element that also carries the `t-reveal` class. Server HTML and no-JS visitors
+ * see the content as rendered. After hydration, only an element that starts below the visible
+ * area (of the window, or of a scrolling ancestor) is hidden with `data-revealed="false"`; it
+ * settles in once (`"true"`) when it scrolls into view. Anything already on screen, and
+ * everything under reduced motion, is never hidden.
+ */
+export function useReveal<T extends HTMLElement>(): RefObject<T | null> {
+  const ref = useRef<T | null>(null);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    return observeReveal(element);
+  }, []);
+  return ref;
+}
+
+/** The effect behind useReveal, for elements not rendered through React. Returns a cleanup. */
+export function observeReveal(element: HTMLElement): () => void {
+  if (typeof IntersectionObserver === "undefined") return () => {};
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+    return () => {};
+  const observer = sharedRevealObserver();
+  revealTargets.set(element, {
+    armed: false,
+    arm: () => {
+      element.dataset.revealed = "false";
+    },
+    reveal: () => {
+      element.dataset.revealed = "true";
+    },
+  });
+  observer.observe(element);
+  return () => {
+    revealTargets.delete(element);
+    observer.unobserve(element);
+    if (element.dataset.revealed === "false") delete element.dataset.revealed;
+  };
+}
+
+/**
+ * Reveal on scroll for public sections (01 section 12): home showcase and story blocks,
+ * content-page sections, and search results appended by "load more". Not for property
+ * sections or dashboards. `index` staggers siblings by 35ms each.
+ */
 export function Reveal({
   children,
   className,
+  as = "div",
+  index,
 }: {
   children: ReactNode;
   className?: string;
+  as?: "div" | "section" | "article" | "li" | "header";
+  index?: number;
 }) {
-  return <div className={cn("t-content-reveal", className)}>{children}</div>;
+  const ref = useReveal<HTMLElement>();
+  const Tag = as as ElementType;
+  return (
+    <Tag
+      ref={ref}
+      className={cn("t-reveal", className)}
+      style={
+        index === undefined
+          ? undefined
+          : ({ "--reveal-index": Math.min(index, 8) } as CSSProperties)
+      }
+    >
+      {children}
+    </Tag>
+  );
+}
+
+/**
+ * A 2px ink bar under the public header that tracks how far the page has been read. For legal
+ * pages and long guides. Decorative (aria-hidden). Pass `target` to follow an inner scroll
+ * container instead of the window; render it as that container's first child.
+ */
+export function ScrollProgress({
+  target,
+  className,
+}: {
+  target?: RefObject<HTMLElement | null>;
+  className?: string;
+}) {
+  const bar = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const scroller = target?.current ?? null;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const source = scroller ?? document.documentElement;
+      const max = source.scrollHeight - source.clientHeight;
+      const top = scroller ? scroller.scrollTop : window.scrollY;
+      const progress = max > 0 ? Math.min(1, Math.max(0, top / max)) : 0;
+      if (bar.current) bar.current.style.transform = `scaleX(${progress})`;
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    const eventTarget: HTMLElement | Window = scroller ?? window;
+    eventTarget.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    const resize =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(schedule);
+    resize?.observe(scroller ?? document.body);
+    return () => {
+      eventTarget.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      resize?.disconnect();
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [target]);
+  return (
+    <div
+      className={cn(
+        "t-scroll-progress",
+        target && "t-scroll-progress--contained",
+        className,
+      )}
+      aria-hidden="true"
+    >
+      <span ref={bar} />
+    </div>
+  );
+}
+
+/** Loading placeholder shaped like the public property card. Pulses once, never loops. */
+export function CardSkeleton({ className }: { className?: string }) {
+  return (
+    <div className={cn("t-card-skeleton", className)} aria-hidden="true">
+      <span className="t-skeleton" />
+      <span className="t-skeleton" />
+      <span className="t-skeleton" />
+    </div>
+  );
+}
+
+/** A grid of card skeletons with one polite status label for assistive technology. */
+export function CardSkeletonGrid({
+  count = 6,
+  columns = 3,
+  label = "Loading rentals…",
+  className,
+}: {
+  count?: number;
+  columns?: number;
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn("t-card-skeleton-grid", className)}
+      role="status"
+      style={{ "--skeleton-columns": columns } as CSSProperties}
+    >
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: count }, (_, index) => (
+        <CardSkeleton key={index} />
+      ))}
+    </div>
+  );
 }
 
 /** Counter animation is a visual reel. Its accessible value always reads the actual current number. */
@@ -193,9 +390,9 @@ export function MotionSamples() {
           <div className="t-resize ds-motion-resize" data-expanded={expanded}>
             <span>Sample card</span>
             {expanded && (
-              <Reveal>
+              <div className="t-content-reveal">
                 <p>Additional sample details are revealed.</p>
-              </Reveal>
+              </div>
             )}
           </div>
         </article>
@@ -279,7 +476,10 @@ export function MotionSamples() {
         <article>
           <h3>Learn more hover</h3>
           <a href="#dashboard-main" className="ds-button ds-button--ghost">
-            Return to library top <span className="t-learn-arrow" aria-hidden="true">→</span>
+            Return to library top{" "}
+            <span className="t-learn-arrow" aria-hidden="true">
+              →
+            </span>
           </a>
         </article>
         <article>
