@@ -12,4 +12,7 @@ crons.interval("publish expired review windows", { hours: 1 }, internal.bookings
 // Featured listing expiry (owned by listings.ts)
 crons.interval("expire featured listings", { hours: 1 }, internal.listings.expireFeatured, {});
 
+// Housekeeping
+crons.interval("prune rate limit windows", { hours: 6 }, internal.maintenance.pruneRateLimits, {});
+
 export default crons;

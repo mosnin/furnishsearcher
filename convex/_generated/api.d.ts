@@ -28,6 +28,7 @@ import type * as lib_rateLimit from "../lib/rateLimit.js";
 import type * as lib_turnstile from "../lib/turnstile.js";
 import type * as listings from "../listings.js";
 import type * as mailer from "../mailer.js";
+import type * as maintenance from "../maintenance.js";
 import type * as media from "../media.js";
 import type * as messages from "../messages.js";
 import type * as notifications from "../notifications.js";
@@ -70,6 +71,7 @@ declare const fullApi: ApiFromModules<{
   "lib/turnstile": typeof lib_turnstile;
   "listings": typeof listings;
   "mailer": typeof mailer;
+  "maintenance": typeof maintenance;
   "media": typeof media;
   "messages": typeof messages;
   "notifications": typeof notifications;

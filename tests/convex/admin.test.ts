@@ -90,6 +90,21 @@ describe("admin authz", () => {
     expect(log.page[0].actor?._id).toBe(s.admin.id);
   });
 
+  test("suspending a host takes their active listings out of search", async () => {
+    const s = await setup();
+    await s.admin.client.mutation(api.admin.suspendUser, { userId: s.host.id, reason: "Fraud" });
+    const listing = await s.t.run((ctx) => ctx.db.get(s.listingId));
+    expect(listing?.status).toBe("inactive");
+  });
+
+  test("stale rate limit rows are pruned", async () => {
+    const s = await setup();
+    await s.t.run((ctx) => ctx.db.insert("rateLimits", { key: "old", windowStart: Date.now() - 5 * 86400000, count: 3 }));
+    await s.t.run((ctx) => ctx.db.insert("rateLimits", { key: "new", windowStart: Date.now(), count: 1 }));
+    const removed = await s.t.mutation(internal.maintenance.pruneRateLimits, {});
+    expect(removed).toBe(1);
+  });
+
   test("suspended users cannot send messages or book", async () => {
     const s = await setup();
     const { conversationId } = await s.guest.client.mutation(api.messages.startConversation, {

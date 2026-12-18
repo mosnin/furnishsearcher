@@ -195,7 +195,20 @@ export const suspendUser = mutation({
     if (args.userId === admin._id) throw new Error("You cannot suspend yourself.");
     const u = await loadUser(ctx, args.userId);
     await ctx.db.patch(u._id, { suspended: true, suspendedReason: reason });
-    await audit(ctx, admin._id, "user.suspend", { table: "users", id: u._id }, reason);
+    // Take a suspended host's live listings out of search. Unsuspending does not
+    // re-activate them: the host republishes (approval is retained).
+    const live = await ctx.db
+      .query("listings")
+      .withIndex("by_landlord_status", (q) => q.eq("landlordId", u._id).eq("status", "active"))
+      .take(200);
+    for (const l of live) await ctx.db.patch(l._id, { status: "inactive", updatedAt: Date.now() });
+    await audit(
+      ctx,
+      admin._id,
+      "user.suspend",
+      { table: "users", id: u._id },
+      live.length ? `${reason} (deactivated ${live.length} listing(s))` : reason
+    );
     return null;
   },
 });

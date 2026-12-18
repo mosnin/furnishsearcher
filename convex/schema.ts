@@ -471,6 +471,7 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("by_kind_status", ["kind", "status"])
+    .index("by_email", ["email"])
     .index("by_created", ["createdAt"]),
 
   // User-submitted reports for moderation
@@ -514,5 +515,7 @@ export default defineSchema({
     key: v.string(),
     windowStart: v.number(),
     count: v.number(),
-  }).index("by_key", ["key"]),
+  })
+    .index("by_key", ["key"])
+    .index("by_window", ["windowStart"]),
 });
