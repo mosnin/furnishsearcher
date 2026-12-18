@@ -10,8 +10,6 @@ import { PublicAuthProvider } from "@/components/public-experience/auth-context"
 import { ConvexClientProvider } from "./providers";
 import { SiteJsonLd } from "@/components/seo/site-json-ld";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: {
     default: "globe | Monthly Furnished Rentals",

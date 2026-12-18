@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useConvexAuth, useMutation, useAction } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -14,7 +14,16 @@ import { errorMessage } from "@/lib/errors";
 
 type Role = "tenant" | "landlord";
 
+/** useSearchParams needs a Suspense boundary so the route can prerender. */
 export default function OnboardingPage() {
+  return (
+    <Suspense fallback={<main className={wizard.shell} aria-busy="true" />}>
+      <Onboarding />
+    </Suspense>
+  );
+}
+
+function Onboarding() {
   const router = useRouter();
   const params = useSearchParams();
   const returnTo = safeReturnTo(params.get("redirect"), "");

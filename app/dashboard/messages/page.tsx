@@ -1,6 +1,6 @@
 "use client";
 import "@/components/messaging.css";
-import { Fragment, useState, useEffect, useRef } from "react";
+import { Fragment, Suspense, useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   useQuery,
@@ -54,7 +54,12 @@ const FOLDERS: { value: Folder; label: string }[] = [
 
 export default function MessagesPage() {
   const { authUserId: userId } = useAuthState();
-  return <AccountMessages key={userId ?? "signed-out"} />;
+  // useSearchParams needs a Suspense boundary so the route can prerender.
+  return (
+    <Suspense fallback={<Empty title="Loading messages…" />}>
+      <AccountMessages key={userId ?? "signed-out"} />
+    </Suspense>
+  );
 }
 function AccountMessages() {
   const searchParams = useSearchParams(),
