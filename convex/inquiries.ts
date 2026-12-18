@@ -206,6 +206,7 @@ export const create = mutation({
       content: message,
       origin: "property",
       rentalInquiryId: id,
+      inAppNotify: false,
     });
     await recordBookingEvent(
       ctx,
@@ -557,6 +558,7 @@ export const sendOffer = mutation({
         "I’ve sent you a special offer for this rental. Open it to review the dates and monthly rate.",
       origin: "inbox",
       rentalInquiryId: id,
+      inAppNotify: false,
     });
     await recordBookingEvent(
       ctx,

@@ -57,6 +57,13 @@ beforeAll(async () => {
   vi.setSystemTime(QA_NOW);
   stubEnv();
   world = await seedQaWorld(modules);
+  // Seeding sends real messages and stay requests, which now notify through
+  // C's and B's flows. Clear those rows so the fixtures hold only the curated
+  // mix below.
+  await world.t.run(async (ctx) => {
+    for (const row of await ctx.db.query("notifications").collect())
+      await ctx.db.delete(row._id);
+  });
   const { ids } = world;
   const conversations = await world.t.run((ctx) =>
     ctx.db.query("conversations").collect(),

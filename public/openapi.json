@@ -120,7 +120,11 @@
                   "Condo",
                   "Studio",
                   "Townhouse",
-                  "Room"
+                  "Room",
+                  "Cabin",
+                  "Cottage",
+                  "Loft",
+                  "Guesthouse"
                 ]
               }
             },
@@ -572,7 +576,11 @@
                 "Condo",
                 "Studio",
                 "Townhouse",
-                "Room"
+                "Room",
+                "Cabin",
+                "Cottage",
+                "Loft",
+                "Guesthouse"
               ]
             }
           },

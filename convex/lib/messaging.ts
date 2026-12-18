@@ -76,6 +76,11 @@ export async function sendListingMessage(
     origin?: "inbox" | "property" | "housing_request";
     rentalInquiryId?: Id<"bookingInquiries">;
     housingRequestId?: Id<"housingRequests">;
+    /**
+     * False when the caller records a booking event for the same action: its
+     * `booking:<inquiryId>` notification already covers this message.
+     */
+    inAppNotify?: boolean;
   },
 ) {
   const sender = await requireUser(ctx);
@@ -266,14 +271,15 @@ export async function sendListingMessage(
   if (responseChanged) await syncRecommendation(ctx, listing);
   await ctx.scheduler.runAfter(0, internal.messageEmails.notify, { messageId });
   // One unread notification per conversation: later messages refresh it.
-  await notify(ctx, {
-    userId: receiver._id,
-    kind: "message",
-    title: `New message from ${sender.name.trim() || "a globe member"}`,
-    body: content.slice(0, 160),
-    href: conversationHref(conversationId),
-    groupKey: `message:${conversationId}`,
-  });
+  if (args.inAppNotify !== false)
+    await notify(ctx, {
+      userId: receiver._id,
+      kind: "message",
+      title: `New message from ${sender.name.trim() || "a globe member"}`,
+      body: content.slice(0, 160),
+      href: conversationHref(conversationId),
+      groupKey: `message:${conversationId}`,
+    });
   await pingConversation(ctx, conversationId, "message", {
     messageId,
     senderId: sender._id,
