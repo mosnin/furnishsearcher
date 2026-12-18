@@ -18,7 +18,8 @@ import {
 } from "./_generated/server";
 import authConfig from "./auth.config";
 import { offboardNativeUser } from "./lib/accountOffboarding";
-import { isOffboarded } from "./lib/auth";
+import { isAccountBlocked, isOffboarded } from "./lib/auth";
+import { legacyLinkMatches } from "./authMigration";
 import { authEmailRoute, type AuthEmail } from "./lib/authEmail";
 import { queueNameSync } from "./lib/inbox";
 import { canonicalEmail } from "../lib/email-contact";
@@ -258,7 +259,21 @@ export const signInBlocked = internalQuery({
       .query("users")
       .withIndex("by_auth_user_id", (q) => q.eq("authUserId", authUserId))
       .unique();
-    return !!user && (isOffboarded(user) || user.suspendedAt !== undefined);
+    if (user) return isAccountBlocked(user);
+    // Not linked yet: a suspended legacy account with this verified email blocks the
+    // sign-in too, so suspension cannot be escaped by signing in afresh (00-plan C7).
+    const authUser = (await ctx.runQuery(components.betterAuth.adapter.findOne, {
+      model: "user",
+      where: [{ field: "_id", value: authUserId }],
+    })) as { email: string } | null;
+    if (!authUser) return false;
+    let email: string;
+    try {
+      email = canonicalEmail(authUser.email);
+    } catch {
+      return false;
+    }
+    return (await legacyLinkMatches(ctx, email)).suspended;
   },
 });
 

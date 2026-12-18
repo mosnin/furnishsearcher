@@ -180,17 +180,47 @@ describe("ensureCurrent: legacy account linking (02 section 6, M2)", () => {
     expect(
       (await t.run((ctx) => ctx.db.get(review._id)))?.resolution,
     ).toBe("dismissed");
+    // After a dismissal the next sign-in gets a separate, new account instead of a
+    // fresh review every time; the legacy rows stay untouched.
+    const after = await signIn.as.mutation(api.users.ensureCurrent, {});
+    expect(after.status).toBe("pending_type");
+    expect([a, b, stranger]).not.toContain(after.user?._id);
+    expect(after.user?.role).toBe("tenant");
+    const again = await signIn.as.mutation(api.users.ensureCurrent, {});
+    expect(again.user?._id).toBe(after.user?._id);
+    expect(await reviews(t)).toHaveLength(1);
+    for (const row of [a, b])
+      expect((await t.run((ctx) => ctx.db.get(row)))?.authUserId).toBe(
+        undefined,
+      );
   });
 
-  it("never links an offboarded, suspended or tombstoned candidate", async () => {
+  it("gives a dismissed admin match a new traveler account, never the admin row", async () => {
+    const t = convexTest(schema, modules);
+    const admin = await legacyRow(t, "legacy_admin2", {
+      email: "boss@example.test",
+      role: "admin",
+    });
+    const signIn = await authUser(t, { email: "boss@example.test" });
+    expect(
+      (await signIn.as.mutation(api.users.ensureCurrent, {})).status,
+    ).toBe("link_review");
+    const [review] = await reviews(t);
+    await t.mutation(internal.authMigration.dismissLinkReview, {
+      reviewId: review._id,
+    });
+    const after = await signIn.as.mutation(api.users.ensureCurrent, {});
+    expect(after).toMatchObject({ status: "pending_type" });
+    expect(after.user?._id).not.toBe(admin);
+    expect(after.user?.role).toBe("tenant");
+    expect(await reviews(t)).toHaveLength(1);
+  });
+
+  it("never links an offboarded or tombstoned candidate; those sign-ins get a new account", async () => {
     const t = convexTest(schema, modules);
     const offboarded = await legacyRow(t, "legacy_gone", {
       email: "gone@example.test",
       offboardedAt: Date.now() - DAY,
-    });
-    const suspended = await legacyRow(t, "legacy_suspended", {
-      email: "held@example.test",
-      suspendedAt: Date.now() - DAY,
     });
     const tombstoned = await legacyRow(t, "legacy_tomb", {
       email: "tomb@example.test",
@@ -212,7 +242,6 @@ describe("ensureCurrent: legacy account linking (02 section 6, M2)", () => {
     );
     for (const [email, row] of [
       ["gone@example.test", offboarded],
-      ["held@example.test", suspended],
       ["tomb@example.test", tombstoned],
     ] as const) {
       const signIn = await authUser(t, { email });
@@ -228,6 +257,73 @@ describe("ensureCurrent: legacy account linking (02 section 6, M2)", () => {
       );
     }
     expect(await reviews(t)).toEqual([]);
+  });
+
+  it("refuses a sign-in whose email matches a suspended legacy account, creating nothing", async () => {
+    const t = convexTest(schema, modules);
+    const suspended = await legacyRow(t, "legacy_suspended", {
+      email: "held@example.test",
+      suspendedAt: Date.now() - DAY,
+    });
+    // Suspended and later deleted: deleting the account does not clear the suspension.
+    const deleted = await legacyRow(t, "legacy_suspended_gone", {
+      email: "held-gone@example.test",
+      suspendedAt: Date.now() - 2 * DAY,
+      offboardedAt: Date.now() - DAY,
+    });
+    // An ordinary candidate next to a suspended one does not open a way around it.
+    await legacyRow(t, "legacy_held_twin", { email: "held@example.test" });
+    const signIns: Record<string, Awaited<ReturnType<typeof authUser>>> = {};
+    for (const [email, row] of [
+      ["held@example.test", suspended],
+      ["held-gone@example.test", deleted],
+    ] as const) {
+      const signIn = (signIns[email] = await authUser(t, { email }));
+      await expect(
+        signIn.as.mutation(api.users.ensureCurrent, {}),
+      ).rejects.toThrow("suspended");
+      // No session can be opened for this sign-in either.
+      expect(
+        await t.query(internal.auth.signInBlocked, {
+          authUserId: signIn.authUserId,
+        }),
+      ).toBe(true);
+      expect(await signIn.as.query(api.users.current, {})).toBeNull();
+      expect((await t.run((ctx) => ctx.db.get(row)))?.authUserId).toBe(
+        undefined,
+      );
+    }
+    expect(await usersWithEmail(t, "held@example.test")).toHaveLength(2);
+    expect(
+      (await t.run((ctx) => ctx.db.query("users").collect())).filter(
+        (u) => u.authUserId !== undefined,
+      ),
+    ).toEqual([]);
+    expect(await reviews(t)).toEqual([]);
+    // The suspension holds after the M3 switch stops linking.
+    vi.stubEnv("AUTH_LEGACY_LINKING", "off");
+    const held = signIns["held@example.test"];
+    await expect(
+      held.as.mutation(api.users.ensureCurrent, {}),
+    ).rejects.toThrow("suspended");
+    // Lifting the suspension lets the person link the original account.
+    vi.unstubAllEnvs();
+    await t.run((ctx) => ctx.db.patch(suspended, { suspendedAt: undefined }));
+    await t.run((ctx) =>
+      ctx.db
+        .query("users")
+        .withIndex("by_clerk_id", (q) => q.eq("clerkId", "legacy_held_twin"))
+        .unique()
+        .then((twin) => ctx.db.patch(twin!._id, { legacyVerifiedEmail: undefined })),
+    );
+    expect(
+      await t.query(internal.auth.signInBlocked, {
+        authUserId: held.authUserId,
+      }),
+    ).toBe(false);
+    expect(
+      (await held.as.mutation(api.users.ensureCurrent, {})).user?._id,
+    ).toBe(suspended);
   });
 
   it("does not re-link an already-linked row, and approveLink refuses to", async () => {

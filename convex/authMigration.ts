@@ -38,19 +38,28 @@ export function legacyLinkingOpen() {
 
 /**
  * Unlinked legacy rows whose imported, provider-verified email equals `email`.
- * Removed rows and rows already linked to a Better Auth user are never candidates.
+ * - `candidates`: rows that may link. Removed rows (owner deletions, legacy
+ *   tombstones) and rows already linked to a Better Auth user never are.
+ * - `suspended`: an unlinked row with this email is suspended by staff. Suspension
+ *   is not a deletion, so it must not be escaped by signing in again: callers refuse
+ *   instead of creating a fresh account (00-plan C7). This holds even when the row was
+ *   also removed, so deleting a suspended account does not clear the suspension.
  */
-export async function legacyLinkCandidates(ctx: QueryCtx | MutationCtx, email: string) {
-  if (!legacyLinkingOpen()) return [];
+export async function legacyLinkMatches(ctx: QueryCtx | MutationCtx, email: string) {
+  const candidates: Doc<"users">[] = [];
+  let suspended = false;
+  // The suspension check outlives the M3 switch; only linking stops.
+  const linking = legacyLinkingOpen();
   const rows = await ctx.db
     .query("users")
     .withIndex("by_legacy_verified_email", (q) => q.eq("legacyVerifiedEmail", email))
     .take(10);
-  const candidates: Doc<"users">[] = [];
-  for (const row of rows)
-    if (row.authUserId === undefined && (await isActiveDoc(ctx, row)))
-      candidates.push(row);
-  return candidates;
+  for (const row of rows) {
+    if (row.authUserId !== undefined) continue;
+    if (row.suspendedAt !== undefined) suspended = true;
+    else if (linking && (await isActiveDoc(ctx, row))) candidates.push(row);
+  }
+  return { candidates, suspended };
 }
 
 /**

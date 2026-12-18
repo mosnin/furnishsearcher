@@ -1,7 +1,12 @@
 import {applyAccountRole} from "./lib/accountRoles";
-import { assertSubjectActive, findActiveUser, isActiveDoc } from "./lib/auth";
+import {
+  ACCOUNT_SUSPENDED,
+  assertSubjectActive,
+  findActiveUser,
+  isActiveDoc,
+} from "./lib/auth";
 import { currentAuthUser } from "./lib/authUsers";
-import { legacyLinkCandidates, withoutLegacyFields } from "./authMigration";
+import { legacyLinkMatches, withoutLegacyFields } from "./authMigration";
 import { applySignupReferral } from "./referrals";
 import { canonicalEmail } from "../lib/email-contact";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
@@ -64,29 +69,35 @@ export const ensureCurrent = mutation({
     } catch {
       throw new Error("A verified account email is required.");
     }
-    const openReview = await ctx.db
+    const { candidates, suspended } = await legacyLinkMatches(ctx, email);
+    // A suspended legacy account with this email is not escaped by signing in again.
+    if (suspended) throw new Error(ACCOUNT_SUSPENDED);
+    const reviews = await ctx.db
       .query("authLinkReviews")
       .withIndex("by_auth_user_id", (q) => q.eq("authUserId", authUser._id))
-      .filter((q) => q.eq(q.field("resolvedAt"), undefined))
-      .first();
-    if (openReview) return { status: "link_review" as const, user: null };
+      .take(20);
+    if (reviews.some((review) => review.resolvedAt === undefined))
+      return { status: "link_review" as const, user: null };
+    // An operator dismissed the match for this sign-in: it gets a separate, new
+    // account instead of a fresh review on every sign-in (docs/auth.md, M2).
+    const dismissed = reviews.some((review) => review.resolution === "dismissed");
+    const links = dismissed ? [] : candidates;
 
-    const candidates = await legacyLinkCandidates(ctx, email);
-    if (candidates.length > 1 || candidates[0]?.role === "admin") {
+    if (links.length > 1 || links[0]?.role === "admin") {
       await ctx.db.insert("authLinkReviews", {
         authUserId: authUser._id,
         email,
-        candidateIds: candidates.map((c) => c._id),
-        reason: candidates.length > 1 ? "ambiguous" : "admin_account",
+        candidateIds: links.map((c) => c._id),
+        reason: links.length > 1 ? "ambiguous" : "admin_account",
         createdAt: Date.now(),
       });
       return { status: "link_review" as const, user: null };
     }
     const name = displayName(authUser.name, email);
     let userId;
-    if (candidates.length === 1) {
+    if (links.length === 1) {
       // The legacy account keeps its ID, role, listings, threads and billing.
-      const legacy = candidates[0];
+      const legacy = links[0];
       userId = legacy._id;
       await ctx.db.patch(legacy._id, { authUserId: authUser._id, email });
     } else {
