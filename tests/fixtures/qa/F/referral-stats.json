@@ -1,0 +1,14 @@
+{
+  "results": {
+    "referrals:getReferralStats": {
+      "code": "GLB7Q2KD",
+      "totalReferrals": 3,
+      "converted": 1,
+      "referrals": [
+        { "_id": "00000000000000000001referrals", "_creationTime": 1796900000000, "referrerId": "000000000000000000000010002users", "referralCode": "GLB7Q2KD", "status": "converted", "createdAt": 1796800000000 },
+        { "_id": "00000000000000000002referrals", "_creationTime": 1796700000000, "referrerId": "000000000000000000000010002users", "referralCode": "GLB7Q2KD", "status": "signed_up", "createdAt": 1796600000000 },
+        { "_id": "00000000000000000003referrals", "_creationTime": 1796500000000, "referrerId": "000000000000000000000010002users", "referralCode": "GLB7Q2KD", "status": "signed_up", "createdAt": 1796400000000 }
+      ]
+    }
+  }
+}

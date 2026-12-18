@@ -1,6 +1,9 @@
 import Link from "next/link";
-import { PublicFrame, PublicHeader } from "@/components/public-page";
-export const metadata = { title: "Housing guides | globe" };
+import { ContentGrid, PublicFrame, PublicHeader } from "@/components/public-page";
+export const metadata = {
+  title: "Housing guides",
+  description: "Housing guides and moving resources for monthly furnished stays.",
+};
 export default function BlogPage() {
   return (
     <PublicFrame>
@@ -9,7 +12,7 @@ export default function BlogPage() {
           title="Ideas for your next chapter."
           description="Explore our housing guides and moving resources."
         />
-        <div className="public-content-grid">
+        <ContentGrid>
           {[
             {
               title: "Travel nurse housing",
@@ -38,7 +41,7 @@ export default function BlogPage() {
               <span>Read guide ↗</span>
             </Link>
           ))}
-        </div>
+        </ContentGrid>
       </main>
     </PublicFrame>
   );

@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { PublicFrame, PublicHeader } from "@/components/public-page";
+import { ContentGrid, PublicFrame, PublicHeader } from "@/components/public-page";
+export const metadata = {
+  title: "Resources",
+  description: "Guides and practical resources for travelers and property owners.",
+};
 const rentalResources = [
   {
     title: "Travel nurse housing",
@@ -41,7 +45,7 @@ export default function ResourcesPage() {
           title="A little preparation. A better stay."
           description="Guides and practical resources for travelers and property owners."
         />
-        <div className="public-content-grid">
+        <ContentGrid>
           {rentalResources.map((item) => (
             <Link
               className="ds-panel public-content-card public-resource-link"
@@ -55,7 +59,7 @@ export default function ResourcesPage() {
               </span>
             </Link>
           ))}
-        </div>
+        </ContentGrid>
       </main>
     </PublicFrame>
   );
