@@ -1,0 +1,90 @@
+{
+  "listingId": "000000000000000000010005listings",
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "listings:getById": {
+      "_creationTime": 1796914800001.004,
+      "_id": "000000000000000000010005listings",
+      "address": "1402 S Congress Ave",
+      "amenities": [
+        "WiFi",
+        "Washer",
+        "Dryer",
+        "Air conditioning",
+        "Workspace",
+        "Pet Friendly",
+        "Parking",
+        "Utilities Included"
+      ],
+      "approvalStatus": "approved",
+      "approvedRevision": 1,
+      "availableFrom": 1797724800000,
+      "bathrooms": 1,
+      "bedrooms": 1,
+      "canManage": true,
+      "city": "Austin",
+      "createdAt": 1793458800000,
+      "description": "A bright one-bedroom loft two blocks from South Congress, with a full kitchen, a dedicated desk and covered parking. Ideal for travel nurses at St. David's South.",
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "000000000000000000000010001users",
+        "createdAt": 1786546800000,
+        "name": "Maya Chen"
+      },
+      "landlordId": "000000000000000000000010001users",
+      "minStay": 1,
+      "parkingIncluded": true,
+      "petFriendly": true,
+      "photoCaptions": [
+        "",
+        ""
+      ],
+      "photoDrafts": [
+        {
+          "caption": "",
+          "url": "/media/globe-hero-poster.jpg"
+        },
+        {
+          "caption": "",
+          "url": "/brand/globe-concept.png"
+        }
+      ],
+      "photos": [
+        "/media/globe-hero-poster.jpg",
+        "/brand/globe-concept.png"
+      ],
+      "price": 2650,
+      "propertyType": "Apartment",
+      "publicId": "FS-204811",
+      "publicationRequested": true,
+      "revision": 1,
+      "state": "TX",
+      "status": "active",
+      "title": "Sunlit South Congress loft",
+      "utilitiesIncluded": true,
+      "views": 0,
+      "zip": "78704"
+    },
+    "media:forEditor": {
+      "enabled": true,
+      "maxVideos": 1,
+      "videos": [
+        {
+          "_id": "0000000000000010065listingVideos",
+          "aspectRatio": "16:9",
+          "createdAt": 1796742000000,
+          "durationSeconds": 84,
+          "playbackId": "qa-playback",
+          "status": "ready"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,106 @@
+/* Video tour section of the listing editor (area G). Dashboard vocabulary:
+   13px base, 8px controls, #e8e8ed hairlines, muted #616161 copy. */
+.section {
+  display: grid;
+  gap: 14px;
+  padding-top: 20px;
+  margin-top: 4px;
+  border-top: 1px solid var(--ds-line, #e8e8ed);
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.header h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.header p {
+  margin: 3px 0 0;
+  max-width: 520px;
+  font-size: 12px;
+  color: var(--ds-muted, #616161);
+}
+.skeleton {
+  display: block;
+  height: 72px;
+}
+.empty {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px dashed #c9c9c9;
+  border-radius: 12px;
+  background: var(--ds-inset, #f7f7f7);
+  color: var(--ds-muted, #616161);
+}
+.empty strong {
+  display: block;
+  color: var(--ds-ink, #303030);
+  font-size: 13px;
+  font-weight: 550;
+}
+.empty span {
+  font-size: 12px;
+}
+.progress {
+  padding: 14px 16px;
+  border: 1px solid var(--ds-line, #e8e8ed);
+  border-radius: 12px;
+}
+.progressLabel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.progress :global(.ds-progress-track) > span {
+  background: var(--ds-ink, #303030);
+  transition: width var(--motion-fast, 150ms) linear;
+}
+.ready {
+  display: grid;
+  gap: 10px;
+}
+.preview {
+  max-width: 560px;
+  max-height: 360px;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.meta {
+  font-size: 12px;
+  color: var(--ds-muted, #616161);
+  min-width: 0;
+}
+.error {
+  font-size: 12px;
+  color: #8e1f17;
+  min-width: 0;
+}
+@media (max-width: 540px) {
+  .empty {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .empty > :global(.ds-button) {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress :global(.ds-progress-track) > span {
+    transition: none;
+  }
+}

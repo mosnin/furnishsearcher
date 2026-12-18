@@ -1,0 +1,120 @@
+/* Photo upload tile (area G; also used by area I's avatar upload).
+   Monochrome: #f4f4f4 placeholder, #c9c9c9 dashed edge, ink overlays. */
+.root {
+  position: relative;
+}
+.root[data-variant="avatar"] {
+  display: inline-block;
+}
+.target {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  padding: 0;
+  border: 1px dashed #c9c9c9;
+  border-radius: 8px;
+  background: #f4f4f4;
+  color: var(--ds-muted, #616161);
+  cursor: pointer;
+  transition: border-color var(--motion-fast, 150ms) var(--motion-ease),
+    background-color var(--motion-fast, 150ms) var(--motion-ease);
+}
+.root[data-variant="cover"] .target {
+  aspect-ratio: auto;
+  height: 192px;
+}
+.root[data-variant="avatar"] .target {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+}
+.target:disabled {
+  cursor: default;
+}
+.target:focus-visible {
+  outline: 2px solid var(--ds-focus, #2563eb);
+  outline-offset: 2px;
+}
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.empty {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+}
+.hover,
+.busy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 550;
+}
+.hover {
+  background: #0006;
+  opacity: 0;
+  transition: opacity var(--motion-fast, 150ms) var(--motion-ease);
+}
+.busy {
+  background: #0008;
+}
+.remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ds-ink, #303030);
+  box-shadow: 0 1px 4px #00000026;
+  cursor: pointer;
+}
+.root[data-variant="avatar"] .remove {
+  top: -2px;
+  right: -2px;
+}
+.remove:focus-visible {
+  outline: 2px solid var(--ds-focus, #2563eb);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .target:not(:disabled):hover {
+    border-color: #8a8a8a;
+  }
+  .target:not(:disabled):hover .hover {
+    opacity: 1;
+  }
+}
+.target:focus-visible .hover {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .target,
+  .hover {
+    transition: none;
+  }
+}

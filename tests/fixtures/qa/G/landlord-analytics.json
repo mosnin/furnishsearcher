@@ -1,0 +1,82 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "listingPerformance:properties": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "id": "000000000000000000010008listings",
+          "price": 4200,
+          "status": "inactive",
+          "title": "East Cesar Chavez townhouse"
+        },
+        {
+          "id": "000000000000000000010007listings",
+          "price": 1890,
+          "status": "active",
+          "title": "Mueller garden studio"
+        },
+        {
+          "id": "000000000000000000010006listings",
+          "price": 3400,
+          "status": "active",
+          "title": "Quiet Travis Heights bungalow"
+        },
+        {
+          "id": "000000000000000000010005listings",
+          "price": 2650,
+          "status": "active",
+          "title": "Sunlit South Congress loft"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "listingPerformance:report": {
+      "end": 1796947200000,
+      "generatedAt": 1796914800001,
+      "legacyViews": null,
+      "listingId": null,
+      "mode": "test",
+      "phoneStartedAt": null,
+      "price": null,
+      "rows": [
+        {
+          "bookingRequests": 1,
+          "day": 1796860800000,
+          "impressions": 0,
+          "matchedLeads": 0,
+          "phoneReveals": 0,
+          "saves": 2,
+          "shares": 0,
+          "threads": 2,
+          "unmatchedLeads": 0,
+          "unsaves": 0,
+          "views": 0
+        }
+      ],
+      "start": 1789171200000,
+      "startedAt": 1796914800001,
+      "status": null,
+      "title": "All my rental spaces",
+      "unmatchedStartedAt": null
+    },
+    "mapEligibility:report": {
+      "currentEligible": null,
+      "end": 1796947200000,
+      "generatedAt": 1796914800001,
+      "listingId": null,
+      "mode": "test",
+      "rows": [],
+      "start": 1789171200000,
+      "totals": null
+    }
+  }
+}

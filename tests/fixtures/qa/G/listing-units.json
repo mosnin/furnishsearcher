@@ -1,0 +1,65 @@
+{
+  "listingId": "000000000000000000010005listings",
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "units:context": {
+      "address": "1402 S Congress Ave",
+      "canAdd": false,
+      "city": "Austin",
+      "issues": [
+        "Finish and publish the main rental space before adding units.",
+        "Confirm the property's shared map location first."
+      ],
+      "locationVersion": 1,
+      "primaryListingId": "000000000000000000010005listings",
+      "state": "TX",
+      "title": "Sunlit South Congress loft",
+      "unitCount": 1,
+      "zip": "78704"
+    },
+    "units:mine": {
+      "continueCursor": "",
+      "isDone": true,
+      "page": [
+        {
+          "_id": "000000000000000000010005listings",
+          "bathrooms": 1,
+          "bedrooms": 1,
+          "city": "Austin",
+          "createdAt": 1793458800000,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 2650,
+          "propertyType": "Apartment",
+          "publicId": "FS-204811",
+          "publication": {
+            "approval": "approved",
+            "eligible": true,
+            "issues": [],
+            "live": true,
+            "requested": true,
+            "revision": 1
+          },
+          "state": "TX",
+          "status": "active",
+          "title": "Sunlit South Congress loft",
+          "views": 0,
+          "zip": "78704"
+        }
+      ]
+    },
+    "units:history": {
+      "continueCursor": "",
+      "isDone": true,
+      "page": []
+    }
+  }
+}

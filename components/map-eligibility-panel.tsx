@@ -3,9 +3,10 @@ import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui-system/primitives";
 import { eligibilityReportSeries, eligibilityCsv } from "@/lib/map-eligibility";
 import { errorMessage } from "@/lib/errors";
+import styles from "./map-eligibility-panel.module.css";
 export function MapEligibilityPanel({
   listingId,
   days,
@@ -54,15 +55,15 @@ export function MapEligibilityPanel({
   return (
     <section
       aria-label="Recorded map eligibility"
-      className="min-w-0 rounded-xl border bg-white p-4 space-y-4"
+      className={`ds-panel ${styles.panel}`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold">Recorded map eligibility</h2>
-        <div className="flex flex-wrap gap-2">
+      <div className={styles.header}>
+        <h2>Recorded map eligibility</h2>
+        <div className={styles.actions}>
           {listingId && (
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={!report || busy}
               onClick={refresh}
             >
@@ -71,7 +72,7 @@ export function MapEligibilityPanel({
           )}
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             disabled={!report}
             onClick={download}
           >
@@ -80,43 +81,45 @@ export function MapEligibilityPanel({
         </div>
       </div>
       {!report ? (
-        <p role="status">Loading eligibility history…</p>
+        <p role="status" className={styles.note}>
+          Loading eligibility history…
+        </p>
       ) : (
         <>
-          <div className="flex flex-wrap gap-x-8 gap-y-3">
+          <div className={styles.figures}>
             <div>
-              <p className="text-sm text-slate-600">
+              <p className={styles.note}>
                 {listingId
-                  ? "Recorded eligible UTC days"
-                  : "Recorded eligible rental-space days"}
+                  ? "Days eligible for the map"
+                  : "Eligible rental-space days"}
               </p>
-              <p className="text-2xl font-semibold">
+              <strong>
                 {observed.length ? total.toLocaleString() : "Unavailable"}
-              </p>
+              </strong>
             </div>
             <div>
-              <p className="text-sm text-slate-600">UTC days with checks</p>
-              <p className="text-2xl font-semibold">
+              <p>Days with checks</p>
+              <strong>
                 {observed.length} / {days}
-              </p>
+              </strong>
             </div>
             {listingId && (
               <div>
-                <p className="text-sm text-slate-600">Current eligibility</p>
-                <p className="font-medium">
+                <p>Current eligibility</p>
+                <strong>
                   {report.currentEligible
                     ? "Eligible for the map"
                     : "Not currently eligible"}
-                </p>
+                </strong>
               </div>
             )}
           </div>
-          <p className="text-sm text-slate-600">
+          <p className={styles.note}>
             {report.totals
               ? `Since ${new Date(report.totals.firstCheckedAt).toISOString().slice(0, 10)} UTC: ${report.totals.eligibleSpaceDays.toLocaleString()} recorded eligible ${listingId ? "days" : "rental-space days"}. These totals remain when older daily rows leave the 90-day report.`
               : "Since-collection totals are unavailable until the first recorded check."}
           </p>
-          <p className="text-sm text-slate-600">
+          <p className={styles.note}>
             A day counts when a recorded check confirms that this rental can
             appear on the unfiltered search map: current publication, approval,
             identity, paid access and map location must qualify. It counts once
@@ -125,13 +128,13 @@ export function MapEligibilityPanel({
             displayed.
           </p>
           {!listingId && (
-            <p className="text-sm text-slate-600">
+            <p className={styles.note}>
               Portfolio totals add each observed rental-space day. Two eligible
               spaces on the same date count as two. Observed-space counts may
               change as a daily scan completes.
             </p>
           )}
-          <p className="text-sm text-slate-600">
+          <p className={styles.note}>
             Daily scans and supported listing changes record checks. A negative
             check means the space was not observed eligible at that time; it
             does not prove absence for the entire day. Missing days and earlier
@@ -142,40 +145,36 @@ export function MapEligibilityPanel({
               : "Production-environment checks."}
           </p>
           <details>
-            <summary className="cursor-pointer font-medium">
-              Daily eligibility checks
-            </summary>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <caption className="py-3 text-left">
+            <summary>Daily eligibility checks</summary>
+            <div className="ds-table-wrap">
+              <table className={`ds-table ${styles.table}`}>
+                <caption>
                   No checks means unavailable, rather than an invented zero.
                   Check times use UTC.
                 </caption>
                 <thead>
                   <tr>
-                    <th className="py-2 pr-4 text-left">UTC date</th>
-                    <th className="pr-4 text-left">Eligible spaces observed</th>
-                    <th className="pr-4 text-left">Spaces checked</th>
-                    <th className="text-left">Last check</th>
+                    <th>Date (UTC)</th>
+                    <th>Eligible spaces observed</th>
+                    <th>Spaces checked</th>
+                    <th>Last check</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map(({ day, observation: o }) => (
-                    <tr key={day} className="border-t">
-                      <td className="whitespace-nowrap py-2 pr-4">
-                        {new Date(day).toISOString().slice(0, 10)}
-                      </td>
-                      <td className="pr-4">
+                    <tr key={day}>
+                      <td>{new Date(day).toISOString().slice(0, 10)}</td>
+                      <td>
                         {!o
                           ? "Unavailable"
                           : o.eligibleSpaces
                             ? o.eligibleSpaces.toLocaleString()
                             : "Not observed eligible"}
                       </td>
-                      <td className="pr-4">
+                      <td>
                         {o?.observedSpaces.toLocaleString() ?? "Unavailable"}
                       </td>
-                      <td className="whitespace-nowrap">
+                      <td>
                         {o
                           ? new Date(o.lastCheckedAt)
                               .toISOString()
@@ -191,7 +190,7 @@ export function MapEligibilityPanel({
         </>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className={styles.error}>
           {error}
         </p>
       )}

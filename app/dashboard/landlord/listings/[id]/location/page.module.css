@@ -1,0 +1,86 @@
+.page {
+  display: grid;
+  gap: 16px;
+}
+.page > * {
+  max-width: 760px;
+}
+.back {
+  justify-self: start;
+  margin-left: -8px;
+}
+.card {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px 18px;
+}
+.card h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.address {
+  margin: 0;
+  font-size: 13px;
+}
+.note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ds-muted);
+}
+.confirmed {
+  margin: 0;
+  font-size: 13px;
+  color: #116329;
+}
+.warning {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #8a4b00;
+}
+.map {
+  height: 320px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.candidate {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--ds-line);
+  border-radius: 10px;
+}
+.candidate strong {
+  font-size: 13px;
+  font-weight: 550;
+}
+.details {
+  padding: 14px 18px;
+}
+.details summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 550;
+}
+.detailsBody {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+}
+.auditRow {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+}
+.auditRow p {
+  margin: 0;
+}
+.auditRow small {
+  font-size: 11px;
+  color: var(--ds-muted);
+}
+.card :global(.ds-checkbox) {
+  flex: none;
+}

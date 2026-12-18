@@ -34,6 +34,7 @@ import { ListingStatus } from "@/components/dashboard/home-widgets";
 import { toast } from "sonner";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 import { errorMessage } from "@/lib/errors";
+import styles from "./page.module.css";
 type ManagedListing = FunctionReturnType<
   typeof api.ownerDirectory.list
 >["page"][number];
@@ -278,9 +279,9 @@ export default function LandlordListingsPage() {
         </Link>
         .
       </p>
-      <Panel>
+      <div className={styles.identity}>
         <IdentityPanel enabled={!!user?._id} />
-      </Panel>
+      </div>
       <Modal
         open={deleteTarget !== null}
         onOpenChange={(open) => {

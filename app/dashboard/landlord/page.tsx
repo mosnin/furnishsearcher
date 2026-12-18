@@ -20,6 +20,7 @@ import {
 import OwnerNextSteps from "@/components/owner-next-steps";
 import { formatPrice } from "@/lib/utils";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import styles from "./page.module.css";
 
 export default function LandlordDashboardPage() {
   const { authUserId: userId } = useAuthState();
@@ -82,7 +83,7 @@ export default function LandlordDashboardPage() {
           />
         </div>
         {view === "overview" ? (
-          <div className="ds-home-grid">
+          <div className={`ds-home-grid ${styles.grid}`}>
             <PerformanceWidget enabled={user?.role === "landlord"} />
             <Widget
               title="Recent portfolio"
@@ -217,7 +218,7 @@ export default function LandlordDashboardPage() {
             </Widget>
           </div>
         ) : (
-          <div className="ds-home-grid">
+          <div className={`ds-home-grid ${styles.grid}`}>
             <PerformanceWidget enabled={user?.role === "landlord"} />
             <RecentMessages enabled={!!user} />
           </div>

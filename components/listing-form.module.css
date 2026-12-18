@@ -1,0 +1,311 @@
+/* Landlord listing forms (area G): new listing wizard and edit page.
+   Dashboard vocabulary (01 sections 3.3, 4, 9): 13px base, 20/650 page title,
+   12/500 field labels, 8px controls, 12px panel, #e8e8ed hairlines. */
+
+/* The dashboard pads its direct child (.dashboard-main > div); the column
+   inside it is bounded and left-aligned like every other dashboard page. */
+.page {
+  min-width: 0;
+}
+.shell {
+  width: 100%;
+  max-width: 720px;
+  padding-bottom: 8px;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.eyebrow {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--ds-muted, #616161);
+  font-variant-numeric: tabular-nums;
+}
+.heading {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 650;
+  letter-spacing: -0.5px;
+}
+.heading:focus {
+  outline: none;
+}
+.heading:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.intro {
+  margin: 4px 0 0;
+  max-width: 520px;
+  font-size: 13px;
+  color: var(--ds-muted, #616161);
+}
+.close {
+  flex-shrink: 0;
+}
+.progress {
+  display: flex;
+  gap: 5px;
+  margin: 18px 0 16px;
+}
+.progress span {
+  height: 3px;
+  flex: 1;
+  border-radius: 4px;
+  background: #ededed;
+  transition: background-color var(--motion-normal, 240ms) var(--motion-ease);
+}
+.progress span[data-active="true"] {
+  background: var(--ds-ink, #303030);
+}
+.panel {
+  padding: 20px;
+  border-radius: 12px;
+}
+.step {
+  display: grid;
+  gap: 16px;
+  min-height: 220px;
+  align-content: start;
+}
+.navigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.navigation > :only-child {
+  margin-left: auto;
+}
+
+/* Fields */
+.field {
+  min-width: 0;
+}
+.field > :global(.ds-input),
+.field > :global(.ds-select-trigger) {
+  width: 100%;
+}
+.optional {
+  font-weight: 400;
+  color: var(--ds-muted, #616161);
+}
+.hint {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ds-muted, #616161);
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.narrow {
+  max-width: 240px;
+}
+.money {
+  position: relative;
+  display: block;
+}
+.money > span {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--ds-muted, #616161);
+  pointer-events: none;
+}
+.money > :global(.ds-input) {
+  padding-left: 22px;
+}
+.popup {
+  max-height: min(320px, var(--available-height, 320px));
+  overflow-y: auto;
+}
+
+/* Sections and repeated items */
+.section {
+  display: grid;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ds-line, #e8e8ed);
+}
+.section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.section > header h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.section > header p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--ds-muted, #616161);
+  max-width: 560px;
+}
+.item {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--ds-line, #e8e8ed);
+  border-radius: 8px;
+}
+.item > :global(.ds-button) {
+  justify-self: start;
+}
+.itemActions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.addButton {
+  justify-self: start;
+}
+.note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ds-muted, #616161);
+}
+
+/* Toggles and amenities */
+.toggles {
+  display: grid;
+}
+.toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ds-line, #e8e8ed);
+  cursor: pointer;
+}
+.toggle:first-child {
+  padding-top: 0;
+}
+.toggle strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 550;
+}
+.toggle small {
+  display: block;
+  font-size: 12px;
+  color: var(--ds-muted, #616161);
+}
+.amenities {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.amenities legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.amenities > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+
+/* Review */
+.review {
+  display: grid;
+  margin: 0;
+}
+.review > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ds-line, #e8e8ed);
+  font-size: 13px;
+}
+.review > div:first-child {
+  padding-top: 0;
+}
+.review dt {
+  color: var(--ds-muted, #616161);
+  flex-shrink: 0;
+}
+.review dd {
+  margin: 0;
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Notices above the panel (parent property, locked address) */
+.notice {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--ds-line, #e8e8ed);
+  border-radius: 12px;
+  background: var(--ds-inset, #f7f7f7);
+  font-size: 13px;
+}
+.notice h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.notice p {
+  margin: 0;
+}
+.alert {
+  color: #8e1f17;
+  font-size: 12px;
+}
+.inlineLink {
+  color: var(--ds-ink, #303030);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.inlineLink:hover {
+  text-decoration-thickness: 2px;
+}
+
+@media (max-width: 640px) {
+  .row,
+  .item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .amenities > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .panel {
+    padding: 16px;
+  }
+  .navigation {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 12px -16px 0;
+    padding: 12px 16px;
+    border-top: 1px solid var(--ds-line, #e8e8ed);
+    background: #fffffff2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress span {
+    transition: none;
+  }
+}

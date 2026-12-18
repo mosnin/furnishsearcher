@@ -1,10 +1,17 @@
 "use client";
 
 import { useId } from "react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Plus } from "@phosphor-icons/react";
+import { Button, Input } from "@/components/ui-system/primitives";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  ChoiceField,
+  Field,
+  FieldRow,
+  FormSection,
+  ItemCard,
+  listingFormStyles as ui,
+} from "@/components/listing-form";
 import type { ListingDetails } from "@/lib/listing-details";
 
 export function ListingDetailsEditor({
@@ -17,23 +24,21 @@ export function ListingDetailsEditor({
   const prefix = useId();
   const patch = (changes: Partial<ListingDetails>) =>
     onChange({ ...value, ...changes });
-  const selectClass =
-    "h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm";
   return (
-    <div className="space-y-6 border-t border-slate-200 pt-6">
-      <section className="space-y-3">
-        <h3 className="font-semibold">Rooms & beds</h3>
-        <p className="text-sm text-slate-500">
-          Describe each sleeping area, including shared spaces. For example:
-          Bedroom 1, one queen bed.
-        </p>
+    <div className={ui.step}>
+      <FormSection
+        title="Rooms and beds"
+        description={
+          <>
+            Describe each sleeping area, including shared spaces. For example:
+            Bedroom 1, one queen bed.
+          </>
+        }
+      >
         {value.rooms.map((room, index) => (
-          <div
-            key={index}
-            className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2"
-          >
-            <div>
-              <Label htmlFor={`${prefix}-room-${index}`}>Room name</Label>
+          <ItemCard key={index}>
+            <div className="ds-field">
+              <label htmlFor={`${prefix}-room-${index}`}>Room name</label>
               <Input
                 id={`${prefix}-room-${index}`}
                 maxLength={80}
@@ -47,8 +52,8 @@ export function ListingDetailsEditor({
                 }
               />
             </div>
-            <div>
-              <Label htmlFor={`${prefix}-beds-${index}`}>Beds and sizes</Label>
+            <div className="ds-field">
+              <label htmlFor={`${prefix}-beds-${index}`}>Beds and sizes</label>
               <Input
                 id={`${prefix}-beds-${index}`}
                 maxLength={300}
@@ -71,11 +76,12 @@ export function ListingDetailsEditor({
             >
               Remove room {index + 1}
             </Button>
-          </div>
+          </ItemCard>
         ))}
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
+          className={ui.addButton}
           disabled={value.rooms.length >= 30}
           onClick={() =>
             patch({
@@ -86,24 +92,25 @@ export function ListingDetailsEditor({
             })
           }
         >
+          <Plus size={14} />
           Add sleeping area
         </Button>
-      </section>
-      <section className="space-y-3">
-        <h3 className="font-semibold">Bathroom details</h3>
-        <p className="text-sm text-slate-500">
-          Specify private or shared access and full or half bathrooms. Keep the
-          bathroom count above consistent with these details.
-        </p>
+      </FormSection>
+      <FormSection
+        title="Bathroom details"
+        description={
+          <>
+            Specify private or shared access and full or half bathrooms. Keep
+            the bathroom count above consistent with these details.
+          </>
+        }
+      >
         {(value.bathroomDetails ?? []).map((bathroom, index) => (
-          <div
-            key={index}
-            className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2"
-          >
-            <div>
-              <Label htmlFor={`${prefix}-bathroom-${index}`}>
+          <ItemCard key={index}>
+            <div className="ds-field">
+              <label htmlFor={`${prefix}-bathroom-${index}`}>
                 Bathroom name
-              </Label>
+              </label>
               <Input
                 id={`${prefix}-bathroom-${index}`}
                 maxLength={80}
@@ -117,10 +124,10 @@ export function ListingDetailsEditor({
                 }
               />
             </div>
-            <div>
-              <Label htmlFor={`${prefix}-bath-description-${index}`}>
+            <div className="ds-field">
+              <label htmlFor={`${prefix}-bath-description-${index}`}>
                 Access and facilities
-              </Label>
+              </label>
               <Input
                 id={`${prefix}-bath-description-${index}`}
                 maxLength={300}
@@ -148,11 +155,12 @@ export function ListingDetailsEditor({
             >
               Remove bathroom {index + 1}
             </Button>
-          </div>
+          </ItemCard>
         ))}
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
+          className={ui.addButton}
           disabled={(value.bathroomDetails?.length ?? 0) >= 30}
           onClick={() =>
             patch({
@@ -166,23 +174,24 @@ export function ListingDetailsEditor({
             })
           }
         >
+          <Plus size={14} />
           Add bathroom details
         </Button>
-      </section>
-      <section className="space-y-3">
-        <h3 className="font-semibold">Fees & deposits</h3>
-        <p className="text-sm text-slate-500">
-          List charges in USD separately from monthly rent. Include cleaning,
-          application, pet and security charges when applicable. These are
-          disclosures; payment terms are agreed directly with the traveler.
-        </p>
+      </FormSection>
+      <FormSection
+        title="Fees and deposits"
+        description={
+          <>
+            List charges in USD separately from monthly rent. Include cleaning,
+            application, pet and security charges when applicable. These are
+            disclosures; payment terms are agreed directly with the traveler.
+          </>
+        }
+      >
         {value.fees.map((fee, index) => (
-          <div
-            key={index}
-            className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2"
-          >
-            <div>
-              <Label htmlFor={`${prefix}-fee-${index}`}>Charge name</Label>
+          <ItemCard key={index}>
+            <div className="ds-field">
+              <label htmlFor={`${prefix}-fee-${index}`}>Charge name</label>
               <Input
                 id={`${prefix}-fee-${index}`}
                 maxLength={80}
@@ -196,8 +205,8 @@ export function ListingDetailsEditor({
                 }
               />
             </div>
-            <div>
-              <Label htmlFor={`${prefix}-amount-${index}`}>Amount (USD)</Label>
+            <div className="ds-field">
+              <label htmlFor={`${prefix}-amount-${index}`}>Amount (USD)</label>
               <Input
                 id={`${prefix}-amount-${index}`}
                 type="number"
@@ -216,51 +225,38 @@ export function ListingDetailsEditor({
                 }
               />
             </div>
-            <div>
-              <Label htmlFor={`${prefix}-frequency-${index}`}>
-                When charged
-              </Label>
-              <select
-                id={`${prefix}-frequency-${index}`}
-                className={selectClass}
-                value={fee.frequency}
-                onChange={(e) =>
-                  patch({
-                    fees: value.fees.map((f, i) =>
-                      i === index
-                        ? {
-                            ...f,
-                            frequency: e.target.value as "once" | "monthly",
-                          }
-                        : f,
-                    ),
-                  })
-                }
-              >
-                <option value="once">One time</option>
-                <option value="monthly">Monthly</option>
-              </select>
-            </div>
-            <div>
-              <Label htmlFor={`${prefix}-refund-${index}`}>Refund terms</Label>
-              <select
-                id={`${prefix}-refund-${index}`}
-                className={selectClass}
-                value={fee.refundable ? "yes" : "no"}
-                onChange={(e) =>
-                  patch({
-                    fees: value.fees.map((f, i) =>
-                      i === index
-                        ? { ...f, refundable: e.target.value === "yes" }
-                        : f,
-                    ),
-                  })
-                }
-              >
-                <option value="no">Nonrefundable</option>
-                <option value="yes">Refundable, subject to rental terms</option>
-              </select>
-            </div>
+            <ChoiceField
+              label="When charged"
+              value={fee.frequency}
+              onValueChange={(next) =>
+                patch({
+                  fees: value.fees.map((f, i) =>
+                    i === index
+                      ? { ...f, frequency: next as "once" | "monthly" }
+                      : f,
+                  ),
+                })
+              }
+              options={[
+                { value: "once", label: "One time" },
+                { value: "monthly", label: "Monthly" },
+              ]}
+            />
+            <ChoiceField
+              label="Refund terms"
+              value={fee.refundable ? "yes" : "no"}
+              onValueChange={(next) =>
+                patch({
+                  fees: value.fees.map((f, i) =>
+                    i === index ? { ...f, refundable: next === "yes" } : f,
+                  ),
+                })
+              }
+              options={[
+                { value: "no", label: "Nonrefundable" },
+                { value: "yes", label: "Refundable, subject to rental terms" },
+              ]}
+            />
             <Button
               type="button"
               variant="ghost"
@@ -270,11 +266,12 @@ export function ListingDetailsEditor({
             >
               Remove charge {index + 1}
             </Button>
-          </div>
+          </ItemCard>
         ))}
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
+          className={ui.addButton}
           disabled={value.fees.length >= 20}
           onClick={() =>
             patch({
@@ -285,33 +282,26 @@ export function ListingDetailsEditor({
             })
           }
         >
+          <Plus size={14} />
           Add fee or deposit
         </Button>
-      </section>
-      <section className="space-y-3">
-        <h3 className="font-semibold">House rules</h3>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <Label htmlFor={`${prefix}-smoking`}>Smoking policy</Label>
-            <select
-              id={`${prefix}-smoking`}
-              className={selectClass}
-              value={value.smoking}
-              onChange={(e) =>
-                patch({ smoking: e.target.value as ListingDetails["smoking"] })
-              }
-            >
-              <option value="unspecified">Not specified</option>
-              <option value="prohibited">Smoking prohibited</option>
-              <option value="allowed">Smoking allowed</option>
-            </select>
-          </div>
-          <div>
-            <Label htmlFor={`${prefix}-vehicles`}>
-              Maximum vehicles (optional)
-            </Label>
+      </FormSection>
+      <FormSection title="House rules">
+        <FieldRow>
+          <ChoiceField
+            label="Smoking policy"
+            value={value.smoking}
+            onValueChange={(next) =>
+              patch({ smoking: next as ListingDetails["smoking"] })
+            }
+            options={[
+              { value: "unspecified", label: "Not specified" },
+              { value: "prohibited", label: "Smoking prohibited" },
+              { value: "allowed", label: "Smoking allowed" },
+            ]}
+          />
+          <Field label="Maximum vehicles" optional>
             <Input
-              id={`${prefix}-vehicles`}
               type="number"
               min={0}
               max={30}
@@ -324,10 +314,10 @@ export function ListingDetailsEditor({
                 })
               }
             />
-          </div>
-        </div>
-        <div>
-          <Label htmlFor={`${prefix}-rules`}>Additional rules</Label>
+          </Field>
+        </FieldRow>
+        <div className="ds-field">
+          <label htmlFor={`${prefix}-rules`}>Additional rules</label>
           <Textarea
             id={`${prefix}-rules`}
             maxLength={4000}
@@ -336,22 +326,22 @@ export function ListingDetailsEditor({
             placeholder="Quiet hours, guests, shared spaces and pet restrictions"
           />
         </div>
-      </section>
-      <section className="space-y-3">
-        <h3 className="font-semibold">Nearby facilities</h3>
-        <p className="text-sm text-slate-500">
-          Add nearby hospitals, workplaces or transit. Distances are your
-          estimates in miles and will be labeled that way.
-        </p>
+      </FormSection>
+      <FormSection
+        title="Nearby facilities"
+        description={
+          <>
+            Add nearby hospitals, workplaces or transit. Distances are your
+            estimates in miles and will be labeled that way.
+          </>
+        }
+      >
         {value.facilities.map((facility, index) => (
-          <div
-            key={index}
-            className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2"
-          >
-            <div>
-              <Label htmlFor={`${prefix}-facility-${index}`}>
+          <ItemCard key={index}>
+            <div className="ds-field">
+              <label htmlFor={`${prefix}-facility-${index}`}>
                 Facility name
-              </Label>
+              </label>
               <Input
                 id={`${prefix}-facility-${index}`}
                 maxLength={160}
@@ -365,10 +355,10 @@ export function ListingDetailsEditor({
                 }
               />
             </div>
-            <div>
-              <Label htmlFor={`${prefix}-distance-${index}`}>
+            <div className="ds-field">
+              <label htmlFor={`${prefix}-distance-${index}`}>
                 Estimated distance (miles)
-              </Label>
+              </label>
               <Input
                 id={`${prefix}-distance-${index}`}
                 type="number"
@@ -396,19 +386,21 @@ export function ListingDetailsEditor({
             >
               Remove facility {index + 1}
             </Button>
-          </div>
+          </ItemCard>
         ))}
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
+          className={ui.addButton}
           disabled={value.facilities.length >= 20}
           onClick={() =>
             patch({ facilities: [...value.facilities, { name: "", miles: 0 }] })
           }
         >
+          <Plus size={14} />
           Add nearby facility
         </Button>
-      </section>
+      </FormSection>
     </div>
   );
 }
