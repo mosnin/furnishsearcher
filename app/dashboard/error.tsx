@@ -1,39 +1,63 @@
 "use client";
 
-import Link from "next/link";
+import { useEffect } from "react";
+import { ArrowClockwise } from "@phosphor-icons/react";
 import { errorMessage } from "@/lib/errors";
-import { TriangleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import {
+  ActionLink,
+  Button,
+  Empty,
+  Panel,
+} from "@/components/ui-system/primitives";
+import "@/components/dashboard/shell.css";
 
-interface ErrorProps {
+/**
+ * Dashboard error boundary. It renders inside the dashboard shell, so the
+ * rail and bar stay usable. It shows a person-facing message only: the text
+ * of a `userError` from Convex, otherwise a fixed sentence. A render bug's
+ * own message ("Cannot read properties of undefined…") is never shown.
+ */
+export default function DashboardError({
+  error,
+  reset,
+}: {
   error: Error & { digest?: string };
   reset: () => void;
-}
-
-export default function DashboardError({ error, reset }: ErrorProps) {
+}) {
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-white px-4">
-      <TriangleAlert className="h-12 w-12 text-amber-500" aria-hidden="true" />
-      <h1 className="mt-4 text-3xl font-semibold text-gray-900">
-        Something went wrong
-      </h1>
-      <p className="mt-3 max-w-sm text-center text-gray-500">
-        {errorMessage(error, "An unexpected error occurred")}
-      </p>
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Button
-          onClick={reset}
-          className="bg-[#1B2A6B] hover:bg-[#15236a] text-white"
+    <div className="ds-page">
+      <Panel role="alert">
+        <Empty
+          title="This page could not load"
+          action={
+            <div className="dashboard-error-actions">
+              <Button variant="primary" onClick={reset}>
+                <ArrowClockwise size={14} /> Try again
+              </Button>
+              <ActionLink variant="secondary" href="/dashboard">
+                Go to your dashboard
+              </ActionLink>
+            </div>
+          }
         >
-          Try Again
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/dashboard">Go to Dashboard</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/search">Browse Listings</Link>
-        </Button>
-      </div>
+          {shownMessage(error)}
+        </Empty>
+      </Panel>
     </div>
   );
+}
+
+const FALLBACK =
+  "Something went wrong on our side. Try again, or open another page from the menu.";
+
+function shownMessage(error: unknown) {
+  const isUserError =
+    !!error &&
+    typeof error === "object" &&
+    (Symbol.for("ConvexError") in error ||
+      (error as { name?: unknown }).name === "ConvexError");
+  return isUserError ? errorMessage(error, FALLBACK) : FALLBACK;
 }

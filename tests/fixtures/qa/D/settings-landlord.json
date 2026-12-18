@@ -1,0 +1,62 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "emailContacts:settings": {
+      "confirmed": false,
+      "email": null,
+      "enabled": false,
+      "expiresAt": null,
+      "mode": "test"
+    },
+    "housingRequests:leadPreferences": {
+      "canEmail": false,
+      "emailEnabled": false,
+      "receiveUnmatched": false
+    },
+    "listingPerformance:properties": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "id": "000000000000000000010008listings",
+          "price": 4200,
+          "status": "inactive",
+          "title": "East Cesar Chavez townhouse"
+        },
+        {
+          "id": "000000000000000000010007listings",
+          "price": 1890,
+          "status": "active",
+          "title": "Mueller garden studio"
+        },
+        {
+          "id": "000000000000000000010006listings",
+          "price": 3400,
+          "status": "active",
+          "title": "Quiet Travis Heights bungalow"
+        },
+        {
+          "id": "000000000000000000010005listings",
+          "price": 2650,
+          "status": "active",
+          "title": "Sunlit South Congress loft"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "inboundEmails:mine": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

@@ -12,21 +12,26 @@ import { api } from "@/convex/_generated/api";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { dashboardHome, dashboardRouteAllowed } from "@/lib/dashboard-access";
 import {
-  Buildings,
   MagnifyingGlass,
   SidebarSimple,
   CaretDown,
   ArrowSquareOut,
-  Plus,
+  PlusCircle,
   List,
   Wrench,
 } from "@phosphor-icons/react";
 import { Button, Modal, Input } from "@/components/ui-system/primitives";
+import { NumberPop } from "@/components/public-experience/motion";
+import { NotificationBell } from "@/components/notification-bell";
+import { badgeLabel } from "@/components/dashboard/notification-format";
 import {
   dashboardGroups,
   rentalToolLinks,
   dashboardFooter,
   dashboardItemActive,
+  componentLibraryAllowed,
+  COMPONENT_LIBRARY_HREF,
+  NOTIFICATIONS_HREF,
   type DashboardRole,
 } from "@/components/dashboard/navigation";
 
@@ -40,6 +45,10 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const user = useCurrentAccount();
   const summary = useQuery(api.inbox.summary, user?._id ? {} : "skip");
+  const unreadNotifications = useQuery(
+    api.notifications.unreadCount,
+    user?._id ? {} : "skip",
+  );
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [search, setSearch] = useState(false);
@@ -76,7 +85,7 @@ export default function DashboardLayout({
       router.replace("/onboarding");
       return;
     }
-    if (user && !dashboardRouteAllowed(user.role, pathname))
+    if (user && !routeAllowed(user.role, pathname))
       router.replace(dashboardHome(user.role));
   }, [user, pathname, router]);
   if (!isLoaded || !isSignedIn || user === undefined)
@@ -98,7 +107,7 @@ export default function DashboardLayout({
         <Link href="/onboarding">Continue setup</Link>
       </div>
     );
-  if (!dashboardRouteAllowed(user.role, pathname))
+  if (!routeAllowed(user.role, pathname))
     return (
       <div className="furnish-ui ds-empty" role="status">
         Opening your account dashboard…
@@ -106,13 +115,29 @@ export default function DashboardLayout({
     );
   const role: DashboardRole = user.role;
   const groups = dashboardGroups(role);
+  const footer = dashboardFooter(role);
   const pages = [
     ...groups
       .flatMap((group) => group.items)
       .filter((item) => item.href !== "/dashboard/rental-tools"),
     ...(role !== "admin" ? rentalToolLinks(role) : []),
-    ...dashboardFooter,
+    ...footer,
   ];
+  // Real counts only: the badge shows nothing until the query answers.
+  const navCount = (href: string) =>
+    href === "/dashboard/messages"
+      ? summary?.ready && summary.unread > 0
+        ? {
+            text: String(summary.unread),
+            label: `${summary.unread} unread ${summary.unread === 1 ? "conversation" : "conversations"}`,
+          }
+        : null
+      : href === NOTIFICATIONS_HREF && unreadNotifications
+        ? {
+            text: badgeLabel(unreadNotifications),
+            label: `${unreadNotifications > 99 ? "More than 99" : unreadNotifications} unread ${unreadNotifications === 1 ? "notification" : "notifications"}`,
+          }
+        : null;
   const roleLabel =
     role === "landlord"
       ? "Property owner"
@@ -162,17 +187,7 @@ export default function DashboardLayout({
                 >
                   <item.icon weight="fill" />
                   <span>{item.label}</span>
-                  {item.href === "/dashboard/messages" &&
-                    summary?.ready &&
-                    summary.unread > 0 && (
-                      <small
-                        key={summary.unread}
-                        className="t-notification-badge"
-                        aria-label={`${summary.unread} unread conversations`}
-                      >
-                        {summary.unread}
-                      </small>
-                    )}
+                  <NavCount count={navCount(item.href)} />
                 </Link>
               ),
             )}
@@ -186,11 +201,11 @@ export default function DashboardLayout({
             className="dashboard-nav-link"
             title="Add listing"
           >
-            <Plus weight="bold" />
+            <PlusCircle weight="fill" />
             <span>Add listing</span>
           </Link>
         )}
-        {dashboardFooter.map((item) => (
+        {footer.map((item) => (
           <Link
             key={item.href}
             href={item.href}
@@ -200,7 +215,7 @@ export default function DashboardLayout({
             }
             title={item.label}
           >
-            <item.icon weight="regular" />
+            <item.icon weight="fill" />
             <span>{item.label}</span>
           </Link>
         ))}
@@ -218,7 +233,7 @@ export default function DashboardLayout({
               } catch {}
             }}
           >
-            <SidebarSimple size={16} />
+            <SidebarSimple size={16} weight="fill" />
             <span>Collapse sidebar</span>
           </button>
         )}
@@ -260,6 +275,7 @@ export default function DashboardLayout({
           <Link href="/search">
             Browse rentals <ArrowSquareOut size={13} />
           </Link>
+          <NotificationBell variant="dashboard" />
           <DashboardAccountMenu
             name={user.name}
             email={authUser?.email ?? user.email}
@@ -313,6 +329,29 @@ export default function DashboardLayout({
         </div>
       </Modal>
     </div>
+  );
+}
+
+/** Role routes, plus the component library (staff or development only). */
+function routeAllowed(role: DashboardRole, pathname: string) {
+  if (
+    pathname === COMPONENT_LIBRARY_HREF ||
+    pathname.startsWith(`${COMPONENT_LIBRARY_HREF}/`)
+  )
+    return componentLibraryAllowed(role);
+  return dashboardRouteAllowed(role, pathname);
+}
+
+/** A rail count. The visible number pops when it changes (NumberPop). */
+function NavCount({ count }: { count: { text: string; label: string } | null }) {
+  if (!count) return null;
+  return (
+    <small className="t-notification-badge">
+      <span className="sr-only">{count.label}</span>
+      <span aria-hidden="true">
+        <NumberPop value={count.text} />
+      </span>
+    </small>
   );
 }
 
@@ -373,7 +412,7 @@ function RentalToolsNav({
               title={item.label}
               onClick={onNavigate}
             >
-              <item.icon size={14} />
+              <item.icon size={14} weight="fill" />
               <span>{item.label}</span>
             </Link>
           ))}
