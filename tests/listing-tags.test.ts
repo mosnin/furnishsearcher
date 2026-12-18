@@ -394,5 +394,39 @@ describe("listing deletion and review", () => {
       ],
     ]);
     expect(notes[1].body).not.toContain("Internal staff note");
+    const scheduled = await t.run((ctx) =>
+      ctx.db.system.query("_scheduled_functions").collect(),
+    );
+    const approvedEmail = scheduled.find((job) =>
+      job.name.includes("sendListingApprovedEmail"),
+    );
+    expect(approvedEmail?.args[0]).toMatchObject({
+      ownerId: ids.owner,
+      listingId: String(ids.cabin),
+    });
+  });
+
+  it("records a deletion in the audit log and purges the listing's videos", async () => {
+    const { t, ids, owner } = await world();
+    await t.run((ctx) =>
+      ctx.db.insert("listingVideos", {
+        listingId: ids.cabin,
+        ownerId: ids.owner,
+        muxUploadId: "upload-qa",
+        status: "errored",
+        createdAt: 1,
+        updatedAt: 1,
+      }),
+    );
+    await owner.mutation(api.listings.deleteListing, { id: ids.cabin });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const { log, videos } = await t.run(async (ctx) => ({
+      log: await ctx.db.query("auditLog").collect(),
+      videos: await ctx.db.query("listingVideos").collect(),
+    }));
+    expect(log.map((row) => [row.action, row.targetId, row.actorId])).toEqual([
+      ["listing.delete", ids.cabin, ids.owner],
+    ]);
+    expect(videos).toEqual([]);
   });
 });

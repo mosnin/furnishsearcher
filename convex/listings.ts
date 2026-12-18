@@ -528,6 +528,17 @@ export const deleteListing = mutation({
     if (privateLocation) await ctx.db.delete(privateLocation._id);
     await syncPhotoReferences(ctx, listing, true);
     await ctx.db.delete(args.id);
+    // Video rows and their Mux assets (area G).
+    await ctx.scheduler.runAfter(0, internal.media.purgeListing, {
+      listingId: args.id,
+    });
+    await audit(ctx, {
+      actorId: caller._id,
+      action: "listing.delete",
+      targetType: "listings",
+      targetId: args.id,
+      detail: { title: listing.title, byOwner: caller._id === listing.landlordId },
+    });
     await ctx.scheduler.runAfter(0, internal.publication.reconcileOwner, {
       userId: listing.landlordId,
       cursor: null,
@@ -891,6 +902,13 @@ export const approveListing = mutation({
       body: `“${listing.title}” passed review.`,
       href: "/dashboard/landlord/listings",
       groupKey: `listing-review:${listing._id}`,
+    });
+    await ctx.scheduler.runAfter(0, internal.emails.sendListingApprovedEmail, {
+      ownerId: landlord._id,
+      toEmail: landlord.email,
+      toName: landlord.name ?? "there",
+      listingTitle: listing.title,
+      listingId: String(listing._id),
     });
     return reconcileListing(ctx, {
       ...listing,
