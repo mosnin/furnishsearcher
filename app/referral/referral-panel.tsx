@@ -33,6 +33,20 @@ export function ReferralPanel() {
     );
   }
 
+  if (isSignedIn && !account) {
+    return (
+      <div className="w-form-panel w-form-done">
+        <h3>Finish setting up your account</h3>
+        <p>Your invitation link is available once your account setup is complete.</p>
+        <div className="public-content-actions">
+          <Link className="w-black-button" href="/onboarding?redirect=%2Freferral">
+            Finish setup
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   if (!isSignedIn || !account) {
     return (
       <div className="w-form-panel w-form-done">

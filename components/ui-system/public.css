@@ -2208,23 +2208,6 @@ a.w-black-button {
   font-size: 15px;
   font-weight: 600;
 }
-.w-icon-button {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  color: #555;
-  transition:
-    background-color var(--motion-fast) var(--motion-ease),
-    scale var(--motion-fast) var(--motion-ease);
-}
-.w-icon-button:hover {
-  background: #f4f4f4;
-}
-.w-icon-button:active {
-  scale: var(--motion-scale, 0.97);
-}
 .w-housing-form .w-outline-button,
 .w-housing-form .w-segmented {
   justify-self: start;
@@ -2282,5 +2265,20 @@ a.w-black-button {
   }
   .w-housing-form .w-outline-button {
     justify-self: stretch;
+  }
+}
+
+/* Reduced motion for the area F transitions above (01 section 12). The press
+   scale and the FAQ chevron still change state, only without animation. */
+@media (prefers-reduced-motion: reduce) {
+  .w-outline-button,
+  .public-faq summary::after,
+  .w-legal-toc a,
+  .w-legal-text a {
+    transition: none !important;
+  }
+  .w-outline-button:active,
+  a.w-black-button:active {
+    transform: none;
   }
 }

@@ -24,7 +24,7 @@ export function SubscriptionCheckoutButton({
   label,
   className,
 }: Props) {
-  const { authUserId, isSignedIn } = useAuthState();
+  const { isSignedIn } = useAuthState();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const requestId = useRef<string | null>(null);
@@ -89,7 +89,7 @@ export function FeatureListingButton({
   listingId,
   className,
 }: FeatureListingProps) {
-  const { authUserId, isSignedIn } = useAuthState();
+  const { isSignedIn } = useAuthState();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const requestId = useRef<string | null>(null);

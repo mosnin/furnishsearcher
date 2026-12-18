@@ -11,6 +11,7 @@ import insightsData from "@/tests/fixtures/qa/F/market-insights-data.json";
 import referralStats from "@/tests/fixtures/qa/F/referral-stats.json";
 import checkoutCompleted from "@/tests/fixtures/qa/F/checkout-completed.json";
 import housingPreview from "@/tests/fixtures/qa/F/housing-preview.json";
+import accountIncomplete from "@/tests/fixtures/qa/F/account-incomplete.json";
 import type { QaScreen } from "./types";
 
 /**
@@ -44,6 +45,13 @@ export const screens: QaScreen[] = [
     title: "Referral link and stats, signed in",
     path: "/referral",
     fixtures: [tenant, referralStats],
+    render: () => <ReferralContent />,
+  },
+  {
+    id: "f-referral-incomplete",
+    title: "Referral, signed in before account setup",
+    path: "/referral",
+    fixtures: [tenant, accountIncomplete],
     render: () => <ReferralContent />,
   },
   {
