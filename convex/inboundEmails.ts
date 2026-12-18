@@ -14,6 +14,11 @@ import {
   isParticipant,
 } from "./lib/messageAccess";
 import { syncInbox } from "./lib/inbox";
+import { conversationHref, limitSends } from "./lib/messaging";
+import { notify } from "./lib/notify";
+import { isUserError } from "./lib/errors";
+import type { MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 
 export const prepareBinding = internalMutation({
   args: {
@@ -178,6 +183,20 @@ export const retry = internalMutation({
   },
 });
 
+/**
+ * The same per-account limits as in-app sends (lib/messageLimits). A reply over
+ * the limit is recorded as rejected instead of failing the receipt.
+ */
+async function withinSendLimits(ctx: MutationCtx, userId: Id<"users">) {
+  try {
+    await limitSends(ctx, userId, false);
+    return true;
+  } catch (error) {
+    if (isUserError(error)) return false;
+    throw error;
+  }
+}
+
 export const finalize = internalMutation({
   args: {
     id: v.id("inboundEmailReceipts"),
@@ -226,6 +245,8 @@ export const finalize = internalMutation({
         reason = "blocked";
       else if (!args.content?.trim() || args.content.length > 2000)
         reason = "invalid_content";
+      else if (!(await withinSendLimits(ctx, user._id)))
+        reason = "rate_limited";
       else {
         const content = args.content.trim(),
           now = Date.now();
@@ -256,6 +277,14 @@ export const finalize = internalMutation({
           landlordArchived: false,
         });
         await syncInbox(ctx, conv._id);
+        await notify(ctx, {
+          userId: other,
+          kind: "message",
+          title: `New message from ${user.name.trim() || "a globe member"}`,
+          body: content.slice(0, 160),
+          href: conversationHref(conv._id),
+          groupKey: `message:${conv._id}`,
+        });
         await ctx.db.patch(row._id, {
           state: "accepted",
           userId: user._id,

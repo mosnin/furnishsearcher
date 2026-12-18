@@ -199,6 +199,8 @@ function EmailReplyActivity() {
     message_too_long:
       "Send up to 2,000 characters of new reply text, or reply in your inbox.",
     blocked: "Messaging is unavailable between these accounts.",
+    rate_limited:
+      "You reached the message limit for now. Wait a little, then reply in your inbox.",
     conversation_unavailable: "The original conversation is unavailable.",
   };
   return (

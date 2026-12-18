@@ -20,7 +20,8 @@ import {
   MESSAGE_LIMIT_WINDOWS,
 } from "./messageLimits";
 
-async function limitSends(
+/** Per-account send limits; throws a userError when one is reached. */
+export async function limitSends(
   ctx: MutationCtx,
   senderId: Id<"users">,
   opensConversation: boolean,

@@ -74,3 +74,21 @@ export async function notify(
     ...(input.groupKey ? { groupKey: input.groupKey } : {}),
   });
 }
+
+/**
+ * Marks the user's unread notification with this `groupKey` read, for example
+ * when they open the conversation it points to. A no-op when there is none.
+ */
+export async function markGroupRead(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  groupKey: string,
+): Promise<void> {
+  const unread = await ctx.db
+    .query("notifications")
+    .withIndex("by_user_group", (q) =>
+      q.eq("userId", userId).eq("groupKey", groupKey).eq("read", false),
+    )
+    .first();
+  if (unread) await ctx.db.patch(unread._id, { read: true });
+}

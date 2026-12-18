@@ -6,6 +6,7 @@ import { api, internal } from "../convex/_generated/api";
 import { conversationKey } from "../convex/lib/messageAccess";
 import { verifyEmailWebhook, limitedText } from "../lib/email-webhook";
 import { receivedReply, REPLY_MARKER } from "../lib/received-email";
+import { MESSAGE_LIMITS, MESSAGE_LIMIT_WINDOWS } from "../convex/lib/messageLimits";
 const modules = import.meta.glob("../convex/**/*.ts");
 const send = vi.hoisted(() => vi.fn());
 vi.mock("resend", () => ({
@@ -317,6 +318,19 @@ it("appends a signed, authenticated reply once, updates the private inbox, and p
     tenantArchived: false,
     landlordArchived: false,
   });
+  // The recipient gets the same bell item as for an in-app message.
+  expect(
+    await f.t.run((ctx) => ctx.db.query("notifications").collect()),
+  ).toMatchObject([
+    {
+      userId: f.ids.tenant,
+      kind: "message",
+      title: "New message from Owner",
+      body: "Yes, those dates work.",
+      groupKey: `message:${f.ids.conv}`,
+      read: false,
+    },
+  ]);
   expect(
     (
       await f.owner.query(api.inboundEmails.mine, {
@@ -337,6 +351,31 @@ it("appends a signed, authenticated reply once, updates the private inbox, and p
   expect(
     await f.t.run((ctx) => ctx.db.query("messages").collect()),
   ).toHaveLength(2);
+});
+it("rejects a reply over the per-account message limit without saving it", async () => {
+  const f = await fixture();
+  await f.t.run((ctx) =>
+    ctx.db.insert("rateLimits", {
+      key: `msg:hour:${f.ids.owner}`,
+      windowStart: Date.now() - (Date.now() % MESSAGE_LIMIT_WINDOWS.hour),
+      count: MESSAGE_LIMITS.perHour,
+    }),
+  );
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response(JSON.stringify(f.mail()))),
+  );
+  expect((await f.post()).status).toBe(202);
+  await f.t.action(internal.inboundEmailActions.receive, {
+    id: (await f.receipt())._id,
+  });
+  expect(await f.receipt()).toMatchObject({
+    state: "rejected",
+    reason: "rate_limited",
+  });
+  expect(
+    await f.t.run((ctx) => ctx.db.query("notifications").collect()),
+  ).toEqual([]);
 });
 it("rejects a forged sender or forged authentication result without saving its content", async () => {
   for (const patch of [

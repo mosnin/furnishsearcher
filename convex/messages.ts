@@ -33,6 +33,7 @@ import {
   messageEmailStatus,
 } from "./validators/messaging";
 import { userError } from "./lib/errors";
+import { markGroupRead } from "./lib/notify";
 
 export const sendMessage = mutation({
   args: {
@@ -207,6 +208,8 @@ export const markRead = mutation({
       latest?._creationTime ?? Date.now(),
       generation,
     );
+    // Reading the thread clears its bell item (groupKey from sendListingMessage).
+    await markGroupRead(ctx, user._id, `message:${conv._id}`);
     if (wasUnread)
       await pingConversation(ctx, conv._id, "read", { readerId: user._id });
     return null;

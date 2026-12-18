@@ -211,6 +211,18 @@ describe("message notifications", () => {
       [ids.owner, "Thanks", false],
     ]);
   });
+
+  it("clears the bell item when the recipient reads the thread", async () => {
+    const { t, send, owner, ids } = await setup();
+    await send("Question");
+    const message = (await t.run((ctx) => ctx.db.query("messages").first()))!;
+    await owner.mutation(api.messages.markRead, {
+      conversationId: message.conversationId,
+      userId: ids.owner,
+    });
+    const rows = await t.run((ctx) => ctx.db.query("notifications").collect());
+    expect(rows.map((r) => [r.userId, r.read])).toEqual([[ids.owner, true]]);
+  });
 });
 
 describe("Ably publish", () => {
