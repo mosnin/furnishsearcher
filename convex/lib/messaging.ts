@@ -12,6 +12,58 @@ import { internal } from "../_generated/api";
 import { requireUser } from "./auth";
 import { conversationKey, requireMessagingAllowed } from "./messageAccess";
 import { userError } from "./errors";
+import { rateLimit } from "./rateLimit";
+import { notify } from "./notify";
+import {
+  MESSAGE_LIMITS,
+  MESSAGE_LIMIT_TEXT,
+  MESSAGE_LIMIT_WINDOWS,
+} from "./messageLimits";
+
+async function limitSends(
+  ctx: MutationCtx,
+  senderId: Id<"users">,
+  opensConversation: boolean,
+) {
+  if (opensConversation)
+    await rateLimit(ctx, `msg:new:${senderId}`, {
+      max: MESSAGE_LIMITS.newConversationsPerDay,
+      windowMs: MESSAGE_LIMIT_WINDOWS.day,
+      message: MESSAGE_LIMIT_TEXT.newConversations,
+    });
+  await rateLimit(ctx, `msg:hour:${senderId}`, {
+    max: MESSAGE_LIMITS.perHour,
+    windowMs: MESSAGE_LIMIT_WINDOWS.hour,
+    message: MESSAGE_LIMIT_TEXT.hour,
+  });
+  await rateLimit(ctx, `msg:day:${senderId}`, {
+    max: MESSAGE_LIMITS.perDay,
+    windowMs: MESSAGE_LIMIT_WINDOWS.day,
+    message: MESSAGE_LIMIT_TEXT.day,
+  });
+}
+
+/** Path of a conversation in the inbox, used by notifications and emails. */
+export const conversationHref = (conversationId: Id<"conversations">) =>
+  `/dashboard/messages?conv=${conversationId}`;
+
+/**
+ * After a message or read commits: a best-effort Ably ping, scheduled only when
+ * the deployment has a key, so a deployment without realtime runs no action.
+ */
+export async function pingConversation(
+  ctx: MutationCtx,
+  conversationId: Id<"conversations">,
+  event: "message" | "read",
+  data: Record<string, string>,
+) {
+  if (!process.env.ABLY_API_KEY) return;
+  await ctx.scheduler.runAfter(0, internal.realtime.publish, {
+    conversationId,
+    event,
+    data,
+  });
+}
 
 export async function sendListingMessage(
   ctx: MutationCtx,
@@ -122,6 +174,9 @@ export async function sendListingMessage(
         "This housing request does not belong to these offer participants.",
       );
   }
+  // After every refusal above, so a rejected send never uses up the quota. An
+  // idempotent retry returned earlier and is not counted again.
+  await limitSends(ctx, sender._id, !existing);
   const key = conversationKey(sender._id, receiver._id, listing._id),
     now = Date.now();
   const patch = {
@@ -210,5 +265,18 @@ export async function sendListingMessage(
   );
   if (responseChanged) await syncRecommendation(ctx, listing);
   await ctx.scheduler.runAfter(0, internal.messageEmails.notify, { messageId });
+  // One unread notification per conversation: later messages refresh it.
+  await notify(ctx, {
+    userId: receiver._id,
+    kind: "message",
+    title: `New message from ${sender.name.trim() || "a globe member"}`,
+    body: content.slice(0, 160),
+    href: conversationHref(conversationId),
+    groupKey: `message:${conversationId}`,
+  });
+  await pingConversation(ctx, conversationId, "message", {
+    messageId,
+    senderId: sender._id,
+  });
   return { messageId, conversationId };
 }
