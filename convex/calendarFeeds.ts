@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import {
+  action,
   httpAction,
   mutation,
   query,
@@ -16,6 +17,12 @@ import { requireUser } from "./lib/auth";
 import { refreshCoverage, removeFeed } from "./lib/calendarFeeds";
 import { DAY } from "../lib/stays";
 import { userError } from "./lib/errors";
+import {
+  buildIcs,
+  exportTokenFromPath,
+  hashExportToken,
+  newExportToken,
+} from "../lib/calendar-export";
 
 const HOUR = 3600000;
 async function ownedListing(
@@ -293,15 +300,160 @@ export const refreshDue = internalMutation({
   },
 });
 
+// ---------------------------------------------------------------------------
+// iCal export (area B). One secret token per listing; only its SHA-256 hash is
+// stored in `calendarExports`. Creating a link replaces the previous one.
+
+const EXPORT_PAST_DAYS = 30;
+const EXPORT_MAX_EVENTS = 2000;
+
+/** Whether the listing has an export link, without revealing it. */
+export const exportStatus = query({
+  args: { listingId: v.id("listings") },
+  returns: v.union(
+    v.null(),
+    v.object({ createdAt: v.number(), rotatedAt: v.union(v.number(), v.null()) }),
+  ),
+  handler: async (ctx, args) => {
+    await ownedListing(ctx, args.listingId);
+    const row = await ctx.db
+      .query("calendarExports")
+      .withIndex("by_listing", (q) => q.eq("listingId", args.listingId))
+      .first();
+    return row ? { createdAt: row.createdAt, rotatedAt: row.rotatedAt ?? null } : null;
+  },
+});
+
+export const storeExport = internalMutation({
+  args: { listingId: v.id("listings"), tokenHash: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const listing = await ownedListing(ctx, args.listingId);
+    const rows = await ctx.db
+      .query("calendarExports")
+      .withIndex("by_listing", (q) => q.eq("listingId", args.listingId))
+      .take(10);
+    const now = Date.now();
+    if (rows[0]) {
+      await ctx.db.patch(rows[0]._id, { tokenHash: args.tokenHash, rotatedAt: now });
+      for (const extra of rows.slice(1)) await ctx.db.delete(extra._id);
+    } else
+      await ctx.db.insert("calendarExports", {
+        listingId: listing._id,
+        landlordId: listing.landlordId,
+        tokenHash: args.tokenHash,
+        createdAt: now,
+      });
+    return null;
+  },
+});
+
 /**
- * GET /ical/<token>.ics: a listing's booked dates for other calendars (area B).
- * The token is a per-listing secret stored only as a hash in `calendarExports`.
- * Phase 1B stub: no tokens exist yet, so every request is answered 404.
+ * Creates (or replaces) the listing's export link and returns its token once.
+ * The token is generated in an action, outside the deterministic mutation
+ * runtime. Anyone holding the link can read the listing's busy dates, so
+ * replacing it revokes the old link immediately.
  */
-export const exportIcal = httpAction(
-  async () =>
-    new Response("Calendar not found", {
-      status: 404,
-      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+export const createExport = action({
+  args: { listingId: v.id("listings") },
+  returns: v.object({ token: v.string(), path: v.string() }),
+  handler: async (ctx, args) => {
+    const token = newExportToken();
+    await ctx.runMutation(internal.calendarFeeds.storeExport, {
+      listingId: args.listingId,
+      tokenHash: await hashExportToken(token),
+    });
+    return { token, path: `/ical/${token}.ics` };
+  },
+});
+
+export const revokeExport = mutation({
+  args: { listingId: v.id("listings") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await ownedListing(ctx, args.listingId);
+    const rows = await ctx.db
+      .query("calendarExports")
+      .withIndex("by_listing", (q) => q.eq("listingId", args.listingId))
+      .take(10);
+    for (const row of rows) await ctx.db.delete(row._id);
+    return null;
+  },
+});
+
+export const exportFeed = internalQuery({
+  args: { tokenHash: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      title: v.string(),
+      events: v.array(
+        v.object({
+          id: v.string(),
+          startDate: v.number(),
+          endDate: v.number(),
+          kind: v.union(v.literal("booked"), v.literal("blocked")),
+        }),
+      ),
     }),
-);
+  ),
+  handler: async (ctx, args) => {
+    const row = await ctx.db
+      .query("calendarExports")
+      .withIndex("by_token_hash", (q) => q.eq("tokenHash", args.tokenHash))
+      .unique();
+    if (!row) return null;
+    const listing = await ctx.db.get(row.listingId);
+    if (!listing || listing.landlordId !== row.landlordId) return null;
+    const from = Math.floor(Date.now() / DAY) * DAY - EXPORT_PAST_DAYS * DAY;
+    const blocks = await ctx.db
+      .query("availabilityBlocks")
+      .withIndex("by_listing_end", (q) =>
+        q.eq("listingId", listing._id).gt("endDate", from),
+      )
+      .take(EXPORT_MAX_EVENTS);
+    return {
+      title: `${listing.title || "Rental"} · globe`,
+      // Imported Airbnb/Vrbo dates are left out, so a two-way sync cannot echo
+      // another platform's bookings back to it.
+      events: blocks
+        .filter((b) => !b.calendarFeedId)
+        .map((b) => ({
+          id: b._id,
+          startDate: b.startDate,
+          endDate: b.endDate,
+          kind: b.type === "booked" ? ("booked" as const) : ("blocked" as const),
+        })),
+    };
+  },
+});
+
+const notFound = () =>
+  new Response("Calendar not found", {
+    status: 404,
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+  });
+
+/**
+ * GET /ical/<token>.ics: a listing's booked and blocked dates for other
+ * calendars. Unknown, revoked and malformed tokens all answer 404.
+ */
+export const exportIcal = httpAction(async (ctx, request) => {
+  const token = exportTokenFromPath(new URL(request.url).pathname);
+  if (!token) return notFound();
+  const feed = await ctx.runQuery(internal.calendarFeeds.exportFeed, {
+    tokenHash: await hashExportToken(token),
+  });
+  if (!feed) return notFound();
+  return new Response(
+    buildIcs({ calendarName: feed.title, events: feed.events, now: Date.now() }),
+    {
+      status: 200,
+      headers: {
+        "Content-Type": "text/calendar; charset=utf-8",
+        "Cache-Control": "private, max-age=300",
+        "X-Robots-Tag": "noindex",
+      },
+    },
+  );
+});

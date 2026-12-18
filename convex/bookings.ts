@@ -26,6 +26,19 @@ import {
 import { blockState, requireMessagingAllowed } from "./lib/messageAccess";
 import { sendListingMessage } from "./lib/messaging";
 import { userError } from "./lib/errors";
+import { requireUser } from "./lib/auth";
+import { cancellationPolicy as cancellationPolicyValidator } from "./validators/listingDetails";
+import {
+  emptyListingDetails,
+  validateStayPolicy,
+} from "../lib/listing-details";
+import { monthlyRateCents } from "./lib/threadContext";
+import { stayPhase } from "../lib/stays";
+import type { Id } from "./_generated/dataModel";
+import type { QueryCtx } from "./_generated/server";
+
+const nullable = <T extends Parameters<typeof v.union>[0]>(value: T) =>
+  v.union(value, v.null());
 function reason(value: string) {
   const r = value.trim();
   if (r.length < 10 || r.length > 2000)
@@ -50,6 +63,36 @@ export const get = query({
     reviewEnd: v.number(),
     cannotMessage: v.boolean(),
     calendarReserved: v.union(v.boolean(), v.null()),
+    viewer: v.union(v.literal("owner"), v.literal("traveler")),
+    phase: nullable(
+      v.union(v.literal("upcoming"), v.literal("in_stay"), v.literal("completed")),
+    ),
+    /** Monthly rate in cents: the offer's rate, else the listing's current one. */
+    monthlyRateCents: nullable(v.number()),
+    fees: v.array(
+      v.object({
+        name: v.string(),
+        amount: v.number(),
+        refundable: v.boolean(),
+        frequency: v.union(v.literal("once"), v.literal("monthly")),
+      }),
+    ),
+    cancellationPolicy: nullable(cancellationPolicyValidator),
+    /**
+     * Exact address and check-in instructions. The traveler receives them only
+     * once the stay is confirmed (`accepted`); the owner always does.
+     */
+    arrival: nullable(
+      v.object({
+        address: v.string(),
+        city: v.string(),
+        state: v.string(),
+        zip: v.string(),
+        checkInInstructions: nullable(v.string()),
+      }),
+    ),
+    city: v.string(),
+    state: v.string(),
   }),
   handler: async (ctx, { id }) => {
     const { user, inquiry: i } = await requireBooking(ctx, id),
@@ -66,7 +109,30 @@ export const get = query({
         calendarReserved = false;
       }
     }
+    const owner = user._id === i.landlordId;
+    const ownedListing = l && l.landlordId === i.landlordId ? l : null;
+    const revealed = owner || i.status === "accepted";
     return {
+      viewer: owner ? ("owner" as const) : ("traveler" as const),
+      phase: stayPhase(i),
+      monthlyRateCents:
+        i.offerMonthlyRateCents ??
+        (ownedListing ? monthlyRateCents(ownedListing.price) : null),
+      fees: ownedListing?.details?.fees ?? [],
+      cancellationPolicy: ownedListing?.details?.cancellationPolicy ?? null,
+      arrival:
+        revealed && ownedListing
+          ? {
+              address: ownedListing.address,
+              city: ownedListing.city,
+              state: ownedListing.state,
+              zip: ownedListing.zip,
+              checkInInstructions:
+                ownedListing.details?.checkInInstructions ?? null,
+            }
+          : null,
+      city: ownedListing?.city ?? "",
+      state: ownedListing?.state ?? "",
       inquiry: i,
       title: l?.title ?? "Past property",
       unitName: l?.unitName,
@@ -359,6 +425,58 @@ export const recordAgreed = mutation({
     return id;
   },
 });
+async function managedListing(
+  ctx: QueryCtx,
+  listingId: Id<"listings">,
+) {
+  const user = await requireUser(ctx),
+    listing = await ctx.db.get(listingId);
+  if (!listing || (listing.landlordId !== user._id && user.role !== "admin"))
+    throw userError("Only this property’s owner can manage its stay policy.");
+  return listing;
+}
+/** The owner's stay policy for the editor (private: includes check-in text). */
+export const stayPolicy = query({
+  args: { listingId: v.id("listings") },
+  returns: v.object({
+    checkInInstructions: v.string(),
+    cancellationPolicy: nullable(cancellationPolicyValidator),
+  }),
+  handler: async (ctx, args) => {
+    const listing = await managedListing(ctx, args.listingId);
+    return {
+      checkInInstructions: listing.details?.checkInInstructions ?? "",
+      cancellationPolicy: listing.details?.cancellationPolicy ?? null,
+    };
+  },
+});
+/**
+ * Saves check-in instructions (shown to a traveler only once their stay is
+ * confirmed) and the cancellation policy (public). Neither is listing content
+ * for staff review, so this does not change the listing's approval or revision.
+ */
+export const setStayPolicy = mutation({
+  args: {
+    listingId: v.id("listings"),
+    checkInInstructions: v.string(),
+    cancellationPolicy: nullable(cancellationPolicyValidator),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const listing = await managedListing(ctx, args.listingId);
+    const policy = validateStayPolicy({
+      checkInInstructions: args.checkInInstructions,
+      cancellationPolicy: args.cancellationPolicy ?? undefined,
+    });
+    const {
+      checkInInstructions: _instructions,
+      cancellationPolicy: _policy,
+      ...details
+    } = listing.details ?? emptyListingDetails();
+    await ctx.db.patch(listing._id, { details: { ...details, ...policy } });
+    return null;
+  },
+});
 export const linkLegacyBlocks = internalMutation({
   args: { cursor: v.union(v.string(), v.null()) },
   returns: v.object({
@@ -506,6 +624,14 @@ export const claimNotice = internalMutation({
       email: v.string(),
       attempt: v.number(),
       suppressed: v.boolean(),
+      action: eventAction,
+      origin: v.optional(v.literal("offer")),
+      listingTitle: v.string(),
+      moveIn: v.number(),
+      moveOut: v.number(),
+      reason: v.string(),
+      monthlyRateCents: v.optional(v.number()),
+      recipientIsOwner: v.boolean(),
     }),
   ),
   handler: async (ctx, args) => {
@@ -524,10 +650,21 @@ export const claimNotice = internalMutation({
       emailAttempt: attempt,
       emailAttemptedAt: Date.now(),
     });
+    const listing = i ? await ctx.db.get(i.listingId) : null;
     return {
       inquiryId: e.inquiryId,
       email: recipient?.email ?? "",
       attempt,
+      action: e.action,
+      ...(i?.origin ? { origin: i.origin } : {}),
+      listingTitle: listing?.title ?? "your stay",
+      moveIn: e.afterMoveIn,
+      moveOut: e.afterMoveOut,
+      reason: e.reason,
+      ...(i?.offerMonthlyRateCents !== undefined
+        ? { monthlyRateCents: i.offerMonthlyRateCents }
+        : {}),
+      recipientIsOwner: !!i && e.recipientId === i.landlordId,
       suppressed:
         !i ||
         !recipient ||

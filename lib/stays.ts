@@ -40,3 +40,249 @@ export function searchDateRange(value: string, now = new Date()) {
   if (/^\d{4}-\d{2}(-\d{2})?$/.test(value) && new Date(start).toISOString().slice(0, 10) !== (value.length === 7 ? `${value}-01` : value)) return {};
   return { moveIn: start, moveOut: start + 30 * DAY };
 }
+
+// ---------------------------------------------------------------------------
+// Booking lifecycle helpers (area B). Pure and shared by Convex and the UI.
+
+/** A traveler's request waits this long for the owner before it expires. */
+export const REQUEST_TTL = 2 * DAY;
+/** A host's special offer waits this long for the traveler before it expires. */
+export const OFFER_TTL = 2 * DAY;
+
+/**
+ * When a request or offer created at `now` for a stay starting `moveIn` stops
+ * being answerable: after the TTL, or once move-in day has passed (an owner
+ * cannot accept a past move-in), whichever comes first.
+ */
+export function answerBy(now: number, moveIn: number, ttl: number) {
+  return Math.min(now + ttl, moveIn + DAY);
+}
+
+type Answerable = { status: string; expiresAt?: number };
+/** True when an open request or offer is past its answer-by time. */
+export function isPastAnswerBy(i: Answerable, now = Date.now()) {
+  return (
+    (i.status === "pending" || i.status === "offered") &&
+    i.expiresAt !== undefined &&
+    i.expiresAt <= now
+  );
+}
+
+export type StayPhase = "upcoming" | "in_stay" | "completed";
+/**
+ * Derived phase of a confirmed stay (never stored). Dates are UTC midnights;
+ * checkout is exclusive, so the stay is complete on its checkout day.
+ */
+export function stayPhase(
+  i: { status: string; moveIn: number; moveOut: number },
+  now = Date.now(),
+): StayPhase | null {
+  if (i.status !== "accepted") return null;
+  const day = Math.floor(now / DAY) * DAY;
+  if (day < i.moveIn) return "upcoming";
+  if (day < i.moveOut) return "in_stay";
+  return "completed";
+}
+
+export type StayFee = {
+  name: string;
+  amount: number;
+  refundable: boolean;
+  frequency: "once" | "monthly";
+};
+export type StayEstimate = {
+  days: number;
+  months: number;
+  monthlyRateCents: number;
+  rentCents: number;
+  fees: { name: string; cents: number; refundable: boolean; frequency: "once" | "monthly" }[];
+  totalCents: number;
+  refundableCents: number;
+};
+/**
+ * Display-only estimate for a stay: rent prorated by 30-day months plus the
+ * listing's stated fees (monthly fees prorated the same way). globe does not
+ * take payment; the owner and traveler agree the real amount directly.
+ */
+export function stayEstimate(input: {
+  monthlyRateCents: number;
+  moveIn: number;
+  moveOut: number;
+  fees?: StayFee[];
+}): StayEstimate | null {
+  const days = (input.moveOut - input.moveIn) / DAY;
+  if (
+    !Number.isSafeInteger(input.monthlyRateCents) ||
+    input.monthlyRateCents <= 0 ||
+    !Number.isInteger(days) ||
+    days <= 0
+  )
+    return null;
+  const months = days / 30;
+  const rentCents = Math.round(input.monthlyRateCents * months);
+  const fees = (input.fees ?? []).map((fee) => {
+    const base = Math.round(fee.amount * 100);
+    return {
+      name: fee.name,
+      refundable: fee.refundable,
+      frequency: fee.frequency,
+      cents: fee.frequency === "monthly" ? Math.round(base * months) : base,
+    };
+  });
+  const feeCents = fees.reduce((sum, fee) => sum + fee.cents, 0);
+  return {
+    days,
+    months,
+    monthlyRateCents: input.monthlyRateCents,
+    rentCents,
+    fees,
+    totalCents: rentCents + feeCents,
+    refundableCents: fees
+      .filter((fee) => fee.refundable)
+      .reduce((sum, fee) => sum + fee.cents, 0),
+  };
+}
+
+/** "$2,100" or "$2,100.50". */
+export function formatCents(cents: number) {
+  const dollars = cents / 100;
+  return dollars.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: cents % 100 ? 2 : 0,
+    maximumFractionDigits: 2,
+  });
+}
+
+/** "Mar 1, 2027" in UTC, the calendar the stay dates are stored in. */
+export function stayDate(value: number) {
+  return new Date(value).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+export function stayRange(moveIn: number, moveOut: number) {
+  return `${stayDate(moveIn)} – ${stayDate(moveOut)}`;
+}
+
+export type InquiryStatus =
+  | "pending"
+  | "accepted"
+  | "declined"
+  | "withdrawn"
+  | "cancelled"
+  | "offered"
+  | "expired";
+/** Statuses that no longer hold or ask for dates. */
+export const CLOSED_STATUSES: readonly InquiryStatus[] = [
+  "declined",
+  "withdrawn",
+  "cancelled",
+  "expired",
+];
+export function statusLabel(status: InquiryStatus, origin?: "offer") {
+  switch (status) {
+    case "pending":
+      return "Awaiting owner";
+    case "offered":
+      return "Special offer";
+    case "accepted":
+      return "Confirmed";
+    case "declined":
+      return origin === "offer" ? "Offer declined" : "Declined";
+    case "withdrawn":
+      return origin === "offer" ? "Offer withdrawn" : "Withdrawn";
+    case "cancelled":
+      return "Cancelled";
+    case "expired":
+      return origin === "offer" ? "Offer expired" : "Expired";
+  }
+}
+export function statusTone(
+  status: InquiryStatus,
+): "neutral" | "positive" | "caution" | "critical" {
+  if (status === "accepted") return "positive";
+  if (status === "pending" || status === "offered") return "caution";
+  if (status === "cancelled") return "critical";
+  return "neutral";
+}
+
+export type BookingEventAction =
+  | "inquiry_created"
+  | "rental_tool_requested"
+  | "rental_tool_received"
+  | "rental_tool_owner_update"
+  | "document_shared"
+  | "document_received"
+  | "document_unshared"
+  | "confirmed"
+  | "declined"
+  | "withdrawn"
+  | "change_requested"
+  | "change_declined"
+  | "change_withdrawn"
+  | "dates_changed"
+  | "cancelled"
+  | "calendar_repaired"
+  | "offer_sent"
+  | "offer_accepted"
+  | "offer_declined"
+  | "expired";
+/**
+ * One sentence-case headline per booking event, written for the person the
+ * event is addressed to. Used for in-app notifications, email subjects and the
+ * booking history.
+ */
+export function bookingEventTitle(
+  action: BookingEventAction,
+  origin?: "offer",
+) {
+  switch (action) {
+    case "inquiry_created":
+      return "New stay request";
+    case "offer_sent":
+      return "You received a special offer";
+    case "offer_accepted":
+      return "Your special offer was accepted";
+    case "offer_declined":
+      return "Your special offer was declined";
+    case "confirmed":
+      return "Your stay is confirmed";
+    case "declined":
+      return "Your stay request was declined";
+    case "withdrawn":
+      return origin === "offer"
+        ? "A special offer was withdrawn"
+        : "A stay request was withdrawn";
+    case "expired":
+      return origin === "offer"
+        ? "Your special offer expired"
+        : "Your stay request expired";
+    case "change_requested":
+      return "A change to your stay was requested";
+    case "change_declined":
+      return "Your change request was declined";
+    case "change_withdrawn":
+      return "A change request was withdrawn";
+    case "dates_changed":
+      return "Your stay dates changed";
+    case "cancelled":
+      return "Your stay was cancelled";
+    case "calendar_repaired":
+      return "Your stay calendar was repaired";
+    case "rental_tool_requested":
+      return "A rental setup step was requested";
+    case "rental_tool_received":
+      return "A rental setup step was completed";
+    case "rental_tool_owner_update":
+      return "A rental setup step was updated";
+    case "document_shared":
+      return "A document was shared with you";
+    case "document_received":
+      return "A document was received";
+    case "document_unshared":
+      return "A document is no longer shared";
+  }
+}

@@ -1,4 +1,8 @@
-import { findActiveUser } from "./lib/auth";
+import { findActiveUser, requireUser } from "./lib/auth";
+import {
+  paginationOptsValidator,
+  paginationResultValidator,
+} from "convex/server";
 import type { MutationCtx } from "./_generated/server";
 import { publiclyVisible } from "./lib/publication";
 import { v } from "convex/values";
@@ -207,5 +211,152 @@ export const removeBlock = mutation({
       cursor: null,
     });
     return null;
+  },
+});
+
+/** Longest window `forOwner` reads, in days. */
+export const OWNER_CALENDAR_MAX_DAYS = 92;
+const DAY_MS = 86_400_000;
+const ownerBlock = v.object({
+  _id: v.id("availabilityBlocks"),
+  startDate: v.number(),
+  endDate: v.number(),
+  /** booking: a confirmed stay; manual: owner-blocked; imported: Airbnb/Vrbo. */
+  source: v.union(v.literal("booking"), v.literal("manual"), v.literal("imported")),
+  label: v.string(),
+  inquiryId: v.optional(v.id("bookingInquiries")),
+});
+const ownerHold = v.object({
+  inquiryId: v.id("bookingInquiries"),
+  status: v.union(v.literal("pending"), v.literal("offered")),
+  moveIn: v.number(),
+  moveOut: v.number(),
+  guestName: v.string(),
+  expiresAt: v.optional(v.number()),
+});
+
+/** First name only: the calendar is a glanceable view, not a guest record. */
+function firstName(user: Doc<"users"> | null) {
+  const name = (user?.displayName ?? user?.name ?? "").trim();
+  return name.split(/\s+/)[0] || "Traveler";
+}
+
+/**
+ * Multi-listing host calendar (03 7d). Pages through the owner's rentals
+ * (at most 12 per page) and returns, for a window of at most 92 days, each
+ * rental's blocks plus open requests and offers that overlap the window.
+ * Every read is bounded: 200 blocks and 20 open requests per rental.
+ */
+export const forOwner = query({
+  args: {
+    start: v.number(),
+    days: v.number(),
+    paginationOpts: paginationOptsValidator,
+  },
+  returns: paginationResultValidator(
+    v.object({
+      listingId: v.id("listings"),
+      title: v.string(),
+      unitName: v.optional(v.string()),
+      city: v.string(),
+      status: v.string(),
+      blocks: v.array(ownerBlock),
+      holds: v.array(ownerHold),
+      truncated: v.boolean(),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    if (user.role !== "landlord")
+      throw userError("Only property owners have a host calendar.");
+    if (
+      !Number.isSafeInteger(args.start) ||
+      args.start % DAY_MS !== 0 ||
+      !Number.isInteger(args.days) ||
+      args.days < 1 ||
+      args.days > OWNER_CALENDAR_MAX_DAYS
+    )
+      throw userError("Choose a calendar window of up to 92 days.");
+    const end = args.start + args.days * DAY_MS;
+    const result = await ctx.db
+      .query("listings")
+      .withIndex("by_owner_created", (q) => q.eq("landlordId", user._id))
+      .order("desc")
+      .paginate({
+        ...args.paginationOpts,
+        numItems: Math.max(1, Math.min(12, args.paginationOpts.numItems)),
+      });
+    const names = new Map<string, string>();
+    const guest = async (id: Doc<"users">["_id"]) => {
+      if (!names.has(id)) names.set(id, firstName(await ctx.db.get(id)));
+      return names.get(id)!;
+    };
+    const page = [];
+    for (const listing of result.page) {
+      const raw = await ctx.db
+        .query("availabilityBlocks")
+        .withIndex("by_listing_end", (q) =>
+          q.eq("listingId", listing._id).gt("endDate", args.start),
+        )
+        .take(201);
+      const inWindow = raw.slice(0, 200).filter((b) => b.startDate < end);
+      const blocks = [];
+      for (const block of inWindow) {
+        const booking = block.inquiryId ? await ctx.db.get(block.inquiryId) : null;
+        const source = block.calendarFeedId
+          ? ("imported" as const)
+          : booking || block.type === "booked"
+            ? ("booking" as const)
+            : ("manual" as const);
+        blocks.push({
+          _id: block._id,
+          startDate: block.startDate,
+          endDate: block.endDate,
+          source,
+          label:
+            booking && booking.landlordId === user._id
+              ? await guest(booking.tenantId)
+              : source === "imported"
+                ? (block.title?.trim() || "Imported")
+                : (block.title?.trim() || (source === "booking" ? "Booked" : "Blocked")),
+          ...(booking && booking.landlordId === user._id
+            ? { inquiryId: booking._id }
+            : {}),
+        });
+      }
+      const holds = [];
+      for (const status of ["pending", "offered"] as const) {
+        const open = await ctx.db
+          .query("bookingInquiries")
+          .withIndex("by_listingId_and_status", (q) =>
+            q.eq("listingId", listing._id).eq("status", status),
+          )
+          .take(20);
+        for (const i of open) {
+          if (i.landlordId !== user._id || i.moveIn >= end || i.moveOut <= args.start)
+            continue;
+          if (i.expiresAt !== undefined && i.expiresAt <= Date.now()) continue;
+          holds.push({
+            inquiryId: i._id,
+            status,
+            moveIn: i.moveIn,
+            moveOut: i.moveOut,
+            guestName: await guest(i.tenantId),
+            ...(i.expiresAt !== undefined ? { expiresAt: i.expiresAt } : {}),
+          });
+        }
+      }
+      page.push({
+        listingId: listing._id,
+        title: listing.title || "Untitled property",
+        ...(listing.unitName ? { unitName: listing.unitName } : {}),
+        city: listing.city,
+        status: listing.status,
+        blocks,
+        holds,
+        truncated: raw.length > 200,
+      });
+    }
+    return { ...result, page };
   },
 });

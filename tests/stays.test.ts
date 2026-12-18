@@ -14,3 +14,82 @@ describe("monthly stay dates", () => {
     expect(isAvailable({ availableFrom: 0, minStay: 1 }, [{ startDate: 30 * DAY, endDate: 60 * DAY }], 0, 30 * DAY)).toBe(true);
   });
 });
+
+import {
+  answerBy,
+  formatCents,
+  isPastAnswerBy,
+  stayEstimate,
+  stayPhase,
+  statusLabel,
+} from "../lib/stays";
+import {
+  emptyListingDetails,
+  validateListingDetails,
+  validateStayPolicy,
+  withStayPolicy,
+} from "../lib/listing-details";
+
+describe("booking lifecycle helpers", () => {
+  const moveIn = 100 * DAY,
+    moveOut = 190 * DAY;
+  it("derives the phase of a confirmed stay from UTC days, never storing it", () => {
+    const stay = { status: "accepted", moveIn, moveOut };
+    expect(stayPhase(stay, moveIn - 1)).toBe("upcoming");
+    expect(stayPhase(stay, moveIn + 5)).toBe("in_stay");
+    expect(stayPhase(stay, moveOut - 1)).toBe("in_stay");
+    expect(stayPhase(stay, moveOut)).toBe("completed");
+    expect(stayPhase({ ...stay, status: "pending" }, moveIn)).toBeNull();
+  });
+  it("estimates rent and fees for display only", () => {
+    const estimate = stayEstimate({
+      monthlyRateCents: 210_000,
+      moveIn,
+      moveOut,
+      fees: [
+        { name: "Cleaning", amount: 150, refundable: false, frequency: "once" },
+        { name: "Deposit", amount: 1000, refundable: true, frequency: "once" },
+        { name: "Utilities", amount: 80.5, refundable: false, frequency: "monthly" },
+      ],
+    })!;
+    expect(estimate.months).toBe(3);
+    expect(estimate.rentCents).toBe(630_000);
+    expect(estimate.fees.map((f) => f.cents)).toEqual([15_000, 100_000, 24_150]);
+    expect(estimate.totalCents).toBe(630_000 + 15_000 + 100_000 + 24_150);
+    expect(estimate.refundableCents).toBe(100_000);
+    expect(stayEstimate({ monthlyRateCents: 0, moveIn, moveOut })).toBeNull();
+    expect(stayEstimate({ monthlyRateCents: 100, moveIn: moveOut, moveOut: moveIn })).toBeNull();
+    expect(formatCents(210_000)).toBe("$2,100");
+    expect(formatCents(210_050)).toBe("$2,100.50");
+  });
+  it("bounds the answer window by move-in day", () => {
+    expect(answerBy(0, 10 * DAY, 2 * DAY)).toBe(2 * DAY);
+    expect(answerBy(0, 0, 2 * DAY)).toBe(DAY);
+    expect(isPastAnswerBy({ status: "pending", expiresAt: 5 }, 5)).toBe(true);
+    expect(isPastAnswerBy({ status: "pending", expiresAt: 5 }, 4)).toBe(false);
+    expect(isPastAnswerBy({ status: "accepted", expiresAt: 5 }, 9)).toBe(false);
+    expect(isPastAnswerBy({ status: "pending" }, 9)).toBe(false);
+    expect(statusLabel("expired", "offer")).toBe("Offer expired");
+  });
+  it("keeps the stored stay policy through a listing content save", () => {
+    const stored = {
+      ...emptyListingDetails(),
+      checkInInstructions: "Lockbox 4417",
+      cancellationPolicy: "strict" as const,
+    };
+    const edited = withStayPolicy(
+      validateListingDetails({ ...stored, rules: "No parties" }),
+      stored,
+    );
+    expect(edited).toMatchObject({
+      rules: "No parties",
+      checkInInstructions: "Lockbox 4417",
+      cancellationPolicy: "strict",
+    });
+    expect(withStayPolicy(emptyListingDetails(), undefined)).toEqual(emptyListingDetails());
+    expect(validateStayPolicy({ checkInInstructions: "  " })).toEqual({});
+    expect(() =>
+      validateStayPolicy({ cancellationPolicy: "lenient" as never }),
+    ).toThrow("cancellation policy");
+  });
+});

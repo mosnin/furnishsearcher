@@ -104,6 +104,9 @@ export const inquiries = query({
       createdAt: v.number(),
       originalRequest: v.optional(originalRequest),
       explicitlyLinked: v.boolean(),
+      origin: v.optional(v.literal("offer")),
+      offerMonthlyRateCents: v.optional(v.number()),
+      expiresAt: v.optional(v.number()),
     }),
   ),
   handler: async (ctx, args) => {
@@ -138,6 +141,11 @@ export const inquiries = query({
           createdAt: i.createdAt,
           originalRequest: i.originalRequest,
           explicitlyLinked: i.conversationId === conv._id,
+          ...(i.origin ? { origin: i.origin } : {}),
+          ...(i.offerMonthlyRateCents !== undefined
+            ? { offerMonthlyRateCents: i.offerMonthlyRateCents }
+            : {}),
+          ...(i.expiresAt !== undefined ? { expiresAt: i.expiresAt } : {}),
         })),
     };
   },

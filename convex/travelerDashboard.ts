@@ -42,6 +42,25 @@ export const account = query({
         .first(),
     ]);
     const tasks = [];
+    // An open special offer is time-limited, so it leads the list.
+    const offer = await ctx.db
+      .query("bookingInquiries")
+      .withIndex("by_tenant_status_end", (q) =>
+        q.eq("tenantId", user._id).eq("status", "offered").gt("moveOut", day),
+      )
+      .take(10)
+      .then((rows) =>
+        rows.find((i) => i.expiresAt === undefined || i.expiresAt > checkedAt),
+      );
+    if (offer)
+      tasks.push({
+        id: `offer-${offer._id}`,
+        title: "Answer your special offer",
+        detail:
+          "An owner offered you dates and a monthly rate. It expires if you don’t accept or decline it in time.",
+        href: `/dashboard/inquiries/${offer._id}`,
+        optional: false,
+      });
     if (!user.bio?.trim())
       tasks.push({
         id: "introduction",
