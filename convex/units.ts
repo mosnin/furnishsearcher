@@ -1,4 +1,5 @@
 import { normalizeSearch } from "../lib/search";
+import { buildSearchText } from "../lib/taxonomy";
 import { setupIssues } from "./lib/unitSetup";
 import { v } from "convex/values";
 import {
@@ -243,7 +244,11 @@ export const syncLocation = internalMutation({
         propertyLocationVersion: p.locationVersion,
       };
       if (p.mapLatitude === undefined) await removeGeo(ctx, l);
-      await ctx.db.patch(l._id, patch);
+      // City, state and zip are part of the full-text search field.
+      await ctx.db.patch(l._id, {
+        ...patch,
+        searchText: buildSearchText({ ...l, ...patch }),
+      });
       const updated = { ...l, ...patch };
       await syncGeo(ctx, updated);
       await reconcileListing(ctx, updated);
