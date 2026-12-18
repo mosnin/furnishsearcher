@@ -61,6 +61,20 @@ function findLocation(text: string): { city?: string; state?: string } {
 const titleCase = (value: string) =>
   value.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 
+/** Words that, just before a feature, mean the traveler does not want it. */
+const NEGATION = /\b(?:no|not|without|non|nor)[- ](?:\w+[- ]){0,2}$/i;
+
+/**
+ * Whether the text asks for a feature: some mention of it is not negated
+ * ("no pets", "without parking", "not pet friendly" do not count).
+ */
+function wants(text: string, pattern: RegExp): boolean {
+  const global = new RegExp(pattern.source, pattern.flags.replace("g", "") + "g");
+  for (const match of text.matchAll(global))
+    if (!NEGATION.test(text.slice(0, match.index))) return true;
+  return false;
+}
+
 /** Parses a stay description. Invalid combinations are dropped, never thrown. */
 export function parseIntent(text: string): Intent {
   const q = text.replace(/\s+/g, " ").trim();
@@ -116,12 +130,12 @@ export function parseIntent(text: string): Intent {
   );
   if (types.length) input.propertyTypes = types;
 
-  if (/\bpets?\b|\bdogs?\b|\bcats?\b|pet[- ]friendly/i.test(q))
+  if (wants(q, /\bpets?\b|\bdogs?\b|\bcats?\b|pet[- ]friendly/i))
     input.petFriendly = true;
-  if (/\bparking\b|\bgarage\b/i.test(q)) input.parkingIncluded = true;
-  if (/\butilities\b|\bbills included\b/i.test(q))
+  if (wants(q, /\bparking\b|\bgarage\b/i)) input.parkingIncluded = true;
+  if (wants(q, /\butilities\b|\bbills included\b/i))
     input.utilitiesIncluded = true;
-  const amenities = AMENITY_WORDS.filter(([pattern]) => pattern.test(q)).map(
+  const amenities = AMENITY_WORDS.filter(([pattern]) => wants(q, pattern)).map(
     ([, amenity]) => amenity,
   );
   if (amenities.length) input.amenities = [...new Set(amenities)];

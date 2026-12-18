@@ -143,7 +143,7 @@ function PhoneReveal({
     return (
       <Link
         className="w-property-contact-button"
-        href={`/sign-in?redirect_url=${encodeURIComponent(`/listings/${listingId}`)}`}
+        href={`/sign-in?redirect=${encodeURIComponent(`/listings/${listingId}`)}`}
       >
         Sign in for phone contact
       </Link>

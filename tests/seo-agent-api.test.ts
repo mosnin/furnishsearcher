@@ -420,6 +420,24 @@ describe("/api/v1/intent", () => {
     expect(swapped.city).toBe("Austin");
     expect(parseIntent("").filters).toEqual(parseIntent("   ").filters);
   });
+
+  it("does not read a negated feature as a wish for it", () => {
+    for (const text of [
+      "no pets, 1 bedroom in Austin",
+      "studio in Denver without pets",
+      "not pet friendly please",
+      "no dogs or cats",
+    ])
+      expect(parseIntent(text).filters.petFriendly, text).toBeUndefined();
+    expect(parseIntent("no parking needed").filters.parkingIncluded).toBeUndefined();
+    expect(parseIntent("without a pool").filters.amenities).toBeUndefined();
+    // A later, positive mention still counts.
+    expect(parseIntent("no smoking, pets ok").filters.petFriendly).toBe(true);
+    expect(parseIntent("with parking, no pets").filters).toMatchObject({
+      parkingIncluded: true,
+    });
+    expect(parseIntent("with parking, no pets").filters.petFriendly).toBeUndefined();
+  });
 });
 
 describe("/api/v1/search", () => {
