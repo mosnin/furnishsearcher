@@ -80,8 +80,10 @@ function Detail({ detail }: { detail?: string }) {
   }
   if (!parsed || typeof parsed !== "object")
     return <small className="ds-admin-quote">{String(parsed)}</small>;
+  // Raw document ids (caseId, listingId) mean nothing to a reader; the target
+  // column already links the subject.
   const entries = Object.entries(parsed as Record<string, unknown>).filter(
-    ([, value]) => value !== undefined && value !== "",
+    ([key, value]) => value !== undefined && value !== "" && !/Id$/.test(key),
   );
   if (!entries.length) return null;
   return (

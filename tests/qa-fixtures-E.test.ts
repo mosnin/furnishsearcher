@@ -316,7 +316,7 @@ beforeAll(async () => {
         action: "listing.hold",
         targetType: "listings",
         targetId: bungalow,
-        detail: { caseNote: "Photos showed a different address." },
+        detail: { caseId, note: "Photos showed a different address." },
         at: 40,
       },
       {
@@ -324,7 +324,7 @@ beforeAll(async () => {
         action: "listing.release",
         targetType: "listings",
         targetId: bungalow,
-        detail: { caseNote: "Owner replaced the photos." },
+        detail: { caseId, note: "Owner replaced the photos." },
         at: 39,
       },
       {

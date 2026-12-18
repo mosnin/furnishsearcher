@@ -26,6 +26,7 @@ import {
   Textarea,
   caseKinds,
   formatDateTime,
+  subjectLabel,
 } from "@/components/admin/admin-ui";
 import { errorMessage } from "@/lib/errors";
 
@@ -151,7 +152,7 @@ export default function CasePage({
     <div className="ds-page">
       <PageHeader
         eyebrow={caseKinds[ticket.kind] ?? "Support case"}
-        title={ticket.subject}
+        title={subjectLabel(ticket.subject)}
         description={`Reference ${id}`}
         action={<ActionLink href={back}>Back to cases</ActionLink>}
       />

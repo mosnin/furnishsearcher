@@ -13,6 +13,7 @@ import {
   DirectoryFoot,
   caseKinds,
   formatDateTime,
+  subjectLabel,
 } from "@/components/admin/admin-ui";
 
 export default function SupportCasesPage() {
@@ -64,7 +65,7 @@ export default function SupportCasesPage() {
                   <tr key={c._id}>
                     <td>
                       <Link href={`/dashboard/support/${c._id}`}>
-                        <strong>{c.subject}</strong>
+                        <strong>{subjectLabel(c.subject)}</strong>
                       </Link>
                     </td>
                     <td>{caseKinds[c.kind]}</td>

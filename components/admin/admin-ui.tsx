@@ -18,6 +18,19 @@ export const roleLabels: Record<string, string> = {
   admin: "Platform admin",
 };
 
+/**
+ * The contact form stores its subjects in Title Case (they are the values the
+ * server accepts); show them in Globe's sentence case.
+ */
+const subjectLabels: Record<string, string> = {
+  "General Inquiry": "General inquiry",
+  "Report a Listing": "Report a listing",
+  "Landlord Support": "Landlord support",
+  "Technical Issue": "Technical issue",
+  Partnership: "Partnership",
+};
+export const subjectLabel = (subject: string) => subjectLabels[subject] ?? subject;
+
 export function AccountState({
   offboarded,
   suspendedAt,

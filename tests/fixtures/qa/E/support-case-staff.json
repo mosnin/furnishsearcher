@@ -9,10 +9,10 @@
   },
   "results": {
     "support:get": {
-      "_creationTime": 1796914920002,
+      "_creationTime": 1796914920001,
       "_id": "00000000000000010076supportCases",
       "body": "The host of the South Congress loft asked me to confirm my move-in date by text instead of in the app. Is that allowed?",
-      "createdAt": 1796914920002,
+      "createdAt": 1796914920001,
       "email": "jordan.lee@example.test",
       "isStaff": true,
       "kind": "support",

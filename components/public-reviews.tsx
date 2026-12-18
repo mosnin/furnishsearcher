@@ -19,7 +19,7 @@ export function PublicReviews(props: {
       {status === "LoadingFirstPage" ? (
         <p role="status">Loading reviews…</p>
       ) : results.length === 0 && status === "Exhausted" ? (
-        <p className="text-sm text-slate-600">No published reviews yet.</p>
+        <p className="text-sm text-muted-foreground">No published reviews yet.</p>
       ) : (
         results.map((r) => <ReviewCard key={r._id} {...r} reviewId={r._id} />)
       )}

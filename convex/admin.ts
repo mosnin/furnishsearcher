@@ -178,7 +178,10 @@ async function targetName(ctx: QueryCtx, row: Doc<"auditLog">) {
   return undefined;
 }
 
-/** Audit log, newest first, optionally for one target or one actor. */
+/** Rows one type-filtered audit page reads at most. */
+const AUDIT_SCAN = 1000;
+
+/** Audit log, newest first, optionally for one target type, one target or one actor. */
 export const auditLog = query({
   args: {
     paginationOpts: paginationOptsValidator,
@@ -200,14 +203,26 @@ export const auditLog = query({
           .withIndex("by_target", (q) =>
             q.eq("targetType", targetType).eq("targetId", targetId),
           )
+          .order("desc")
+          .paginate(opts)
       : actorId
         ? ctx.db
             .query("auditLog")
             .withIndex("by_actor", (q) => q.eq("actorId", actorId))
-        : ctx.db.query("auditLog").withIndex("by_created")
-    )
-      .order("desc")
-      .paginate(opts);
+            .order("desc")
+            .paginate(opts)
+        : targetType
+          ? // A type alone has no time-ordered index (by_target sorts by target
+            // id first), so filter the time index. maximumRowsRead keeps each
+            // page bounded when the type is rare; the page may then be short
+            // and the console loads further.
+            ctx.db
+              .query("auditLog")
+              .withIndex("by_created")
+              .order("desc")
+              .filter((q) => q.eq(q.field("targetType"), targetType))
+              .paginate({ ...opts, maximumRowsRead: AUDIT_SCAN })
+          : ctx.db.query("auditLog").withIndex("by_created").order("desc").paginate(opts));
     const page = [];
     for (const row of result.page) {
       const actor = row.actorId ? await ctx.db.get(row.actorId) : null;

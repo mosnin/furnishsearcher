@@ -53,7 +53,7 @@
           "actorId": "000000000000000000000010004users",
           "actorName": "Sam Rivera",
           "createdAt": 1793545200000,
-          "detail": "{\"caseNote\":\"Owner replaced the photos.\"}",
+          "detail": "{\"caseId\":\"00000000000000010076supportCases\",\"note\":\"Owner replaced the photos.\"}",
           "targetId": "000000000000000000010006listings",
           "targetName": "Quiet Travis Heights bungalow",
           "targetType": "listings"
@@ -65,7 +65,7 @@
           "actorId": "000000000000000000000010004users",
           "actorName": "Sam Rivera",
           "createdAt": 1793458800000,
-          "detail": "{\"caseNote\":\"Photos showed a different address.\"}",
+          "detail": "{\"caseId\":\"00000000000000010076supportCases\",\"note\":\"Photos showed a different address.\"}",
           "targetId": "000000000000000000010006listings",
           "targetName": "Quiet Travis Heights bungalow",
           "targetType": "listings"

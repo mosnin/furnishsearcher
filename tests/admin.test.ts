@@ -325,3 +325,47 @@ describe("static gates", () => {
       expect(readFileSync(file, "utf8").toLowerCase(), file).not.toContain("furnishfinder");
   });
 });
+
+describe("audit log type filter (review regression)", () => {
+  it("returns only rows of the chosen target type when no target id is given", async () => {
+    const w = await world();
+    await w.as.admin.mutation(api.admin.suspendUser, {
+      userId: w.ids.landlord,
+      reason: "Listing photos copied from another site",
+    });
+    await settle(w);
+    await w.t.run((ctx) =>
+      ctx.db.insert("auditLog", {
+        actorId: w.ids.admin,
+        action: "listing.hold",
+        targetType: "listings",
+        targetId: w.ids.listings[0],
+        createdAt: QA_NOW + 1,
+      }),
+    );
+    const listings = await w.as.admin.query(api.admin.auditLog, {
+      ...page(),
+      targetType: "listings",
+    });
+    expect(listings.page.map((r) => r.action)).toEqual(["listing.hold"]);
+    const users = await w.as.admin.query(api.admin.auditLog, {
+      ...page(),
+      targetType: "users",
+    });
+    expect(users.page.map((r) => r.action)).toEqual(["user.suspend"]);
+    const everything = await w.as.admin.query(api.admin.auditLog, page());
+    expect(everything.page.map((r) => r.action).sort()).toEqual(["listing.hold", "user.suspend"]);
+  });
+});
+
+describe("admin access coverage (review regression)", () => {
+  it("the access test names every public function admin.ts exports", () => {
+    const source = readFileSync(join(__dirname, "../convex/admin.ts"), "utf8");
+    const exported = [...source.matchAll(/^export const (\w+) = (?:query|mutation|action)\(/gm)]
+      .map((m) => m[1])
+      .sort();
+    const tested = readFileSync(__filename, "utf8");
+    for (const fn of exported) expect(tested, `admin.${fn} is not in the access test`).toContain(`api.admin.${fn},`);
+    expect(exported.length).toBeGreaterThanOrEqual(10);
+  });
+});
