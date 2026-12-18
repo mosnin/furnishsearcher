@@ -1,6 +1,14 @@
 import { v } from "convex/values";
 import { action, httpAction, query } from "./_generated/server";
 import { notAvailable } from "./lib/stubs";
+import { userError } from "./lib/errors";
+
+// Uploading and deleting video is for signed-in owners only. The stubs keep
+// that guard so the final implementation starts from it (00-plan 1B).
+async function requireSignedIn(ctx: { auth: { getUserIdentity(): Promise<unknown> } }) {
+  if (!(await ctx.auth.getUserIdentity()))
+    throw userError("Please sign in to continue.");
+}
 
 /**
  * Listing video through Mux direct uploads (area G). Gated on MUX_TOKEN_ID and
@@ -20,13 +28,19 @@ export const createVideoUpload = action({
       videoId: v.id("listingVideos"),
     }),
   ),
-  handler: async () => ({ enabled: false as const }),
+  handler: async (ctx) => {
+    await requireSignedIn(ctx);
+    return { enabled: false as const };
+  },
 });
 
 export const deleteVideo = action({
   args: { videoId: v.id("listingVideos") },
   returns: v.null(),
-  handler: async () => notAvailable(),
+  handler: async (ctx) => {
+    await requireSignedIn(ctx);
+    return notAvailable();
+  },
 });
 
 /** Ready videos of a published listing, for the public page. */

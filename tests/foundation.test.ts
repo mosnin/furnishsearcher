@@ -166,6 +166,42 @@ describe("1B stubs keep their final signatures", () => {
     expect(isUserError(error)).toBe(true);
   });
 
+  it("user-scoped stubs already refuse signed-out callers", async () => {
+    const { t, ids } = await fixture();
+    const signedOut = "Please sign in to continue.";
+    await expect(
+      t.action(api.media.createVideoUpload, { listingId: ids.listing }),
+    ).rejects.toThrow(signedOut);
+    const videoId = await t.run((ctx) =>
+      ctx.db.insert("listingVideos", {
+        listingId: ids.listing,
+        ownerId: ids.owner,
+        muxUploadId: "upload",
+        status: "waiting_upload",
+        createdAt: 0,
+        updatedAt: 0,
+      }),
+    );
+    await expect(t.action(api.media.deleteVideo, { videoId })).rejects.toThrow(
+      signedOut,
+    );
+    await expect(t.mutation(api.notifications.markAllRead, {})).rejects.toThrow(
+      signedOut,
+    );
+    const notificationId = await t.run((ctx) =>
+      ctx.db.insert("notifications", {
+        userId: ids.tenant,
+        kind: "message",
+        title: "Hello",
+        read: false,
+        createdAt: 0,
+      }),
+    );
+    await expect(
+      t.mutation(api.notifications.markRead, { id: notificationId }),
+    ).rejects.toThrow(signedOut);
+  });
+
   it("routes /mux/webhook and /ical/<token>.ics to their stubs", async () => {
     const { t } = await fixture();
     const mux = await t.fetch("/mux/webhook", { method: "POST", body: "{}" });
