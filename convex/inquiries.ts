@@ -11,7 +11,7 @@ import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import { recordDemand } from "./lib/market";
 import { demandShape } from "../lib/market-insights";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { requireMessagingAllowed } from "./lib/messageAccess";
 import { requireUser } from "./lib/auth";
 import { DAY, isAvailable, validateStay } from "../lib/stays";
@@ -331,4 +331,15 @@ export const respond = mutation({
     );
     return null;
   },
+});
+
+/**
+ * Moves requests and offers past `expiresAt` to `expired` (area B; runs every
+ * 15 minutes from crons.ts). Phase 1B stub: nothing sets `expiresAt` yet, so
+ * there is nothing to expire.
+ */
+export const expireStale = internalMutation({
+  args: {},
+  returns: v.number(),
+  handler: async () => 0,
 });

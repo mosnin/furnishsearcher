@@ -9,6 +9,7 @@
  */
 
 import type * as accountOffboarding from "../accountOffboarding.js";
+import type * as admin from "../admin.js";
 import type * as adminAccounts from "../adminAccounts.js";
 import type * as analytics from "../analytics.js";
 import type * as auth from "../auth.js";
@@ -44,6 +45,7 @@ import type * as leadNotifications from "../leadNotifications.js";
 import type * as leadOffers from "../leadOffers.js";
 import type * as lib_accountOffboarding from "../lib/accountOffboarding.js";
 import type * as lib_accountRoles from "../lib/accountRoles.js";
+import type * as lib_audit from "../lib/audit.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_authEmail from "../lib/authEmail.js";
 import type * as lib_authUsers from "../lib/authUsers.js";
@@ -55,6 +57,7 @@ import type * as lib_contacts from "../lib/contacts.js";
 import type * as lib_documentCrypto from "../lib/documentCrypto.js";
 import type * as lib_emailContact from "../lib/emailContact.js";
 import type * as lib_emailReplies from "../lib/emailReplies.js";
+import type * as lib_errors from "../lib/errors.js";
 import type * as lib_geo from "../lib/geo.js";
 import type * as lib_housing from "../lib/housing.js";
 import type * as lib_inbox from "../lib/inbox.js";
@@ -65,6 +68,7 @@ import type * as lib_mapEligibility from "../lib/mapEligibility.js";
 import type * as lib_market from "../lib/market.js";
 import type * as lib_messageAccess from "../lib/messageAccess.js";
 import type * as lib_messaging from "../lib/messaging.js";
+import type * as lib_notify from "../lib/notify.js";
 import type * as lib_performance from "../lib/performance.js";
 import type * as lib_photoRetention from "../lib/photoRetention.js";
 import type * as lib_photos from "../lib/photos.js";
@@ -72,6 +76,7 @@ import type * as lib_profileImages from "../lib/profileImages.js";
 import type * as lib_publicListingCard from "../lib/publicListingCard.js";
 import type * as lib_publicListingDetail from "../lib/publicListingDetail.js";
 import type * as lib_publication from "../lib/publication.js";
+import type * as lib_rateLimit from "../lib/rateLimit.js";
 import type * as lib_recommendations from "../lib/recommendations.js";
 import type * as lib_rentalDocs from "../lib/rentalDocs.js";
 import type * as lib_responsiveness from "../lib/responsiveness.js";
@@ -80,19 +85,23 @@ import type * as lib_reviews from "../lib/reviews.js";
 import type * as lib_rocket from "../lib/rocket.js";
 import type * as lib_search from "../lib/search.js";
 import type * as lib_steadily from "../lib/steadily.js";
+import type * as lib_stubs from "../lib/stubs.js";
 import type * as lib_threadContext from "../lib/threadContext.js";
 import type * as lib_unitSetup from "../lib/unitSetup.js";
 import type * as lib_units from "../lib/units.js";
 import type * as listingPerformance from "../listingPerformance.js";
 import type * as listings from "../listings.js";
+import type * as maintenance from "../maintenance.js";
 import type * as mapEligibility from "../mapEligibility.js";
 import type * as marketInsights from "../marketInsights.js";
 import type * as marketSupply from "../marketSupply.js";
+import type * as media from "../media.js";
 import type * as messageEmails from "../messageEmails.js";
 import type * as messageSearch from "../messageSearch.js";
 import type * as messageTemplates from "../messageTemplates.js";
 import type * as messages from "../messages.js";
 import type * as migrations from "../migrations.js";
+import type * as notifications from "../notifications.js";
 import type * as ownerDirectory from "../ownerDirectory.js";
 import type * as ownerTasks from "../ownerTasks.js";
 import type * as payments from "../payments.js";
@@ -102,6 +111,7 @@ import type * as profileImageFiles from "../profileImageFiles.js";
 import type * as profileImages from "../profileImages.js";
 import type * as publicOwnerListings from "../publicOwnerListings.js";
 import type * as publication from "../publication.js";
+import type * as realtime from "../realtime.js";
 import type * as recommendations from "../recommendations.js";
 import type * as referrals from "../referrals.js";
 import type * as rentalDocs from "../rentalDocs.js";
@@ -126,6 +136,7 @@ import type * as threadContext from "../threadContext.js";
 import type * as travelerDashboard from "../travelerDashboard.js";
 import type * as units from "../units.js";
 import type * as users from "../users.js";
+import type * as validators_admin from "../validators/admin.js";
 import type * as validators_billing from "../validators/billing.js";
 import type * as validators_bookings from "../validators/bookings.js";
 import type * as validators_calendars from "../validators/calendars.js";
@@ -134,7 +145,9 @@ import type * as validators_housing from "../validators/housing.js";
 import type * as validators_identity from "../validators/identity.js";
 import type * as validators_listingDetails from "../validators/listingDetails.js";
 import type * as validators_market from "../validators/market.js";
+import type * as validators_media from "../validators/media.js";
 import type * as validators_messaging from "../validators/messaging.js";
+import type * as validators_notifications from "../validators/notifications.js";
 import type * as validators_performance from "../validators/performance.js";
 import type * as validators_photos from "../validators/photos.js";
 import type * as validators_profileImages from "../validators/profileImages.js";
@@ -146,6 +159,8 @@ import type * as validators_reviews from "../validators/reviews.js";
 import type * as validators_search from "../validators/search.js";
 import type * as validators_support from "../validators/support.js";
 import type * as validators_units from "../validators/units.js";
+import type * as validators_waitlist from "../validators/waitlist.js";
+import type * as waitlist from "../waitlist.js";
 
 import type {
   ApiFromModules,
@@ -155,6 +170,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   accountOffboarding: typeof accountOffboarding;
+  admin: typeof admin;
   adminAccounts: typeof adminAccounts;
   analytics: typeof analytics;
   auth: typeof auth;
@@ -190,6 +206,7 @@ declare const fullApi: ApiFromModules<{
   leadOffers: typeof leadOffers;
   "lib/accountOffboarding": typeof lib_accountOffboarding;
   "lib/accountRoles": typeof lib_accountRoles;
+  "lib/audit": typeof lib_audit;
   "lib/auth": typeof lib_auth;
   "lib/authEmail": typeof lib_authEmail;
   "lib/authUsers": typeof lib_authUsers;
@@ -201,6 +218,7 @@ declare const fullApi: ApiFromModules<{
   "lib/documentCrypto": typeof lib_documentCrypto;
   "lib/emailContact": typeof lib_emailContact;
   "lib/emailReplies": typeof lib_emailReplies;
+  "lib/errors": typeof lib_errors;
   "lib/geo": typeof lib_geo;
   "lib/housing": typeof lib_housing;
   "lib/inbox": typeof lib_inbox;
@@ -211,6 +229,7 @@ declare const fullApi: ApiFromModules<{
   "lib/market": typeof lib_market;
   "lib/messageAccess": typeof lib_messageAccess;
   "lib/messaging": typeof lib_messaging;
+  "lib/notify": typeof lib_notify;
   "lib/performance": typeof lib_performance;
   "lib/photoRetention": typeof lib_photoRetention;
   "lib/photos": typeof lib_photos;
@@ -218,6 +237,7 @@ declare const fullApi: ApiFromModules<{
   "lib/publicListingCard": typeof lib_publicListingCard;
   "lib/publicListingDetail": typeof lib_publicListingDetail;
   "lib/publication": typeof lib_publication;
+  "lib/rateLimit": typeof lib_rateLimit;
   "lib/recommendations": typeof lib_recommendations;
   "lib/rentalDocs": typeof lib_rentalDocs;
   "lib/responsiveness": typeof lib_responsiveness;
@@ -226,19 +246,23 @@ declare const fullApi: ApiFromModules<{
   "lib/rocket": typeof lib_rocket;
   "lib/search": typeof lib_search;
   "lib/steadily": typeof lib_steadily;
+  "lib/stubs": typeof lib_stubs;
   "lib/threadContext": typeof lib_threadContext;
   "lib/unitSetup": typeof lib_unitSetup;
   "lib/units": typeof lib_units;
   listingPerformance: typeof listingPerformance;
   listings: typeof listings;
+  maintenance: typeof maintenance;
   mapEligibility: typeof mapEligibility;
   marketInsights: typeof marketInsights;
   marketSupply: typeof marketSupply;
+  media: typeof media;
   messageEmails: typeof messageEmails;
   messageSearch: typeof messageSearch;
   messageTemplates: typeof messageTemplates;
   messages: typeof messages;
   migrations: typeof migrations;
+  notifications: typeof notifications;
   ownerDirectory: typeof ownerDirectory;
   ownerTasks: typeof ownerTasks;
   payments: typeof payments;
@@ -248,6 +272,7 @@ declare const fullApi: ApiFromModules<{
   profileImages: typeof profileImages;
   publicOwnerListings: typeof publicOwnerListings;
   publication: typeof publication;
+  realtime: typeof realtime;
   recommendations: typeof recommendations;
   referrals: typeof referrals;
   rentalDocs: typeof rentalDocs;
@@ -272,6 +297,7 @@ declare const fullApi: ApiFromModules<{
   travelerDashboard: typeof travelerDashboard;
   units: typeof units;
   users: typeof users;
+  "validators/admin": typeof validators_admin;
   "validators/billing": typeof validators_billing;
   "validators/bookings": typeof validators_bookings;
   "validators/calendars": typeof validators_calendars;
@@ -280,7 +306,9 @@ declare const fullApi: ApiFromModules<{
   "validators/identity": typeof validators_identity;
   "validators/listingDetails": typeof validators_listingDetails;
   "validators/market": typeof validators_market;
+  "validators/media": typeof validators_media;
   "validators/messaging": typeof validators_messaging;
+  "validators/notifications": typeof validators_notifications;
   "validators/performance": typeof validators_performance;
   "validators/photos": typeof validators_photos;
   "validators/profileImages": typeof validators_profileImages;
@@ -292,6 +320,8 @@ declare const fullApi: ApiFromModules<{
   "validators/search": typeof validators_search;
   "validators/support": typeof validators_support;
   "validators/units": typeof validators_units;
+  "validators/waitlist": typeof validators_waitlist;
+  waitlist: typeof waitlist;
 }>;
 
 /**

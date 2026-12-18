@@ -8,6 +8,8 @@ import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { uploadPhoto, uploadOptions } from "./files";
+import { muxWebhook } from "./media";
+import { exportIcal } from "./calendarFeeds";
 import { receive as receiveEmail } from "./emailIngress";
 import {
   upload as uploadProfileImage,
@@ -152,4 +154,9 @@ http.route({
   method: "OPTIONS",
   handler: profileImageOptions,
 });
+// Phase 1B entries (00-plan 1B); handlers are stubs until areas G and B fill
+// them in. http.ts is frozen for Phase 2.
+http.route({ path: "/mux/webhook", method: "POST", handler: muxWebhook });
+// /ical/<token>.ics (Convex routes match a prefix, not a path pattern).
+http.route({ pathPrefix: "/ical/", method: "GET", handler: exportIcal });
 export default http;

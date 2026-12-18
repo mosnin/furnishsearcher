@@ -13,7 +13,8 @@ Convex production deployments replace the message of a plain `Error` thrown from
 - missing server configuration;
 - a sentinel code caught inside the same module;
 - a guard against calling a function the app no longer uses;
-- a malformed client-generated reference.
+- a malformed client-generated reference;
+- a programming error in the arguments of a shared helper (`rateLimit`, `audit`, `notify`).
 
 `tests/errors.test.ts` reads the list below and fails when a `throw new Error(` in `convex/**` (or in a shared `lib/` file that Convex imports) is not on it. A new internal invariant must be added here; anything a person should read must use `userError`.
 
@@ -60,6 +61,9 @@ Single messages:
 - `convex/files.ts`: "Use the authenticated photo upload endpoint."
 - `convex/profileImages.ts`: "This storage object already belongs to another upload."
 - `convex/listings.ts`: "Large portfolios must use the paged owner directory or public owner listings."
+- `convex/lib/rateLimit.ts`: "rateLimit needs a key"
+- `convex/lib/audit.ts`: "audit needs an action"
+- `convex/lib/notify.ts`: "notify needs a kind"
 - `lib/billing.ts`: "Billing provider returned an invalid link."
 - `lib/billing.ts`: "Billing return address is not configured."
 - `lib/billing.ts`: "Invalid billing return address."
@@ -72,5 +76,5 @@ Single messages:
 
 ## Counts at Phase 1B
 
-- The codemod moved 533 throws in `convex/**` and 54 in shared `lib/` files to `userError`. 61 in `convex/**` and 23 in `lib/` stayed internal.
+- The codemod moved 533 throws in `convex/**` and 54 in shared `lib/` files to `userError`. 61 in `convex/**` and 23 in `lib/` stayed internal; the three helper argument guards added in 1B make 64 in `convex/**`.
 - 77 UI call sites moved from `e.message` to `errorMessage(e, fallback)`: 74 `x instanceof Error ? x.message : "…"` sites, both error boundaries (`app/error.tsx`, `app/dashboard/error.tsx`) and `components/message-email-settings.tsx`. The audit's figure of 88 came from a wider grep that also matched non-error `.message` fields.

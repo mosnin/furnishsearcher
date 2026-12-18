@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import {
+  httpAction,
   mutation,
   query,
   internalMutation,
@@ -291,3 +292,16 @@ export const refreshDue = internalMutation({
     return null;
   },
 });
+
+/**
+ * GET /ical/<token>.ics: a listing's booked dates for other calendars (area B).
+ * The token is a per-listing secret stored only as a hash in `calendarExports`.
+ * Phase 1B stub: no tokens exist yet, so every request is answered 404.
+ */
+export const exportIcal = httpAction(
+  async () =>
+    new Response("Calendar not found", {
+      status: 404,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+    }),
+);

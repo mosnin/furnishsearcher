@@ -153,4 +153,18 @@ crons.interval(
   internal.geo.resumeIndex,
   {},
 );
+// Phase 1B entries (00-plan 1B). They point at stubs until areas B and E fill
+// them in; crons.ts is frozen for Phase 2.
+crons.interval(
+  "expire unanswered requests and offers",
+  { minutes: 15 },
+  internal.inquiries.expireStale,
+  {},
+);
+crons.interval(
+  "prune old rate-limit windows",
+  { hours: 24 },
+  internal.maintenance.pruneRateLimits,
+  {},
+);
 export default crons;
