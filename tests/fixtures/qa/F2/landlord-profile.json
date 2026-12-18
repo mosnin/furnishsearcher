@@ -1,0 +1,93 @@
+{
+  "landlordId": "000000000000000000000010001users",
+  "auth": null,
+  "results": {
+    "users:getPublicProfile": {
+      "_id": "000000000000000000000010001users",
+      "bio": "I host traveling nurses and visiting faculty in South Austin. Each home has a dedicated desk, fast WiFi and a stocked kitchen, and I answer messages the same day.",
+      "city": "Austin",
+      "createdAt": 1786546800000,
+      "identityTestMode": true,
+      "identityVerified": true,
+      "linkedinVerified": false,
+      "name": "Maya Chen",
+      "state": "TX"
+    },
+    "publicOwnerListings:list": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_id": "000000000000000000010007listings",
+          "availableFrom": 1797724800000,
+          "bathrooms": 1,
+          "bedrooms": 0,
+          "city": "Austin",
+          "featured": false,
+          "minStay": 1,
+          "parkingIncluded": true,
+          "petFriendly": true,
+          "photos": [
+            "/media/globe-hero-poster.jpg"
+          ],
+          "price": 1890,
+          "propertyType": "Studio",
+          "state": "TX",
+          "title": "Mueller garden studio",
+          "utilitiesIncluded": true
+        },
+        {
+          "_id": "000000000000000000010006listings",
+          "availableFrom": 1797724800000,
+          "bathrooms": 1,
+          "bedrooms": 2,
+          "city": "Austin",
+          "featured": false,
+          "minStay": 1,
+          "parkingIncluded": true,
+          "petFriendly": true,
+          "photos": [
+            "/media/globe-hero-poster.jpg"
+          ],
+          "price": 3400,
+          "propertyType": "House",
+          "state": "TX",
+          "title": "Quiet Travis Heights bungalow",
+          "utilitiesIncluded": true
+        },
+        {
+          "_id": "000000000000000000010005listings",
+          "availableFrom": 1797724800000,
+          "bathrooms": 1,
+          "bedrooms": 1,
+          "city": "Austin",
+          "featured": false,
+          "minStay": 1,
+          "parkingIncluded": true,
+          "petFriendly": true,
+          "photos": [
+            "/media/globe-hero-poster.jpg"
+          ],
+          "price": 2650,
+          "propertyType": "Apartment",
+          "state": "TX",
+          "title": "Sunlit South Congress loft",
+          "utilitiesIncluded": true
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "reviews:getAverageRating": {
+      "average": 0,
+      "count": 0
+    },
+    "reviews:listPublic": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

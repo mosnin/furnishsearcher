@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
-import { Phone } from "lucide-react";
+import { Phone } from "@phosphor-icons/react";
+import { Button } from "@/components/ui-system/primitives";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -41,32 +42,33 @@ export function OwnerPhoneSettings({
   const enabled =
     !!state?.enabled && !!state.expiresAt && state.expiresAt > now;
   return (
-    <div className="mt-4 rounded-xl border border-slate-200 p-4">
-      <h3 className="text-sm font-semibold">Calls from your listings</h3>
-      <p className="mt-2 text-xs text-slate-600">
+    <div className="ds-panel mt-4 p-4">
+      <h3 className="font-semibold">Calls from your listings</h3>
+      <p className="ds-caption mt-2">
         Choose whether signed-in travelers can reveal your saved, confirmed
         phone number on all your published rental spaces. This does not send a
         call or text. People may keep a number they have already seen.
       </p>
-      <p className="mt-2 text-xs text-slate-600">
+      <p className="ds-caption mt-2">
         Sharing stops when you turn it off, change the number or its
         confirmation expires. Refreshing confirmation does not extend this
         permission; enable it again for the new confirmation period.
       </p>
-      <button
+      <Button
         type="button"
+        variant="secondary"
+        className="mt-3"
         disabled={
           busy || !state || (!enabled && (!state.canEnable || !phoneMatches))
         }
-        className="mt-3 text-sm underline text-blue-700 disabled:opacity-50"
         onClick={async () => {
           setBusy(true);
           try {
             await save({ enabled: !enabled });
             toast.success(
               enabled
-                ? "Listing phone contact disabled."
-                : "Listing phone contact enabled.",
+                ? "Listing phone contact disabled"
+                : "Listing phone contact enabled",
             );
           } catch (error) {
             toast.error(
@@ -82,14 +84,14 @@ export function OwnerPhoneSettings({
           : enabled
             ? "Disable listing phone contact"
             : "Enable listing phone contact"}
-      </button>
+      </Button>
       {!state?.canEnable && (
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="ds-caption mt-2">
           Confirm your saved phone number to enable calls.
         </p>
       )}
       {!phoneMatches && (
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="ds-caption mt-2">
           Save and confirm the edited number before enabling contact.
         </p>
       )}
@@ -140,7 +142,7 @@ function PhoneReveal({
   if (availability.status === "sign-in")
     return (
       <Link
-        className="block text-center text-sm underline text-slate-700"
+        className="w-property-contact-button"
         href={`/sign-in?redirect_url=${encodeURIComponent(`/listings/${listingId}`)}`}
       >
         Sign in for phone contact
@@ -153,20 +155,17 @@ function PhoneReveal({
     result.expiresAt === availability.expiresAt &&
     result.expiresAt > now;
   return (
-    <div className="rounded-xl border border-slate-200 p-3 text-sm">
+    <div className="w-property-phone">
       {current ? (
-        <a
-          className="flex items-center justify-center gap-2 font-semibold text-primary underline"
-          href={`tel:${result.phone}`}
-        >
-          <Phone className="h-4 w-4" />
+        <a className="w-property-phone-number" href={`tel:${result.phone}`}>
+          <Phone size={16} aria-hidden />
           {result.phone}
         </a>
       ) : (
         <button
           type="button"
           disabled={busy}
-          className="w-full flex justify-center items-center gap-2 font-medium disabled:opacity-50"
+          className="w-property-phone-reveal"
           onClick={async () => {
             setBusy(true);
             try {
@@ -174,18 +173,21 @@ function PhoneReveal({
             } catch (error) {
               setResult(null);
               toast.error(
-                errorMessage(error, "Phone contact is unavailable. Try listing messages."),
+                errorMessage(
+                  error,
+                  "Phone contact is unavailable. Try listing messages.",
+                ),
               );
             } finally {
               setBusy(false);
             }
           }}
         >
-          <Phone className="h-4 w-4" />
+          <Phone size={16} aria-hidden />
           {busy ? "Checking…" : "Show owner phone number"}
         </button>
       )}
-      <p className="mt-2 text-xs text-slate-500">
+      <p>
         Keep stay terms and confirmations in your message thread. Revealing a
         number does not place a call.
       </p>

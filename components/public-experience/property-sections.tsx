@@ -2,6 +2,62 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui-system/primitives";
 import { formatPrice } from "@/lib/utils";
+import {
+  Barbell,
+  Car,
+  CheckCircle,
+  CookingPot,
+  Desk,
+  Door,
+  Elevator,
+  Fan,
+  Fire,
+  ForkKnife,
+  Lightning,
+  PawPrint,
+  ShieldCheck,
+  Snowflake,
+  Sun,
+  SwimmingPool,
+  Television,
+  Toilet,
+  WashingMachine,
+  Wheelchair,
+  WifiHigh,
+  type Icon,
+} from "@phosphor-icons/react";
+
+/**
+ * Phosphor icon for an amenity label. Owners can type their own labels
+ * ("Washer", "Workspace"), so this matches keywords rather than exact names.
+ */
+const AMENITY_ICONS: [RegExp, Icon][] = [
+  [/wi-?fi|internet/i, WifiHigh],
+  [/parking|garage/i, Car],
+  [/washer|dryer|laundry/i, WashingMachine],
+  [/air ?condition|a\/c/i, Snowflake],
+  [/heat|fireplace/i, Fire],
+  [/dishwasher/i, ForkKnife],
+  [/kitchen|cook/i, CookingPot],
+  [/gym|fitness/i, Barbell],
+  [/pool/i, SwimmingPool],
+  [/pet|dog|cat/i, PawPrint],
+  [/\btv\b|television|streaming/i, Television],
+  [/balcony|patio|terrace|yard/i, Sun],
+  [/utilit/i, Lightning],
+  [/elevator|lift/i, Elevator],
+  [/doorman|concierge|security/i, ShieldCheck],
+  [/workspace|desk|office/i, Desk],
+  [/accessible bathroom|grab bar/i, Toilet],
+  [/wheelchair|accessible/i, Wheelchair],
+  [/step-?free|entry|entrance/i, Door],
+  [/fan/i, Fan],
+];
+export function amenityIcon(name: string): Icon {
+  return (
+    AMENITY_ICONS.find(([pattern]) => pattern.test(name))?.[1] ?? CheckCircle
+  );
+}
 
 export function PropertySectionNav({
   price,

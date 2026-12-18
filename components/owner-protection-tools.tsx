@@ -30,14 +30,14 @@ function InsuranceEstimate() {
   const key = property?.addressKey ?? null;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-muted-foreground">
         Request an estimate using your property's address, then continue with
         Steadily to review terms and complete its quote process.
       </p>
       {available === false ? (
         <p className="text-sm" role="status">
-          In-app estimates are unavailable until globe has an approved
-          Steadily connection. You can visit Steadily directly.
+          In-app estimates are unavailable until globe has an approved Steadily
+          connection. You can visit Steadily directly.
         </p>
       ) : available === undefined ? (
         <p role="status">Checking estimate availability…</p>
@@ -129,7 +129,10 @@ function InsuranceEstimate() {
                 setResult({ ...response, key, id: property.id });
               } catch (e) {
                 setError(
-                  errorMessage(e, "The estimate could not be confirmed. Check with Steadily before retrying."),
+                  errorMessage(
+                    e,
+                    "The estimate could not be confirmed. Check with Steadily before retrying.",
+                  ),
                 );
               } finally {
                 setBusy(false);
@@ -203,14 +206,14 @@ export default function OwnerProtectionTools({
             <CardContent className="p-5 space-y-3">
               <h3 className="font-semibold text-lg">Damage protection</h3>
               <p className="text-sm font-medium">RentalGuardian</p>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted-foreground">
                 Explore protection for accidental tenant damage. Eligibility,
                 coverage, exclusions and claims are determined by the provider
                 and the plan you purchase.
               </p>
               <p className="text-sm">
-                Purchase, plan changes and claims are not connected to
-                globe. Use your provider account for an existing plan.
+                Purchase, plan changes and claims are not connected to globe.
+                Use your provider account for an existing plan.
               </p>
               <a
                 className="inline-block underline text-sm"
@@ -220,7 +223,7 @@ export default function OwnerProtectionTools({
               >
                 Explore RentalGuardian
               </a>
-              <p className="text-xs text-slate-500">
+              <p className="ds-caption">
                 Damage protection is separate from landlord insurance. Provider
                 terms and availability apply.
               </p>

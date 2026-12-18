@@ -3,7 +3,8 @@ import { usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import Link from "next/link";
-import { Button } from "./ui/button";
+import { CaretRight } from "@phosphor-icons/react";
+import { formatPrice } from "@/lib/utils";
 export function PropertyUnits({
   propertyGroupId,
   currentId,
@@ -18,37 +19,48 @@ export function PropertyUnits({
   );
   const others = results.filter((l) => l._id !== currentId);
   return (
-    <section className="border rounded-xl p-5 space-y-3 my-5">
-      <h2 className="font-semibold text-lg">Rental spaces at this property</h2>
-      <p className="text-sm text-slate-600">
+    <div className="w-property-units">
+      <h2>Rental spaces at this property</h2>
+      <p className="w-property-muted">
         Each space has its own availability and rent. Check dates on the space
         you want to rent.
       </p>
-      {others.map((l) => (
-        <Link
-          className="block underline"
-          key={l._id}
-          href={`/listings/${l._id}`}
-        >
-          {l.unitName ?? l.title} · ${l.price}/month · {l.bedrooms} bedrooms
-        </Link>
-      ))}
+      {others.length > 0 && (
+        <ul>
+          {others.map((l) => (
+            <li key={l._id}>
+              <Link href={`/listings/${l._id}`}>
+                <span>
+                  <strong>{l.unitName ?? l.title}</strong>
+                  <small>
+                    {formatPrice(l.price)} per month · {l.bedrooms}{" "}
+                    {l.bedrooms === 1 ? "bedroom" : "bedrooms"}
+                  </small>
+                </span>
+                <CaretRight size={16} aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
       {!others.length && status === "Exhausted" && (
-        <p className="text-sm">
+        <p className="w-property-muted">
           No other published spaces are currently shown.
         </p>
       )}
-      {status === "CanLoadMore" && (
-        <Button variant="outline" onClick={() => loadMore(5)}>
-          More spaces
-        </Button>
-      )}
-      <Link
-        className="block text-sm underline"
-        href={`/search?propertyGroupId=${propertyGroupId}`}
-      >
-        Search this property with dates and filters
-      </Link>
-    </section>
+      <div className="w-property-units-actions">
+        {status === "CanLoadMore" && (
+          <button className="w-property-pill" onClick={() => loadMore(5)}>
+            More spaces
+          </button>
+        )}
+        <Link
+          className="w-property-inline-link"
+          href={`/search?propertyGroupId=${propertyGroupId}`}
+        >
+          Search this property with dates and filters
+        </Link>
+      </div>
+    </div>
   );
 }

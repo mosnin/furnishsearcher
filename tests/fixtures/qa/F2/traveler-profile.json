@@ -1,0 +1,29 @@
+{
+  "travelerId": "000000000000000000000010002users",
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "reviews:travelerProfile": {
+      "average": 0,
+      "bio": "ICU nurse on a 13-week contract. Quiet, non-smoking and usually on day shifts.",
+      "city": "Denver",
+      "company": "St. David's South",
+      "count": 0,
+      "name": "Jordan",
+      "occupation": "Travel nurse",
+      "state": "CO"
+    },
+    "reviews:listPublic": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}
