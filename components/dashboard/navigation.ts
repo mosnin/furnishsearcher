@@ -16,8 +16,21 @@ import {
   ShieldCheck,
   SquaresFour,
   ArrowSquareOut,
+  Bell,
+  CalendarDots,
+  ClipboardText,
+  ListChecks,
+  GearSix,
 } from "@phosphor-icons/react";
 export type DashboardRole = "tenant" | "landlord" | "admin";
+export const NOTIFICATIONS_HREF = "/dashboard/notifications";
+export const SETTINGS_HREF = "/dashboard/settings";
+export const COMPONENT_LIBRARY_HREF = "/dashboard/design-system";
+const notificationsItem = {
+  label: "Notifications",
+  href: NOTIFICATIONS_HREF,
+  icon: Bell,
+};
 export function dashboardGroups(role: DashboardRole) {
   const activity = [
     {
@@ -26,6 +39,7 @@ export function dashboardGroups(role: DashboardRole) {
       icon: CalendarBlank,
     },
     { label: "Messages", href: "/dashboard/messages", icon: ChatCircle },
+    notificationsItem,
     { label: "Reviews", href: "/dashboard/reviews", icon: Star },
   ];
   if (role === "admin")
@@ -46,6 +60,11 @@ export function dashboardGroups(role: DashboardRole) {
           },
           { label: "Users", href: "/dashboard/admin/users", icon: Users },
           {
+            label: "Bookings",
+            href: "/dashboard/admin/bookings",
+            icon: CalendarBlank,
+          },
+          {
             label: "Reports",
             href: "/dashboard/admin/reports",
             icon: ChartBar,
@@ -56,6 +75,22 @@ export function dashboardGroups(role: DashboardRole) {
             icon: Lifebuoy,
           },
           { label: "Messages", href: "/dashboard/messages", icon: ChatCircle },
+          notificationsItem,
+        ],
+      },
+      {
+        label: "Records",
+        items: [
+          {
+            label: "Waitlist",
+            href: "/dashboard/admin/waitlist",
+            icon: ListChecks,
+          },
+          {
+            label: "Audit log",
+            href: "/dashboard/admin/audit",
+            icon: ClipboardText,
+          },
         ],
       },
     ];
@@ -70,6 +105,11 @@ export function dashboardGroups(role: DashboardRole) {
                 label: "Listings",
                 href: "/dashboard/landlord/listings",
                 icon: Buildings,
+              },
+              {
+                label: "Calendar",
+                href: "/dashboard/landlord/calendar",
+                icon: CalendarDots,
               },
               {
                 label: "Tenant requests",
@@ -134,16 +174,38 @@ export function dashboardGroups(role: DashboardRole) {
     },
   ];
 }
-export const dashboardFooter = [
+const footerLinks = [
   { label: "Profile & account", href: "/dashboard/profile", icon: UserCircle },
+  { label: "Settings", href: SETTINGS_HREF, icon: GearSix },
   { label: "Market insights", href: "/market-insights", icon: ChartBar },
   { label: "Browse rentals", href: "/search", icon: ArrowSquareOut },
-  {
-    label: "Component library",
-    href: "/dashboard/design-system",
-    icon: SquaresFour,
-  },
 ];
+const componentLibrary = {
+  label: "Component library",
+  href: COMPONENT_LIBRARY_HREF,
+  icon: SquaresFour,
+};
+
+/**
+ * The internal component gallery is for staff and local development only
+ * (05 visual inspection, M). `development` defaults to the build mode.
+ */
+export function componentLibraryAllowed(
+  role: DashboardRole,
+  development = process.env.NODE_ENV !== "production",
+) {
+  return role === "admin" || development;
+}
+
+/** Links at the foot of the rail, for this role. */
+export function dashboardFooter(
+  role: DashboardRole,
+  development = process.env.NODE_ENV !== "production",
+) {
+  return componentLibraryAllowed(role, development)
+    ? [...footerLinks, componentLibrary]
+    : footerLinks;
+}
 export function dashboardItemActive(path: string, href: string) {
   if (
     ["/dashboard/landlord", "/dashboard/tenant", "/dashboard/admin"].includes(

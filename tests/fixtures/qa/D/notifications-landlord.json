@@ -1,0 +1,105 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "notifications:unreadCount": 2,
+    "notifications:list": {
+      "$cases": [
+        {
+          "args": {
+            "unreadOnly": true
+          },
+          "result": {
+            "continueCursor": "_end_cursor",
+            "isDone": true,
+            "page": [
+              {
+                "_creationTime": 1796914800001.0654,
+                "_id": "0000000000000010068notifications",
+                "body": "Is the yard fenced on all sides? I travel with a small dog.",
+                "createdAt": 1796914080000,
+                "groupKey": "message:0000000000000010033conversations",
+                "href": "/dashboard/messages?conv=0000000000000010033conversations",
+                "kind": "message",
+                "read": false,
+                "title": "Priya Shah sent you a message",
+                "userId": "000000000000000000000010001users"
+              },
+              {
+                "_creationTime": 1796914800001.0645,
+                "_id": "0000000000000010067notifications",
+                "body": "Jordan Lee asked for January 10 to April 11, one guest, no pets.",
+                "createdAt": 1796909100000,
+                "href": "/dashboard/landlord/requests",
+                "kind": "inquiry_new",
+                "read": false,
+                "title": "New stay request for Sunlit South Congress loft",
+                "userId": "000000000000000000000010001users"
+              }
+            ],
+            "pageStatus": null,
+            "splitCursor": null
+          }
+        }
+      ],
+      "$default": {
+        "continueCursor": "_end_cursor",
+        "isDone": true,
+        "page": [
+          {
+            "_creationTime": 1796914800001.0654,
+            "_id": "0000000000000010068notifications",
+            "body": "Is the yard fenced on all sides? I travel with a small dog.",
+            "createdAt": 1796914080000,
+            "groupKey": "message:0000000000000010033conversations",
+            "href": "/dashboard/messages?conv=0000000000000010033conversations",
+            "kind": "message",
+            "read": false,
+            "title": "Priya Shah sent you a message",
+            "userId": "000000000000000000000010001users"
+          },
+          {
+            "_creationTime": 1796914800001.0645,
+            "_id": "0000000000000010067notifications",
+            "body": "Jordan Lee asked for January 10 to April 11, one guest, no pets.",
+            "createdAt": 1796909100000,
+            "href": "/dashboard/landlord/requests",
+            "kind": "inquiry_new",
+            "read": false,
+            "title": "New stay request for Sunlit South Congress loft",
+            "userId": "000000000000000000000010001users"
+          },
+          {
+            "_creationTime": 1796914800001.0635,
+            "_id": "0000000000000010066notifications",
+            "body": "It now appears in search for travelers looking in Austin.",
+            "createdAt": 1796821200000,
+            "href": "/dashboard/landlord/listings/000000000000000000010007listings/edit",
+            "kind": "listing_approved",
+            "read": true,
+            "title": "Mueller garden studio is approved",
+            "userId": "000000000000000000000010001users"
+          },
+          {
+            "_creationTime": 1796914800001.0625,
+            "_id": "0000000000000010065notifications",
+            "body": "We updated the billing address on your account. Reply here if anything else looks off.",
+            "createdAt": 1796569200000,
+            "href": "/dashboard/support",
+            "kind": "support_reply",
+            "read": true,
+            "title": "Support replied to your request",
+            "userId": "000000000000000000000010001users"
+          }
+        ],
+        "pageStatus": null,
+        "splitCursor": null
+      }
+    }
+  }
+}

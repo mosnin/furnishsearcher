@@ -1,0 +1,94 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010002user",
+      "name": "Jordan Lee",
+      "email": "jordan.lee@example.test"
+    }
+  },
+  "results": {
+    "notifications:unreadCount": 2,
+    "notifications:list": {
+      "$cases": [
+        {
+          "args": {
+            "unreadOnly": true
+          },
+          "result": {
+            "continueCursor": "_end_cursor",
+            "isDone": true,
+            "page": [
+              {
+                "_creationTime": 1796914800001.0684,
+                "_id": "0000000000000010071notifications",
+                "body": "Hi Jordan, yes, those dates are open. Parking is covered and the desk faces the window.",
+                "createdAt": 1796914440000,
+                "groupKey": "message:0000000000000010012conversations",
+                "href": "/dashboard/messages?conv=0000000000000010012conversations",
+                "kind": "message",
+                "read": false,
+                "title": "Maya Chen replied about Sunlit South Congress loft",
+                "userId": "000000000000000000000010002users"
+              },
+              {
+                "_creationTime": 1796914800001.0674,
+                "_id": "0000000000000010070notifications",
+                "body": "Furnished one-bedroom in Austin, up to $3,000 a month.",
+                "createdAt": 1796912400000,
+                "href": "/dashboard/housing-requests",
+                "kind": "housing_match",
+                "read": false,
+                "title": "2 rentals match your housing request",
+                "userId": "000000000000000000000010002users"
+              }
+            ],
+            "pageStatus": null,
+            "splitCursor": null
+          }
+        }
+      ],
+      "$default": {
+        "continueCursor": "_end_cursor",
+        "isDone": true,
+        "page": [
+          {
+            "_creationTime": 1796914800001.0684,
+            "_id": "0000000000000010071notifications",
+            "body": "Hi Jordan, yes, those dates are open. Parking is covered and the desk faces the window.",
+            "createdAt": 1796914440000,
+            "groupKey": "message:0000000000000010012conversations",
+            "href": "/dashboard/messages?conv=0000000000000010012conversations",
+            "kind": "message",
+            "read": false,
+            "title": "Maya Chen replied about Sunlit South Congress loft",
+            "userId": "000000000000000000000010002users"
+          },
+          {
+            "_creationTime": 1796914800001.0674,
+            "_id": "0000000000000010070notifications",
+            "body": "Furnished one-bedroom in Austin, up to $3,000 a month.",
+            "createdAt": 1796912400000,
+            "href": "/dashboard/housing-requests",
+            "kind": "housing_match",
+            "read": false,
+            "title": "2 rentals match your housing request",
+            "userId": "000000000000000000000010002users"
+          },
+          {
+            "_creationTime": 1796914800001.0664,
+            "_id": "0000000000000010069notifications",
+            "body": "Sunlit South Congress loft, January 10 to April 11. You will hear here when Maya replies.",
+            "createdAt": 1796904000000,
+            "href": "/dashboard/inquiries",
+            "kind": "inquiry_sent",
+            "read": true,
+            "title": "Stay request sent",
+            "userId": "000000000000000000000010002users"
+          }
+        ],
+        "pageStatus": null,
+        "splitCursor": null
+      }
+    }
+  }
+}

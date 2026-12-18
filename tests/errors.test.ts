@@ -25,23 +25,35 @@ async function rejection(promise: Promise<unknown>) {
 describe("userError round trip (04 H1)", () => {
   it("keeps a mutation's message as ConvexError data", async () => {
     const t = convexTest(schema, modules);
-    await t.run((ctx) =>
-      ctx.db.insert("users", {
-        authUserId: "member",
-        role: "tenant",
-        name: "Member",
-        email: "member@example.test",
+    // Area D replaced the stub this used; marking another account's
+    // notification is a real user error from a mutation.
+    const id = await t.run(async (ctx) => {
+      const user = (authUserId: string) =>
+        ctx.db.insert("users", {
+          authUserId,
+          role: "tenant",
+          name: authUserId,
+          email: `${authUserId}@example.test`,
+          createdAt: 0,
+        });
+      await user("member");
+      return ctx.db.insert("notifications", {
+        userId: await user("other"),
+        kind: "message",
+        title: "Hello",
+        read: false,
         createdAt: 0,
-      }),
-    );
+      });
+    });
+    const gone = "This notification is no longer available.";
     const error = await rejection(
       t
         .withIdentity({ subject: "member" })
-        .mutation(api.notifications.markAllRead, {}),
+        .mutation(api.notifications.markRead, { id }),
     );
     expect(error).toBeInstanceOf(ConvexError);
-    expect((error as ConvexError<string>).data).toBe(NOT_AVAILABLE);
-    expect(errorMessage(error, "fallback")).toBe(NOT_AVAILABLE);
+    expect((error as ConvexError<string>).data).toBe(gone);
+    expect(errorMessage(error, "fallback")).toBe(gone);
   });
 
   it("keeps an auth guard's message as ConvexError data", async () => {
