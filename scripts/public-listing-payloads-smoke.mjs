@@ -132,11 +132,15 @@ if (mode === "local")
     "Local positive publication prerequisites unavailable; do not mint hosted grants",
   );
 else assert.equal(publicDetails, 0);
-const legacy = await query(anonymous, "listings:search", {}),
+const legacy = (
+    await query(anonymous, "search:listings", {
+      paginationOpts: { cursor: null, numItems: 50 },
+    })
+  ).page,
   highlights = await query(anonymous, "listings:getFeatured", {});
 assert(highlights.length <= 6);
 for (const row of [...legacy, ...highlights]) {
-  assert.equal(row.address, "");
+  assert.equal(row.address ?? "", "");
   for (const key of privateFields)
     assert(!Object.hasOwn(row, key), `Public array exposed ${key}`);
 }

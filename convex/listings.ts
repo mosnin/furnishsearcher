@@ -29,7 +29,6 @@ import { readinessValidator } from "./publication";
 import { v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { isAvailable, validateStay } from "../lib/stays";
 import { nextListingId } from "./lib/listingIds";
 import { normalizeCity, normalizeState } from "../lib/locations";
 import { removeFeed } from "./lib/calendarFeeds";
@@ -582,123 +581,6 @@ export const getById = query({
   },
 });
 
-export const search = query({
-  args: {
-    location: v.optional(v.string()),
-    moveIn: v.optional(v.number()),
-    moveOut: v.optional(v.number()),
-    parkingIncluded: v.optional(v.boolean()),
-    utilitiesIncluded: v.optional(v.boolean()),
-    amenities: v.optional(v.array(v.string())),
-    city: v.optional(v.string()),
-    state: v.optional(v.string()),
-    maxPrice: v.optional(v.number()),
-    bedrooms: v.optional(v.number()),
-    propertyType: v.optional(v.string()),
-    petFriendly: v.optional(v.boolean()),
-  },
-  handler: async (ctx, args) => {
-    let listings = await (
-      args.city
-        ? ctx.db
-            .query("listings")
-            .withIndex("by_status_city", (q) =>
-              q.eq("status", "active").eq("city", args.city!),
-            )
-        : ctx.db
-            .query("listings")
-            .withIndex("by_status", (q) => q.eq("status", "active"))
-    ).take(501);
-
-    if (listings.length === 501)
-      throw userError("Please narrow your search by city.");
-    if (args.location && !args.city) {
-      const terms = args.location.toLowerCase().split(/[ ,]+/).filter(Boolean);
-      listings = listings.filter((l) =>
-        terms.every((term) =>
-          `${l.city} ${l.state} ${l.zip} ${l.title}`
-            .toLowerCase()
-            .includes(term),
-        ),
-      );
-    }
-    if (args.city) {
-      const cityLower = args.city.toLowerCase();
-      listings = listings.filter((l) =>
-        l.city.toLowerCase().includes(cityLower),
-      );
-    }
-    if (args.state) {
-      const stateLower = args.state.toLowerCase();
-      listings = listings.filter((l) => l.state.toLowerCase() === stateLower);
-    }
-    if (args.maxPrice !== undefined) {
-      listings = listings.filter((l) => l.price <= args.maxPrice!);
-    }
-    if (args.bedrooms !== undefined) {
-      listings = listings.filter((l) => l.bedrooms >= args.bedrooms!);
-    }
-    if (args.propertyType) {
-      const typeLower = args.propertyType.toLowerCase();
-      listings = listings.filter(
-        (l) => l.propertyType.toLowerCase() === typeLower,
-      );
-    }
-    if (args.petFriendly !== undefined) {
-      listings = listings.filter((l) => l.petFriendly === args.petFriendly);
-    }
-
-    if (args.parkingIncluded)
-      listings = listings.filter((l) => l.parkingIncluded);
-    if (args.utilitiesIncluded)
-      listings = listings.filter((l) => l.utilitiesIncluded);
-    if (args.amenities?.length)
-      listings = listings.filter((l) =>
-        args.amenities!.every((a) => listingAmenities(l).includes(a)),
-      );
-    if (args.moveIn !== undefined || args.moveOut !== undefined) {
-      if (args.moveIn === undefined || args.moveOut === undefined)
-        throw userError("Select both stay dates.");
-      const start = args.moveIn,
-        end = args.moveOut;
-      validateStay(start, end);
-      const availability = await Promise.all(
-        listings.map(async (listing) => {
-          if (!isAvailable(listing, [], start, end)) return false;
-          const conflict = await ctx.db
-            .query("availabilityBlocks")
-            .withIndex("by_listing_start", (q) =>
-              q.eq("listingId", listing._id).lt("startDate", end),
-            )
-            .filter((q) => q.gt(q.field("endDate"), start))
-            .first();
-          return conflict === null;
-        }),
-      );
-      listings = listings.filter((_, index) => availability[index]);
-    }
-    const visibility = await Promise.all(
-      listings.map((listing) => publiclyVisible(ctx, listing)),
-    );
-    listings = listings.filter((_, index) => visibility[index]);
-    const now = Date.now();
-    listings.sort((a, b) => {
-      const aFeat =
-        a.featured && a.featuredUntil && a.featuredUntil > now ? 1 : 0;
-      const bFeat =
-        b.featured && b.featuredUntil && b.featuredUntil > now ? 1 : 0;
-      if (aFeat !== bFeat) return bFeat - aFeat;
-      return b.createdAt - a.createdAt;
-    });
-
-    return Promise.all(
-      listings.map(async (listing) =>
-        publicListingDetail(await listingPhotos(ctx, listing)),
-      ),
-    );
-  },
-});
-
 export const getByLandlord = query({
   args: { landlordId: v.id("users") },
   handler: async (ctx, args) => {
@@ -813,13 +695,6 @@ export const getFeatured = query({
     }
     return [...paid, ...others].slice(0, 6);
   },
-});
-
-// Kept for old clients. Unattributed calls must not inflate private/public counters.
-export const incrementViews = mutation({
-  args: { id: v.id("listings") },
-  returns: v.null(),
-  handler: async () => null,
 });
 
 export const approveListing = mutation({
@@ -989,21 +864,6 @@ export const rejectListing = mutation({
         },
       );
     }
-  },
-});
-
-export const getAll = query({
-  args: {},
-  handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) return [];
-
-    const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller || caller.role !== "admin") return [];
-
-    const listings = await ctx.db.query("listings").collect();
-    listings.sort((a, b) => b.createdAt - a.createdAt);
-    return Promise.all(listings.map((listing) => listingPhotos(ctx, listing)));
   },
 });
 

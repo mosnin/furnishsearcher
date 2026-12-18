@@ -5,6 +5,7 @@ import schema from "../convex/schema";
 import { api, internal } from "../convex/_generated/api";
 import { seedPublishedFixtures } from "./helpers/publication";
 import { parseSearchParams, searchParams } from "../lib/search";
+import type { Id } from "../convex/_generated/dataModel";
 const modules = import.meta.glob("../convex/**/*.ts"),
   now = Date.UTC(2026, 9, 24),
   paginationOpts = { cursor: null, numItems: 10 };
@@ -381,7 +382,7 @@ describe("property groups and independent units", () => {
   });
   it("synchronizes shared corrections in bounded pages, ignores stale jobs and audits unit deletion", async () => {
     const { t, owner, staff, root, unit } = await fixture();
-    const children = [];
+    const children: Id<"listings">[] = [];
     for (let i = 0; i < 10; i++) children.push(await unit(`Paged space ${i}`));
     const propertyId = (
       await owner.query(api.units.context, { listingId: root })
@@ -401,7 +402,8 @@ describe("property groups and independent units", () => {
     });
     // Mark the units' full-text field stale so the sync must rebuild it.
     await t.run(async (ctx) => {
-      for (const id of children) await ctx.db.patch(id, { searchText: "stale" });
+      for (const id of children)
+        await ctx.db.patch(id, { searchText: "stale" });
     });
     await t.mutation(internal.units.syncLocation, {
       propertyId,

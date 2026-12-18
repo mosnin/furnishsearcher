@@ -5,6 +5,7 @@ import schema from "../convex/schema";
 import { authUser } from "./helpers/auth";
 import { api } from "../convex/_generated/api";
 import { DAY } from "../lib/stays";
+import { searchPage } from "./helpers/search";
 
 const modules = import.meta.glob("../convex/**/*.ts");
 const start = Date.UTC(2027, 2, 1);
@@ -154,7 +155,7 @@ describe("booking inquiries", () => {
       await t.run((ctx) => ctx.db.query("availabilityBlocks").collect()),
     ).toHaveLength(1);
     expect(
-      await t.query(api.listings.search, {
+      await searchPage(t, {
         moveIn: start,
         moveOut: start + 30 * DAY,
       }),
@@ -165,21 +166,21 @@ describe("booking inquiries", () => {
 describe("search and account behavior", () => {
   it("applies location, budget, utilities, parking, amenities and availability", async () => {
     const { t, ids } = await fixture();
-    expect(await t.query(api.listings.search, { location: "Seattle" })).toEqual(
+    expect(await searchPage(t, { location: "Seattle" })).toEqual(
       [],
     );
-    expect(await t.query(api.listings.search, { maxPrice: 1700 })).toEqual([]);
-    expect(await t.query(api.listings.search, { amenities: ["Pool"] })).toEqual(
+    expect(await searchPage(t, { maxPrice: 1700 })).toEqual([]);
+    expect(await searchPage(t, { amenities: ["Pool"] })).toEqual(
       [],
     );
     expect(
-      await t.query(api.listings.search, {
+      await searchPage(t, {
         moveIn: start - DAY,
         moveOut: start + 30 * DAY,
       }),
     ).toEqual([]);
     expect(
-      await t.query(api.listings.search, {
+      await searchPage(t, {
         location: "Austin, TX",
         amenities: ["WiFi"],
         utilitiesIncluded: true,
@@ -196,7 +197,7 @@ describe("search and account behavior", () => {
       }),
     );
     expect(
-      await t.query(api.listings.search, {
+      await searchPage(t, {
         moveIn: start,
         moveOut: start + 30 * DAY,
       }),

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import schema from "../convex/schema";
 import { api } from "../convex/_generated/api";
 import { seedPublishedFixtures } from "./helpers/publication";
+import { searchPage } from "./helpers/search";
 const modules = import.meta.glob("../convex/**/*.ts"),
   now = Date.UTC(2026, 9, 26);
 beforeEach(() => {
@@ -410,12 +411,13 @@ it("legacy search and featured cards do not expose owner metadata or precise add
     }),
   );
   const results = [
-    ...(await t.query(api.listings.search, {})),
+    ...(await searchPage(t, {})),
     ...(await t.query(api.listings.getFeatured, {})),
   ];
   expect(results).toHaveLength(2);
   for (const row of results) {
-    expect(row.address).toBe("");
+    // Search rows carry no address at all; featured rows carry an empty one.
+    expect((row as { address?: string }).address ?? "").toBe("");
     for (const key of privateListingFields)
       expect(Object.hasOwn(row, key), key).toBe(false);
   }

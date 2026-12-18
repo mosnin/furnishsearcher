@@ -87,14 +87,6 @@ const entries: Entry[] = [
     calls: () => [call(api.inquiries.getMine, { as: "tenant", ...page(20) })],
   },
   {
-    file: "E/admin-overview.json",
-    role: "admin",
-    calls: () => [
-      call(api.listings.getAll),
-      call(api.adminAccounts.list, page(5)),
-    ],
-  },
-  {
     file: "F/market-insights.json",
     role: null,
     calls: () => [

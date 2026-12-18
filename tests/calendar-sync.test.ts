@@ -9,6 +9,7 @@ import { CalendarImportError } from "../lib/calendar/errors";
 import { isUserError } from "../convex/lib/errors";
 import { errorMessage } from "../lib/errors";
 import { DAY } from "../lib/stays";
+import { searchPage } from "./helpers/search";
 
 const modules = import.meta.glob("../convex/**/*.ts");
 const now = Date.UTC(2026, 9, 24),
@@ -117,7 +118,7 @@ describe("linked calendar lifecycle", () => {
       (await t.run((ctx) => ctx.db.get(ids.listingId)))?.calendarSyncThrough,
     ).toBe(0);
     expect(
-      await t.query(api.listings.search, {
+      await searchPage(t, {
         moveIn: start,
         moveOut: start + 30 * DAY,
       }),
@@ -158,19 +159,19 @@ describe("linked calendar lifecycle", () => {
     });
     expect(owned.find((b) => b.calendarFeedId === feedId)).toBeTruthy();
     expect(
-      await t.query(api.listings.search, {
+      await searchPage(t, {
         moveIn: start,
         moveOut: start + 30 * DAY,
       }),
     ).toEqual([]);
     expect(
-      await t.query(api.listings.search, {
+      await searchPage(t, {
         moveIn: start + 9 * DAY,
         moveOut: start + 39 * DAY,
       }),
     ).toHaveLength(1);
     expect(
-      await t.query(api.listings.search, {
+      await searchPage(t, {
         moveIn: now + 800 * DAY,
         moveOut: now + 830 * DAY,
       }),
@@ -272,7 +273,7 @@ describe("linked calendar lifecycle", () => {
     ).toBe(0);
     expect(await t.run((ctx) => ctx.db.get(ids.manualId))).not.toBeNull();
     expect(
-      await t.query(api.listings.search, {
+      await searchPage(t, {
         moveIn: start,
         moveOut: start + 30 * DAY,
       }),
