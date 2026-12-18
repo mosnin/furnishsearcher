@@ -117,6 +117,7 @@ const entries: Entry[] = [
       call(api.responsiveness.publicTime, { listingId: ids.listings[0] }),
       call(api.reviews.listPublic, { listingId: ids.listings[0], ...page(10) }),
       call(api.phoneContacts.availability, { listingId: ids.listings[0] }),
+      call(api.media.forListing, { listingId: ids.listings[0] }),
     ],
     extra: ({ ids }) => ({ listingId: ids.listings[0] }),
   },

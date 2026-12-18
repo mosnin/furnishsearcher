@@ -25,6 +25,11 @@ import { errorMessage } from "@/lib/errors";
 import { ListingSkeleton } from "./listing-skeleton";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { PhotoGallery } from "@/components/photo-gallery";
+import { ListingVideo } from "@/components/listing-video";
+import {
+  CANCELLATION_POLICIES,
+  CANCELLATION_POLICY_NOTE,
+} from "@/lib/listing-details";
 import { BookingInquiry } from "@/components/booking-inquiry";
 import { ReportDialog } from "@/components/report-dialog";
 import { ContactModal } from "@/components/contact-modal";
@@ -357,6 +362,7 @@ export default function ListingClient({ id }: { id: string }) {
               <h2>About the property</h2>
               <PropertyDescription description={description} />
             </section>
+            <ListingVideo listingId={listing._id} title={title} />
             {!!listing.details &&
               (!!listing.details.rooms.length ||
                 !!listing.details.bathroomDetails?.length) && (
@@ -515,6 +521,28 @@ export default function ListingClient({ id }: { id: string }) {
                 maxOccupancy={listing.maxOccupancy}
                 petFriendly={petFriendly}
               />
+              {listing.details?.cancellationPolicy && (
+                <div>
+                  <section>
+                    <h2>Cancellation policy</h2>
+                    <p>
+                      <strong>
+                        {
+                          CANCELLATION_POLICIES[
+                            listing.details.cancellationPolicy
+                          ].label
+                        }
+                        .
+                      </strong>{" "}
+                      {
+                        CANCELLATION_POLICIES[listing.details.cancellationPolicy]
+                          .summary
+                      }{" "}
+                      {CANCELLATION_POLICY_NOTE}
+                    </p>
+                  </section>
+                </div>
+              )}
             </section>
           </div>
           <aside

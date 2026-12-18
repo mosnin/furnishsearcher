@@ -140,6 +140,7 @@
       "expiresAt": null,
       "revision": null,
       "status": "unavailable"
-    }
+    },
+    "media:forListing": []
   }
 }
