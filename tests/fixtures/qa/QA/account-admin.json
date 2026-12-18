@@ -1,0 +1,29 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010006user",
+      "name": "Sam Rivera",
+      "email": "sam.rivera@example.test"
+    }
+  },
+  "results": {
+    "users:current": {
+      "_creationTime": 1796914800001.003,
+      "_id": "000000000000000000000010004users",
+      "authUserId": "0000000000000000000000010006user",
+      "createdAt": 1786546800000,
+      "email": "sam.rivera@example.test",
+      "name": "Sam Rivera",
+      "phoneVerified": false,
+      "role": "admin"
+    },
+    "inbox:summary": {
+      "archived": 0,
+      "blocked": 0,
+      "inbox": 0,
+      "ready": true,
+      "recent": [],
+      "unread": 0
+    }
+  }
+}

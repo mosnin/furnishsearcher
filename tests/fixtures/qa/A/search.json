@@ -1,0 +1,111 @@
+{
+  "auth": null,
+  "results": {
+    "recommendations:status": false,
+    "geo:indexStatus": true,
+    "search:listings": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_id": "000000000000000000010007listings",
+          "amenities": [
+            "WiFi",
+            "Washer",
+            "Dryer",
+            "Air conditioning",
+            "Workspace",
+            "Pet Friendly",
+            "Parking",
+            "Utilities Included"
+          ],
+          "availableFrom": 1797724800000,
+          "bathrooms": 1,
+          "bedrooms": 0,
+          "city": "Austin",
+          "createdAt": 1794668400000,
+          "minStay": 1,
+          "parkingIncluded": true,
+          "petFriendly": true,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 1890,
+          "propertyType": "Studio",
+          "publicId": "FS-204813",
+          "state": "TX",
+          "title": "Mueller garden studio",
+          "utilitiesIncluded": true,
+          "views": 0
+        },
+        {
+          "_id": "000000000000000000010006listings",
+          "amenities": [
+            "WiFi",
+            "Washer",
+            "Dryer",
+            "Air conditioning",
+            "Workspace",
+            "Pet Friendly",
+            "Parking",
+            "Utilities Included"
+          ],
+          "availableFrom": 1797724800000,
+          "bathrooms": 1,
+          "bedrooms": 2,
+          "city": "Austin",
+          "createdAt": 1794063600000,
+          "minStay": 1,
+          "parkingIncluded": true,
+          "petFriendly": true,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 3400,
+          "propertyType": "House",
+          "publicId": "FS-204812",
+          "state": "TX",
+          "title": "Quiet Travis Heights bungalow",
+          "utilitiesIncluded": true,
+          "views": 0
+        },
+        {
+          "_id": "000000000000000000010005listings",
+          "amenities": [
+            "WiFi",
+            "Washer",
+            "Dryer",
+            "Air conditioning",
+            "Workspace",
+            "Pet Friendly",
+            "Parking",
+            "Utilities Included"
+          ],
+          "availableFrom": 1797724800000,
+          "bathrooms": 1,
+          "bedrooms": 1,
+          "city": "Austin",
+          "createdAt": 1793458800000,
+          "minStay": 1,
+          "parkingIncluded": true,
+          "petFriendly": true,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 2650,
+          "propertyType": "Apartment",
+          "publicId": "FS-204811",
+          "state": "TX",
+          "title": "Sunlit South Congress loft",
+          "utilitiesIncluded": true,
+          "views": 0
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

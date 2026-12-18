@@ -1,0 +1,145 @@
+{
+  "listingId": "000000000000000000010005listings",
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010002user",
+      "name": "Jordan Lee",
+      "email": "jordan.lee@example.test"
+    }
+  },
+  "results": {
+    "listings:getById": {
+      "_id": "000000000000000000010005listings",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Washer",
+        "Dryer",
+        "Air conditioning",
+        "Workspace",
+        "Pet Friendly",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1797724800000,
+      "bathrooms": 1,
+      "bedrooms": 1,
+      "canManage": false,
+      "city": "Austin",
+      "createdAt": 1793458800000,
+      "description": "A bright one-bedroom loft two blocks from South Congress, with a full kitchen, a dedicated desk and covered parking. Ideal for travel nurses at St. David's South.",
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "000000000000000000000010001users",
+        "createdAt": 1786546800000,
+        "name": "Maya Chen"
+      },
+      "landlordId": "000000000000000000000010001users",
+      "minStay": 1,
+      "parkingIncluded": true,
+      "petFriendly": true,
+      "photoCaptions": [
+        "",
+        ""
+      ],
+      "photos": [
+        "/media/globe-hero-poster.jpg",
+        "/brand/globe-concept.png"
+      ],
+      "price": 2650,
+      "propertyType": "Apartment",
+      "publicId": "FS-204811",
+      "state": "TX",
+      "status": "active",
+      "title": "Sunlit South Congress loft",
+      "utilitiesIncluded": true,
+      "views": 0,
+      "zip": ""
+    },
+    "saved:isSaved": false,
+    "listings:getFeatured": [
+      {
+        "_id": "000000000000000000010007listings",
+        "address": "",
+        "availableFrom": 1797724800000,
+        "bathrooms": 1,
+        "bedrooms": 0,
+        "city": "Austin",
+        "featured": false,
+        "landlordId": "000000000000000000000010001users",
+        "minStay": 1,
+        "parkingIncluded": true,
+        "petFriendly": true,
+        "photos": [
+          "/media/globe-hero-poster.jpg"
+        ],
+        "price": 1890,
+        "propertyType": "Studio",
+        "state": "TX",
+        "title": "Mueller garden studio",
+        "utilitiesIncluded": true
+      },
+      {
+        "_id": "000000000000000000010006listings",
+        "address": "",
+        "availableFrom": 1797724800000,
+        "bathrooms": 1,
+        "bedrooms": 2,
+        "city": "Austin",
+        "featured": false,
+        "landlordId": "000000000000000000000010001users",
+        "minStay": 1,
+        "parkingIncluded": true,
+        "petFriendly": true,
+        "photos": [
+          "/media/globe-hero-poster.jpg"
+        ],
+        "price": 3400,
+        "propertyType": "House",
+        "state": "TX",
+        "title": "Quiet Travis Heights bungalow",
+        "utilitiesIncluded": true
+      },
+      {
+        "_id": "000000000000000000010005listings",
+        "address": "",
+        "availableFrom": 1797724800000,
+        "bathrooms": 1,
+        "bedrooms": 1,
+        "city": "Austin",
+        "featured": false,
+        "landlordId": "000000000000000000000010001users",
+        "minStay": 1,
+        "parkingIncluded": true,
+        "petFriendly": true,
+        "photos": [
+          "/media/globe-hero-poster.jpg"
+        ],
+        "price": 2650,
+        "propertyType": "Apartment",
+        "state": "TX",
+        "title": "Sunlit South Congress loft",
+        "utilitiesIncluded": true
+      }
+    ],
+    "availability:getByListing": [],
+    "reviews:getAverageRating": {
+      "average": 0,
+      "count": 0
+    },
+    "responsiveness:publicTime": null,
+    "reviews:listPublic": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "phoneContacts:availability": {
+      "expiresAt": null,
+      "revision": null,
+      "status": "unavailable"
+    }
+  }
+}
