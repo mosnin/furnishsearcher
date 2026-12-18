@@ -25,3 +25,14 @@ export function userError(message: string): ConvexError<string> {
 export function isUserError(error: unknown): error is ConvexError<string> {
   return error instanceof ConvexError && typeof error.data === "string";
 }
+
+/**
+ * Server-side counterpart of `errorMessage()` in `lib/errors.ts`, for HTTP
+ * actions that answer with JSON instead of rethrowing. A `userError` (also one
+ * raised inside `ctx.runMutation`, which arrives here as a `ConvexError` whose
+ * `message` carries runtime framing) gives its data; any other error is an
+ * internal invariant and gives the fallback, so its text never reaches a client.
+ */
+export function userErrorText(error: unknown, fallback: string): string {
+  return isUserError(error) && error.data.trim() ? error.data : fallback;
+}

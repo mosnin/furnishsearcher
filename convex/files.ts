@@ -13,7 +13,7 @@ import {
   PHOTO_TYPES,
   validatePhotoBytes,
 } from "../lib/photos";
-import { userError } from "./lib/errors";
+import { userError, userErrorText } from "./lib/errors";
 
 // Retain the old export but stop issuing unbound upload capabilities.
 export const generateUploadUrl = mutation({
@@ -143,7 +143,7 @@ export const uploadPhoto = httpAction(async (ctx, request) => {
     validatePhotoBytes(bytes, contentType);
   } catch (error) {
     return response(
-      { error: error instanceof Error ? error.message : "Invalid photo." },
+      { error: userErrorText(error, "Invalid photo.") },
       400,
     );
   }

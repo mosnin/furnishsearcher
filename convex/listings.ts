@@ -84,7 +84,7 @@ export const create = mutation({
     }
 
     const landlord = await ctx.db.get(args.landlordId);
-    if (!landlord) throw userError(`Landlord ${args.landlordId} not found`);
+    if (!landlord) throw userError("Landlord not found");
 
     if (
       args.maxOccupancy !== undefined &&
@@ -232,7 +232,7 @@ export const update = mutation({
     if (!identity) throw userError("Not authenticated");
 
     const listing = await ctx.db.get(id);
-    if (!listing) throw userError(`Listing ${id} not found`);
+    if (!listing) throw userError("Listing not found");
 
     const caller = await findActiveUser(ctx, identity.subject);
     if (!caller) throw userError("User not found");
@@ -364,7 +364,7 @@ export const publish = mutation({
     if (!identity) throw userError("Not authenticated");
 
     const listing = await ctx.db.get(args.id);
-    if (!listing) throw userError(`Listing ${args.id} not found`);
+    if (!listing) throw userError("Listing not found");
 
     const caller = await findActiveUser(ctx, identity.subject);
     if (!caller) throw userError("User not found");
@@ -399,7 +399,7 @@ export const unpublish = mutation({
     if (!identity) throw userError("Not authenticated");
 
     const listing = await ctx.db.get(args.id);
-    if (!listing) throw userError(`Listing ${args.id} not found`);
+    if (!listing) throw userError("Listing not found");
 
     const caller = await findActiveUser(ctx, identity.subject);
     if (!caller) throw userError("User not found");
@@ -426,7 +426,7 @@ export const deleteListing = mutation({
     if (!identity) throw userError("Not authenticated");
 
     const listing = await ctx.db.get(args.id);
-    if (!listing) throw userError(`Listing ${args.id} not found`);
+    if (!listing) throw userError("Listing not found");
 
     const caller = await findActiveUser(ctx, identity.subject);
     if (!caller) throw userError("User not found");
@@ -754,7 +754,7 @@ export const approveListing = mutation({
     if (!caller || caller.role !== "admin") throw userError("Not authorized");
 
     const listing = await ctx.db.get(args.id);
-    if (!listing) throw userError(`Listing ${args.id} not found`);
+    if (!listing) throw userError("Listing not found");
 
     const landlord = await ctx.db.get(listing.landlordId);
     if (!landlord) throw userError("Landlord not found");
@@ -827,7 +827,7 @@ export const rejectListing = mutation({
     if (!caller || caller.role !== "admin") throw userError("Not authorized");
 
     const listing = await ctx.db.get(args.id);
-    if (!listing) throw userError(`Listing ${args.id} not found`);
+    if (!listing) throw userError("Listing not found");
 
     if (
       args.expectedRevision === undefined ||

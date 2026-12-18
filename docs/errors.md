@@ -5,6 +5,9 @@ Convex production deployments replace the message of a plain `Error` thrown from
 **Messages for people.**
 - On the server, throw `userError("…")` from `convex/lib/errors.ts`. It returns a `ConvexError` whose data is the message string, so `error.message` on the server and in convex-test is the same text as before.
 - Shared validation in `lib/` that also runs inside Convex functions (`lib/search.ts`, `lib/stays.ts`, `lib/housing.ts` and others) throws `userError` too. On the client a `ConvexError` is still an `Error`, so local form checks behave as before.
+- A custom error class whose messages people should read extends `ConvexError<string>`, not `Error` (`CalendarImportError` in `lib/calendar/errors.ts`). `calendarFeeds.link` throws it straight to the browser.
+- An HTTP action that answers with JSON instead of rethrowing reads a caught error with `userErrorText(error, fallback)` from `convex/lib/errors.ts`. It returns the `userError` data, also for one raised inside `ctx.runMutation` (where `message` carries runtime framing), and the fallback for anything else.
+- A user error never interpolates a document id. Say "Listing not found", not "Listing k57… not found".
 - In the UI, read a caught error with `errorMessage(error, fallback)` from `lib/errors.ts`. It returns the `ConvexError` data, the message of a plain client-side `Error`, or the fallback for any other error that came back from Convex. A development "[CONVEX M(…)] [Request ID: …]" string or a production "Server Error" is never shown.
 
 **Internal invariants.** These stay plain `Error`. A person sees the caller's fallback text, which is intended. Each one is one of the following:
@@ -16,7 +19,7 @@ Convex production deployments replace the message of a plain `Error` thrown from
 - a malformed client-generated reference;
 - a programming error in the arguments of a shared helper (`rateLimit`, `audit`, `notify`).
 
-`tests/errors.test.ts` reads the list below and fails when a `throw new Error(` in `convex/**` (or in a shared `lib/` file that Convex imports) is not on it. A new internal invariant must be added here; anything a person should read must use `userError`.
+`tests/errors.test.ts` reads the list below and fails when a `throw new Error(` in `convex/**` (or in a shared `lib/` file that Convex imports, directly or through other `lib/` files) is not on it. It also fails on any throw of a custom class that extends plain `Error` in those files, and on a user error that interpolates an id. A new internal invariant must be added here; anything a person should read must use `userError`.
 
 ## Internal invariants (plain `Error`)
 
@@ -78,3 +81,9 @@ Single messages:
 
 - The codemod moved 533 throws in `convex/**` and 54 in shared `lib/` files to `userError`. 61 in `convex/**` and 23 in `lib/` stayed internal; the three helper argument guards added in 1B make 64 in `convex/**`.
 - 77 UI call sites moved from `e.message` to `errorMessage(e, fallback)`: 74 `x instanceof Error ? x.message : "…"` sites, both error boundaries (`app/error.tsx`, `app/dashboard/error.tsx`) and `components/message-email-settings.tsx`. The audit's figure of 88 came from a wider grep that also matched non-error `.message` fields.
+
+## Phase 1B review fixes
+
+- `CalendarImportError` extended plain `Error`, and `calendarFeeds.link` threw it for a bad export link, so owners would have read "Server Error" in production. It is now a `ConvexError`. The gate did not see it because it matched only `throw new Error(` and only `lib/` files imported directly from `convex/`.
+- Nine user errors interpolated a document id (`Listing ${id} not found` and similar, in `listings.ts`, `saved.ts`, `users.ts`). They now read "Listing not found", "Landlord not found" and "User not found".
+- The profile-image and photo upload HTTP actions forwarded `error.message` of any caught error, which would have sent internal invariant text (for example "This storage object already belongs to another upload.") to the browser. They now use `userErrorText`.

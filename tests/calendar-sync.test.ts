@@ -5,6 +5,9 @@ import schema from "../convex/schema";
 import { api, internal } from "../convex/_generated/api";
 import { fetchCalendar } from "../lib/calendar/fetch";
 import { MAX_CALENDAR_BYTES } from "../lib/calendar/limits";
+import { CalendarImportError } from "../lib/calendar/errors";
+import { isUserError } from "../convex/lib/errors";
+import { errorMessage } from "../lib/errors";
 import { DAY } from "../lib/stays";
 
 const modules = import.meta.glob("../convex/**/*.ts");
@@ -459,5 +462,30 @@ describe("calendar fetching", () => {
     );
     await expect(fetchCalendar(airbnb, "airbnb")).rejects.toThrow("large");
     expect(canceled).toBe(true);
+  });
+});
+
+describe("calendar link errors reach the owner (04 H1)", () => {
+  it("rejects a bad export link with a ConvexError the UI can read", async () => {
+    const { ids, owner } = await fixture();
+    const error = await owner
+      .mutation(api.calendarFeeds.link, {
+        listingId: ids.listingId,
+        provider: "airbnb",
+        url: "https://www.airbnb.com/rooms/123",
+      })
+      .catch((e: unknown) => e);
+    // A plain Error would arrive in production as "Server Error".
+    expect(isUserError(error)).toBe(true);
+    expect(errorMessage(error, "fallback")).toBe(
+      "Use the calendar export link ending in .ics, rather than the property page.",
+    );
+  });
+
+  it("keeps CalendarImportError recognisable for the sync action", () => {
+    const error = new CalendarImportError("Calendar export is too large.");
+    expect(error).toBeInstanceOf(CalendarImportError);
+    expect(error.message).toBe("Calendar export is too large.");
+    expect(error.data).toBe("Calendar export is too large.");
   });
 });

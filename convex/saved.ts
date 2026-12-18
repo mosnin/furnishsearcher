@@ -131,7 +131,7 @@ export const save = mutation({
     if (existing) return existing._id;
 
     const listing = await ctx.db.get(args.listingId);
-    if (!listing) throw userError(`Listing ${args.listingId} not found`);
+    if (!listing) throw userError("Listing not found");
 
     if (!(await publiclyVisible(ctx, listing)))
       throw userError("This listing is unavailable.");

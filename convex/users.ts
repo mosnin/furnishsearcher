@@ -196,7 +196,7 @@ export const updateProfile = mutation({
       );
     const { userId, ...fields } = args;
     const user = await ctx.db.get(userId);
-    if (!user) throw userError(`User ${userId} not found`);
+    if (!user) throw userError("User not found");
 
     if (
       (args.profilePhoto !== undefined &&

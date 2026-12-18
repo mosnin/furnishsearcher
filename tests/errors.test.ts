@@ -5,7 +5,7 @@ import { ConvexError } from "convex/values";
 import { describe, expect, it } from "vitest";
 import schema from "../convex/schema";
 import { api, internal } from "../convex/_generated/api";
-import { isUserError, userError } from "../convex/lib/errors";
+import { isUserError, userError, userErrorText } from "../convex/lib/errors";
 import { NOT_AVAILABLE } from "../convex/lib/stubs";
 import { errorMessage } from "../lib/errors";
 import { normalizeSearch } from "../lib/search";
@@ -25,8 +25,19 @@ async function rejection(promise: Promise<unknown>) {
 describe("userError round trip (04 H1)", () => {
   it("keeps a mutation's message as ConvexError data", async () => {
     const t = convexTest(schema, modules);
+    await t.run((ctx) =>
+      ctx.db.insert("users", {
+        authUserId: "member",
+        role: "tenant",
+        name: "Member",
+        email: "member@example.test",
+        createdAt: 0,
+      }),
+    );
     const error = await rejection(
-      t.mutation(api.notifications.markAllRead, {}),
+      t
+        .withIdentity({ subject: "member" })
+        .mutation(api.notifications.markAllRead, {}),
     );
     expect(error).toBeInstanceOf(ConvexError);
     expect((error as ConvexError<string>).data).toBe(NOT_AVAILABLE);
@@ -73,6 +84,24 @@ describe("userError round trip (04 H1)", () => {
     );
     expect(error).toBeInstanceOf(Error);
     expect(isUserError(error)).toBe(false);
+  });
+});
+
+describe("userErrorText (HTTP actions)", () => {
+  it("answers with user error data and hides everything else", () => {
+    expect(userErrorText(userError("Refresh and try again."), "f")).toBe(
+      "Refresh and try again.",
+    );
+    // The runtime's rethrow from ctx.runMutation frames `message`; data stays clean.
+    const nested = new ConvexError("Uncaught ConvexError: Photo is stale.") as ConvexError<string>;
+    nested.data = "Photo is stale.";
+    expect(userErrorText(nested, "f")).toBe("Photo is stale.");
+    expect(
+      userErrorText(new Error("This storage object already belongs to another upload."), "fallback"),
+    ).toBe("fallback");
+    expect(userErrorText(new ConvexError({ code: "X" }), "fallback")).toBe("fallback");
+    expect(userErrorText(userError("  "), "fallback")).toBe("fallback");
+    expect(userErrorText(undefined, "fallback")).toBe("fallback");
   });
 });
 
@@ -148,17 +177,44 @@ function walk(dir: string, out: string[] = []) {
   return out;
 }
 
+// Shared lib/ files that Convex imports, followed through their own relative
+// imports (lib/calendar/links.ts reaches Convex only through ./errors, for example).
 function sharedLibFiles(convexFiles: string[]) {
+  const libRoot = path.join(root, "lib") + path.sep;
   const shared = new Set<string>();
-  for (const file of convexFiles) {
+  const queue = [...convexFiles];
+  const seen = new Set<string>();
+  while (queue.length) {
+    const file = queue.pop()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
     const src = fs.readFileSync(file, "utf8");
-    for (const m of src.matchAll(/from "((?:\.\.\/)+lib\/[\w/-]+)"/g)) {
+    for (const m of src.matchAll(/from "(\.{1,2}\/[\w./-]+)"/g)) {
       const target = path.resolve(path.dirname(file), m[1]) + ".ts";
-      if (target.startsWith(path.join(root, "lib") + path.sep) && fs.existsSync(target))
-        shared.add(target);
+      if (!fs.existsSync(target)) continue;
+      if (target.startsWith(libRoot)) shared.add(target);
+      queue.push(target);
     }
   }
   return [...shared];
+}
+
+// Custom error classes declared in these files that extend plain `Error`. A
+// throw of one of them is a plain Error throw as far as Convex is concerned
+// (production redacts it), so the gate treats it like `throw new Error(`.
+function plainErrorClasses(files: string[]) {
+  const names = new Set<string>();
+  for (const file of files)
+    for (const m of fs.readFileSync(file, "utf8").matchAll(/class (\w+) extends Error\b/g))
+      names.add(m[1]);
+  return names;
+}
+
+function customThrowSites(file: string, classes: Set<string>) {
+  const src = fs.readFileSync(file, "utf8");
+  return [...src.matchAll(/throw new (\w+)\(/g)]
+    .map((m) => m[1])
+    .filter((name) => classes.has(name));
 }
 
 describe("internal invariants are documented", () => {
@@ -187,6 +243,36 @@ describe("internal invariants are documented", () => {
     }
     expect(undocumented).toEqual([]);
     expect(internal).toBeGreaterThan(0);
+  });
+
+  it("has no user-facing throw through a custom plain Error subclass", () => {
+    const convexFiles = walk(path.join(root, "convex"));
+    const files = [...convexFiles, ...sharedLibFiles(convexFiles)];
+    const classes = plainErrorClasses(files);
+    const sites = files.flatMap((file) =>
+      customThrowSites(file, classes).map(
+        (name) => `${path.relative(root, file)}: ${name}`,
+      ),
+    );
+    expect(sites).toEqual([]);
+  });
+
+  it("never puts a document id into a user error", () => {
+    // "Listing k57… not found" told people nothing and echoed internal ids.
+    const convexFiles = walk(path.join(root, "convex"));
+    const sites = [...convexFiles, ...sharedLibFiles(convexFiles)].flatMap((file) =>
+      [...fs.readFileSync(file, "utf8").matchAll(/userError\(\s*`[^`]*\$\{[^}]*\b(?:id|\w+Id)\}/g)].map(
+        (m) => `${path.relative(root, file)}: ${m[0]}`,
+      ),
+    );
+    expect(sites).toEqual([]);
+  });
+
+  it("follows shared lib imports transitively", () => {
+    const files = sharedLibFiles(walk(path.join(root, "convex"))).map((file) =>
+      path.relative(root, file).split(path.sep).join("/"),
+    );
+    expect(files).toContain("lib/calendar/errors.ts");
   });
 
   it("has no stale entries", () => {
