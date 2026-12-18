@@ -40,3 +40,24 @@ it.each([
     void client.close();
   },
 );
+
+// Regression: the sign-in page reads `redirect` (app/(auth)/sign-in/page.tsx).
+// The Clerk-era `redirect_url` was ignored, so "Save search" signed out lost
+// the search after signing in.
+it("sends signed-out search actions to sign-in with the param it reads", async () => {
+  const { readFileSync } = await import("node:fs");
+  const signIn = readFileSync("app/(auth)/sign-in/page.tsx", "utf8");
+  expect(signIn).toContain("params.redirect");
+  for (const file of [
+    "app/search/page.tsx",
+    "app/search/guided/page.tsx",
+    "components/public-experience/search-pill.tsx",
+    "components/save-search-button.tsx",
+  ]) {
+    const source = readFileSync(file, "utf8");
+    expect(source, file).not.toContain("redirect_url");
+  }
+  expect(readFileSync("app/search/page.tsx", "utf8")).toContain(
+    "/sign-in?redirect=${encodeURIComponent(buildSearchUrl(applied))}",
+  );
+});

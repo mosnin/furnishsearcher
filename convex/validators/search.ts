@@ -25,6 +25,8 @@ export const searchFields = {
   moveIn: v.optional(v.number()),
   moveOut: v.optional(v.number()),
   flexibleDays: v.optional(v.number()),
+  tags: v.optional(v.array(v.string())),
+  text: v.optional(v.string()),
   sort: v.optional(
     v.union(
       v.literal("recommended"),
@@ -70,9 +72,10 @@ export const searchDeliveryStatus = v.union(
   v.literal("suppressed"),
 );
 
-// Listing search fields owned by area A. Optional on `listings`; `searchText`
-// backs the `search_text` index. Nothing writes either field yet: area A makes
-// listings.create/update maintain `searchText` and backfills existing rows.
+// Listing search fields owned by area A. Optional on `listings`. `tags` holds
+// taxonomy ids (lib/taxonomy.ts) set through listings.setTags; `searchText`
+// backs the `search_text` index and is rebuilt by listings.create, update and
+// setTags (buildSearchText). listings.backfillSearchText fills older rows.
 export const listingSearchFields = {
   tags: v.optional(v.array(v.string())),
   searchText: v.optional(v.string()),

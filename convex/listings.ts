@@ -27,7 +27,7 @@ import {
 } from "./lib/publication";
 import { readinessValidator } from "./publication";
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { isAvailable, validateStay } from "../lib/stays";
 import { nextListingId } from "./lib/listingIds";
@@ -44,6 +44,59 @@ import { billingMode } from "../lib/billing";
 import { photoAsset } from "./validators/photos";
 import { listingPhotos, validatePhotoAssets } from "./lib/photos";
 import { userError } from "./lib/errors";
+import { audit } from "./lib/audit";
+import { notify } from "./lib/notify";
+import { SEARCH_TEXT_MIGRATION } from "./lib/search";
+import {
+  MAX_LISTING_TAGS,
+  TAG_BY_ID,
+  buildSearchText,
+} from "../lib/taxonomy";
+import type { Doc, Id } from "./_generated/dataModel";
+import type { MutationCtx } from "./_generated/server";
+
+// Length caps for owner-entered text (04-backend-audit L3). Generous for
+// real listings, small enough to keep documents and the search index bounded.
+const TEXT_LIMITS = {
+  title: [150, "Title"],
+  description: [10000, "Description"],
+  address: [200, "Address"],
+  city: [100, "City"],
+  state: [60, "State"],
+  zip: [12, "ZIP code"],
+  propertyType: [40, "Property type"],
+} as const;
+function checkListingText(
+  fields: Partial<Record<keyof typeof TEXT_LIMITS, string>> & {
+    amenities?: string[];
+  },
+) {
+  for (const key of Object.keys(TEXT_LIMITS) as (keyof typeof TEXT_LIMITS)[]) {
+    const [max, label] = TEXT_LIMITS[key];
+    if ((fields[key]?.length ?? 0) > max)
+      throw userError(
+        `${label} must be at most ${max.toLocaleString("en-US")} characters.`,
+      );
+  }
+  if ((fields.amenities?.length ?? 0) > 60)
+    throw userError("Choose at most 60 amenities.");
+}
+/** The indexed text for a listing as stored now (lib/taxonomy buildSearchText). */
+function listingSearchText(listing: Doc<"listings">) {
+  return buildSearchText(listing);
+}
+const SAVED_BATCH = 500;
+async function deleteSavedBatch(ctx: MutationCtx, listingId: Id<"listings">) {
+  const saved = await ctx.db
+    .query("savedListings")
+    .withIndex("by_listing", (q) => q.eq("listingId", listingId))
+    .take(SAVED_BATCH);
+  for (const row of saved) await ctx.db.delete(row._id);
+  if (saved.length === SAVED_BATCH)
+    await ctx.scheduler.runAfter(0, internal.listings.deleteSavedForListing, {
+      listingId,
+    });
+}
 
 export const create = mutation({
   args: {
@@ -82,6 +135,7 @@ export const create = mutation({
     if (caller.role !== "admin" && caller._id !== args.landlordId) {
       throw userError("Not authorized");
     }
+    checkListingText(args);
 
     const landlord = await ctx.db.get(args.landlordId);
     if (!landlord) throw userError("Landlord not found");
@@ -167,6 +221,10 @@ export const create = mutation({
       status: "pending",
       createdAt: Date.now(),
       views: 0,
+      searchText: buildSearchText({
+        ...args,
+        amenities: listingAmenities(args),
+      }),
     });
     await syncPhotoReferences(ctx, (await ctx.db.get(listingId))!);
     if (!group) await syncRecommendation(ctx, (await ctx.db.get(listingId))!);
@@ -227,6 +285,7 @@ export const update = mutation({
       (!Number.isInteger(maxOccupancy) || maxOccupancy < 1 || maxOccupancy > 30)
     )
       throw userError("Maximum occupancy must be 1–30.");
+    checkListingText(fields);
 
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw userError("Not authenticated");
@@ -341,6 +400,12 @@ export const update = mutation({
         ? { searchState: normalizeState(args.state) }
         : {}),
     });
+    // Kept out of `patch` so a listing that predates searchText is not sent
+    // back to review just because the field is filled in here.
+    const saved = (await ctx.db.get(id))!;
+    const searchText = listingSearchText(saved);
+    if (saved.searchText !== searchText)
+      await ctx.db.patch(id, { searchText });
     if (assets || photos)
       await syncPhotoReferences(ctx, (await ctx.db.get(id))!);
     if (!locationChanged && listing.mapLatitude !== undefined)
@@ -435,10 +500,6 @@ export const deleteListing = mutation({
     }
 
     await unitDeleteGuard(ctx, listing, caller._id);
-    const savedEntries = await ctx.db
-      .query("savedListings")
-      .filter((q) => q.eq(q.field("listingId"), args.id))
-      .collect();
 
     const feeds = await ctx.db
       .query("calendarFeeds")
@@ -447,7 +508,9 @@ export const deleteListing = mutation({
     if (feeds.length > 2)
       throw userError("This property's calendar links require review.");
     for (const feed of feeds) await removeFeed(ctx, feed);
-    await Promise.all(savedEntries.map((s) => ctx.db.delete(s._id)));
+    // Indexed and batched (04-backend-audit M6): saves beyond one batch are
+    // removed by a scheduled continuation.
+    await deleteSavedBatch(ctx, args.id);
     await removeGeo(ctx, listing);
     const privateLocation = await ctx.db
       .query("listingLocations")
@@ -805,6 +868,21 @@ export const approveListing = mutation({
       approvalStatus: "approved",
       approvedRevision: revision,
     });
+    await audit(ctx, {
+      actorId: caller._id,
+      action: "listing.approve",
+      targetType: "listings",
+      targetId: listing._id,
+      detail: { revision, note: reviewNote },
+    });
+    await notify(ctx, {
+      userId: listing.landlordId,
+      kind: "listing_approved",
+      title: "Listing approved",
+      body: `“${listing.title}” passed review.`,
+      href: "/dashboard/landlord/listings",
+      groupKey: `listing-review:${listing._id}`,
+    });
     return reconcileListing(ctx, {
       ...listing,
       approvalStatus: "approved",
@@ -855,6 +933,22 @@ export const rejectListing = mutation({
       approvedRevision: undefined,
     });
     await syncGeo(ctx, { ...listing, status: "rejected" });
+    await audit(ctx, {
+      actorId: caller._id,
+      action: "listing.reject",
+      targetType: "listings",
+      targetId: listing._id,
+      detail: { revision: listing.revision ?? 0, note: reviewNote },
+    });
+    // The staff note stays internal, as in the rejection email.
+    await notify(ctx, {
+      userId: listing.landlordId,
+      kind: "listing_rejected",
+      title: "Listing needs changes",
+      body: `“${listing.title}” was not approved. Review it and submit it again.`,
+      href: `/dashboard/landlord/listings/${listing._id}/edit`,
+      groupKey: `listing-review:${listing._id}`,
+    });
 
     if (landlord) {
       await ctx.scheduler.runAfter(
@@ -883,5 +977,91 @@ export const getAll = query({
     const listings = await ctx.db.query("listings").collect();
     listings.sort((a, b) => b.createdAt - a.createdAt);
     return Promise.all(listings.map((listing) => listingPhotos(ctx, listing)));
+  },
+});
+
+/**
+ * Owner tags for search (lib/taxonomy.ts). Self-saving from the listing
+ * editor's tag picker. Tags only describe the listing for search, so a change
+ * does not send the listing back to review.
+ */
+export const setTags = mutation({
+  args: { id: v.id("listings"), tags: v.array(v.string()) },
+  returns: v.array(v.string()),
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw userError("Not authenticated");
+    const listing = await ctx.db.get(args.id);
+    if (!listing) throw userError("Listing not found");
+    const caller = await findActiveUser(ctx, identity.subject);
+    if (!caller) throw userError("User not found");
+    if (caller.role !== "admin" && caller._id !== listing.landlordId)
+      throw userError("Not authorized to edit this listing");
+    if (args.tags.length > MAX_LISTING_TAGS * 2)
+      throw userError(`Choose at most ${MAX_LISTING_TAGS} tags.`);
+    const wanted = [...new Set(args.tags.map((t) => t.trim().toLowerCase()))];
+    if (wanted.some((id) => !TAG_BY_ID[id]))
+      throw userError("Choose tags from the list.");
+    if (wanted.length > MAX_LISTING_TAGS)
+      throw userError(`Choose at most ${MAX_LISTING_TAGS} tags.`);
+    const tags = Object.keys(TAG_BY_ID).filter((id) => wanted.includes(id));
+    const next = { ...listing, tags };
+    await ctx.db.patch(listing._id, {
+      tags,
+      searchText: listingSearchText(next),
+    });
+    return tags;
+  },
+});
+
+/** Removes saved-listing rows of a deleted listing, one batch per run. */
+export const deleteSavedForListing = internalMutation({
+  args: { listingId: v.id("listings") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await deleteSavedBatch(ctx, args.listingId);
+    return null;
+  },
+});
+
+/**
+ * Bounded backfill of `searchText` for listings created before it existed.
+ * Run once after deploying: `npx convex run listings:backfillSearchText`.
+ * Each run patches one page and schedules the next; when it finishes it marks
+ * the `searchTextV1` migration complete, which switches free-text search to
+ * the `search_text` index.
+ */
+export const backfillSearchText = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    let migration = await ctx.db
+      .query("dataMigrations")
+      .withIndex("by_name", (q) => q.eq("name", SEARCH_TEXT_MIGRATION))
+      .unique();
+    if (migration?.complete) return null;
+    if (!migration) {
+      const id = await ctx.db.insert("dataMigrations", {
+        name: SEARCH_TEXT_MIGRATION,
+        cursor: null,
+        complete: false,
+      });
+      migration = (await ctx.db.get(id))!;
+    }
+    const result = await ctx.db
+      .query("listings")
+      .paginate({ numItems: 100, cursor: migration.cursor });
+    for (const listing of result.page) {
+      const searchText = listingSearchText(listing);
+      if (listing.searchText !== searchText)
+        await ctx.db.patch(listing._id, { searchText });
+    }
+    await ctx.db.patch(migration._id, {
+      cursor: result.continueCursor,
+      complete: result.isDone,
+    });
+    if (!result.isDone)
+      await ctx.scheduler.runAfter(0, internal.listings.backfillSearchText, {});
+    return null;
   },
 });

@@ -7,20 +7,22 @@ import {
   Marker,
   Popup,
   Circle,
+  ZoomControl,
   useMap,
   useMapEvents,
 } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import "./public-experience/search.css";
+import { CaretLeft, CaretRight, X } from "@phosphor-icons/react";
 import type { MapListing } from "./map-view";
 import { wrapLongitude } from "@/lib/geo";
 import type { Bounds, Point } from "@/lib/geo";
-import { formatPrice } from "@/lib/utils";
+import { monthlyPrice, roomsLabel } from "./listing-card";
 import {
   useListingObservation,
   observationsAllowed,
 } from "./use-listing-observation";
-import { Button } from "./ui/button";
 type Props = {
   listings: MapListing[];
   observeSearch?: boolean;
@@ -181,10 +183,12 @@ export default function LeafletMapInner(p: Props) {
       center={[39.5, -98.35]}
       zoom={4}
       scrollWheelZoom
+      zoomControl={false}
       style={{ width: "100%", height: "100%", borderRadius: "0.75rem" }}
       className="z-0"
       worldCopyJump
     >
+      <ZoomControl position="topright" />
       <TileLayer
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -204,9 +208,10 @@ export default function LeafletMapInner(p: Props) {
           center={[p.reference.latitude, p.reference.longitude]}
           radius={100}
           pathOptions={{
-            color: "#b45309",
-            fillColor: "#f59e0b",
-            fillOpacity: 0.4,
+            color: "#222",
+            weight: 2,
+            fillColor: "#fff",
+            fillOpacity: 0.9,
           }}
         />
       )}
@@ -214,9 +219,10 @@ export default function LeafletMapInner(p: Props) {
         const active = rows.some((r) => r.id === p.selectedId),
           price = Math.min(...rows.map((r) => r.price));
         const icon = L.divIcon({
-          className: "",
-          html: `<span style="display:block;background:${active ? "#1e40af" : "#0f2044"};color:white;border:2px solid white;border-radius:999px;padding:5px 10px;font-weight:700;font-size:12px;white-space:nowrap;box-shadow:0 2px 6px #0004">${formatPrice(price)}${rows.length > 1 ? ` +${rows.length - 1}` : ""}</span>`,
-          iconAnchor: [30, 18],
+          className: "w-map-pin-icon",
+          html: `<span class="w-map-pin" data-active="${active}">${monthlyPrice(Math.round(price))}${rows.length > 1 ? ` +${rows.length - 1}` : ""}</span>`,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
         });
         return (
           <Marker
@@ -235,37 +241,43 @@ export default function LeafletMapInner(p: Props) {
           <Circle
             center={[selected.lat, selected.lng]}
             radius={800}
-            pathOptions={{ color: "#1e40af", fillOpacity: 0.08 }}
+            pathOptions={{
+              color: "#222",
+              weight: 1,
+              fillColor: "#222",
+              fillOpacity: 0.06,
+            }}
           />
           <Popup
             position={[selected.lat, selected.lng]}
             closeButton={false}
             autoPan
           >
-            <div className="space-y-2 min-w-52 max-w-64">
-              <button
-                aria-label="Close map listing"
-                className="float-right p-1"
-                onClick={() => p.onSelectListing?.(null)}
-              >
-                ×
-              </button>
-              <p className="font-semibold text-sm">{selected.title}</p>
-              <p className="text-xs text-slate-600">
+            <div className="w-map-popup">
+              <div className="w-map-popup-head">
+                <strong>{selected.title}</strong>
+                <button
+                  type="button"
+                  className="w-icon-button"
+                  aria-label="Close map listing"
+                  onClick={() => p.onSelectListing?.(null)}
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              </div>
+              <p>
                 {selected.city}, {selected.state}
               </p>
-              <p>
-                {formatPrice(selected.price)}/mo · {selected.bedrooms} bd ·{" "}
-                {selected.bathrooms} ba
+              <p className="w-map-popup-price">
+                {monthlyPrice(selected.price)} / month ·{" "}
+                {roomsLabel(selected.bedrooms)} · {selected.bathrooms} ba
               </p>
-              <p className="text-xs text-slate-500">
-                Approximate area. The exact address is private.
-              </p>
+              <p>Approximate area. The exact address is private.</p>
               {group.length > 1 && (
-                <div className="flex items-center justify-between gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
+                <div className="w-map-popup-group">
+                  <button
+                    type="button"
+                    className="w-icon-button"
                     aria-label="Previous listing in map group"
                     onClick={() =>
                       p.onSelectListing?.(
@@ -273,26 +285,26 @@ export default function LeafletMapInner(p: Props) {
                       )
                     }
                   >
-                    ←
-                  </Button>
-                  <span className="text-xs">
-                    {index + 1} of {group.length} loaded listings
+                    <CaretLeft size={14} aria-hidden="true" />
+                  </button>
+                  <span>
+                    {index + 1} of {group.length} here
                   </span>
-                  <Button
-                    size="sm"
-                    variant="outline"
+                  <button
+                    type="button"
+                    className="w-icon-button"
                     aria-label="Next listing in map group"
                     onClick={() =>
                       p.onSelectListing?.(group[(index + 1) % group.length].id)
                     }
                   >
-                    →
-                  </Button>
+                    <CaretRight size={14} aria-hidden="true" />
+                  </button>
                 </div>
               )}
               <a
                 href={selected.href ?? `/listings/${selected.id}`}
-                className="block rounded bg-primary p-2 text-center text-white"
+                className="w-black-button"
               >
                 View listing
               </a>

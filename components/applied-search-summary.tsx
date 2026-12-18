@@ -1,24 +1,41 @@
+"use client";
 import Link from "next/link";
+import { X } from "@phosphor-icons/react";
 import type { SearchFilters } from "../lib/search";
 import { buildSearchUrl } from "../lib/search";
-import { searchSummary } from "../lib/guided-search";
-export function AppliedSearchSummary({ filters }: { filters: SearchFilters }) {
-  const labels = searchSummary(filters);
+import { intentChips, removeChip } from "../lib/intent";
+
+/**
+ * The applied search as removable Globe chips: place, property types, tags,
+ * amenities, price, rooms, yes/no preferences and free words. Dates and
+ * guests stay in the search pill, the map area on the map.
+ */
+export function AppliedSearchSummary({
+  filters,
+  onChange,
+}: {
+  filters: SearchFilters;
+  onChange: (filters: SearchFilters) => void;
+}) {
+  const chips = intentChips(filters);
+  // A place on its own is already in the search pill.
+  if (!chips.some((chip) => chip.key !== "place")) return null;
   return (
-    <section
-      aria-label="Applied search filters"
-      className="flex flex-wrap items-center gap-2 py-2"
-    >
-      {labels.map((label, i) => (
-        <span
-          key={`${i}:${label}`}
-          className="rounded-md bg-slate-100 px-2 py-1 text-xs"
+    <section aria-label="Applied search filters" className="w-applied-chips">
+      {chips.map((chip) => (
+        <button
+          type="button"
+          key={chip.key}
+          className="w-intent-chip"
+          aria-label={`Remove ${chip.label}`}
+          onClick={() => onChange(removeChip(filters, chip.key))}
         >
-          {label}
-        </span>
+          <span>{chip.label}</span>
+          <X size={13} weight="bold" aria-hidden="true" />
+        </button>
       ))}
       <Link
-        className="text-sm underline"
+        className="w-text-button"
         href={buildSearchUrl(filters).replace(/^\/search/, "/search/guided")}
       >
         Refine preferences

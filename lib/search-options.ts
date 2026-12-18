@@ -5,7 +5,12 @@ export const PROPERTY_TYPES = [
   "Studio",
   "Townhouse",
   "Room",
+  "Cabin",
+  "Cottage",
+  "Loft",
+  "Guesthouse",
 ] as const;
+export type PropertyType = (typeof PROPERTY_TYPES)[number];
 export const AMENITIES = [
   "WiFi",
   "Parking",

@@ -27,7 +27,9 @@ const raw = (overrides: Record<string, unknown> = {}) => ({
   ...Object.fromEntries(
     guidedSchema.required.map((k) => [
       k,
-      ["propertyTypes", "amenities", "unapplied"].includes(k) ? [] : null,
+      ["propertyTypes", "amenities", "tags", "unapplied"].includes(k)
+        ? []
+        : null,
     ]),
   ),
   ...overrides,
@@ -122,6 +124,25 @@ it("keeps unresolved location or date preferences explicit rather than broadenin
   expect(result.filters.nearLatitude).toBeUndefined();
   expect(result.filters.sort).toBe("price_asc");
   expect(result.unapplied).toHaveLength(3);
+});
+it("accepts taxonomy tags from the model, keeps instant-parser words and rejects invented tags", () => {
+  const result = interpretGuided(
+    raw({ state: "AZ", propertyTypes: ["Cabin"], tags: ["winter", "rustic"] }),
+    { text: "skylights" },
+    now,
+  );
+  expect(result.filters).toMatchObject({
+    state: "AZ",
+    propertyTypes: ["Cabin"],
+    tags: ["rustic", "winter"],
+    text: "skylights",
+  });
+  expect(searchSummary(result.filters)).toEqual(
+    expect.arrayContaining(["Cabin", "Rustic", "Winter", "Mentions “skylights”"]),
+  );
+  expect(guidedSchema.properties.tags.items.enum).toContain("rustic");
+  for (const tags of [["haunted"], "rustic", Array(13).fill("rustic")])
+    expect(() => interpretGuided(raw({ tags }), {}, now)).toThrow();
 });
 it("rejects invented geometry, invalid types, unsupported amenities and conflicting dates", () => {
   for (const output of [

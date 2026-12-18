@@ -10,6 +10,12 @@ import { DAY, validateStay, searchDateRange } from "./stays";
 import { normalizeCity, normalizeState, US_STATES } from "./locations";
 import { AMENITIES, PROPERTY_TYPES, SORT_OPTIONS } from "./search-options";
 import { userError } from "../convex/lib/errors";
+import {
+  MAX_SEARCH_TAGS,
+  TAG_BY_ID,
+  buildSearchText,
+  listingHasTag,
+} from "./taxonomy";
 export type SearchFilters = {
   mapBounds?: Bounds;
   nearLatitude?: number;
@@ -35,6 +41,10 @@ export type SearchFilters = {
   moveIn?: number;
   moveOut?: number;
   flexibleDays?: number;
+  /** Taxonomy tag ids (lib/taxonomy.ts); a listing must have every one. */
+  tags?: string[];
+  /** Free words matched against each listing's indexed text. */
+  text?: string;
   sort?: (typeof SORT_OPTIONS)[number];
 };
 export const SEARCH_KEYS = [
@@ -62,6 +72,8 @@ export const SEARCH_KEYS = [
   "moveIn",
   "moveOut",
   "flexibleDays",
+  "tags",
+  "text",
   "sort",
 ] as const;
 export function parseDate(value: string) {
@@ -217,6 +229,20 @@ export function normalizeSearch(input: SearchFilters): SearchFilters {
     }
   }
   if (!result.amenities?.length) delete result.amenities;
+  if ((input.tags?.length ?? 0) > MAX_SEARCH_TAGS)
+    throw userError("Too many search filters.");
+  const tags = [
+    ...new Set(
+      (input.tags ?? []).map((value) => {
+        const id = value.trim().toLowerCase();
+        if (!TAG_BY_ID[id]) throw userError("Unknown search tag.");
+        return id;
+      }),
+    ),
+  ].sort();
+  if (tags.length) result.tags = tags;
+  const text = searchWords(input.text ?? "").join(" ");
+  if (text) result.text = text;
   if (
     input.flexibleDays !== undefined &&
     ![0, 7, 14, 30].includes(input.flexibleDays)
@@ -306,6 +332,11 @@ export function parseSearchParams(
   }
   input.propertyTypes = params.getAll("propertyType").filter(Boolean);
   input.amenities = params.getAll("amenity").filter(Boolean);
+  input.tags = params
+    .getAll("tags")
+    .flatMap((value) => value.split(","))
+    .filter(Boolean);
+  input.text = params.get("text") || undefined;
   const start = params.get("moveIn"),
     end = params.get("moveOut");
   if (start || end) {
@@ -360,6 +391,8 @@ export function searchParams(filters: SearchFilters) {
   }
   for (const type of f.propertyTypes ?? []) params.append("propertyType", type);
   for (const amenity of f.amenities ?? []) params.append("amenity", amenity);
+  if (f.tags?.length) params.set("tags", f.tags.join(","));
+  if (f.text) params.set("text", f.text);
   if (f.sort !== "newest") params.set("sort", f.sort!);
   return params;
 }
@@ -373,6 +406,27 @@ export function criteriaOnly(value: SearchFilters): SearchFilters {
   );
 }
 
+/** Words a free-text search must all match: lowercase, de-duplicated, at most 16. */
+export function searchWords(text: string): string[] {
+  const words = text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}'\- ]+/gu, " ")
+    .split(/\s+/)
+    .map((w) => w.replace(/^['-]+|['-]+$/g, ""))
+    .filter(Boolean);
+  const unique = [...new Set(words)];
+  if (unique.join(" ").length > 200 || unique.length > 16)
+    throw userError("Shorten your search words.");
+  return unique;
+}
+/** Every word appears at the start of a word in the listing's indexed text. */
+export function matchesText(searchText: string, words: readonly string[]) {
+  const haystack = ` ${searchText.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")} `;
+  return words.every((word) => {
+    const needle = word.replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    return !needle || haystack.includes(` ${needle}`);
+  });
+}
 type Listing = {
   propertyGroupId?: string;
   mapLatitude?: number;
@@ -382,6 +436,8 @@ type Listing = {
   state: string;
   zip: string;
   title: string;
+  description?: string;
+  tags?: string[];
   price: number;
   bedrooms: number;
   bathrooms: number;
@@ -457,7 +513,19 @@ export function matchesSearch(listing: Listing, f: SearchFilters) {
     "parkingIncluded",
   ] as const)
     if (f[key] !== undefined && listing[key] !== f[key]) return false;
-  return !f.amenities?.some((a) => !listingAmenities(listing).includes(a));
+  if (f.amenities?.some((a) => !listingAmenities(listing).includes(a)))
+    return false;
+  if (f.tags?.some((id) => !listingHasTag(listing, id))) return false;
+  if (f.text) {
+    // Rebuilt from the listing itself, so a stale or missing stored
+    // `searchText` never decides a match.
+    const indexed = buildSearchText({
+      ...listing,
+      description: listing.description ?? "",
+    });
+    if (!matchesText(indexed, f.text.split(" "))) return false;
+  }
+  return true;
 }
 export function availableSearchStay(
   listing: {

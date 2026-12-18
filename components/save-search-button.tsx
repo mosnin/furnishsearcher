@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Bookmark } from "lucide-react";
+import { BookmarkSimple as Bookmark } from "@phosphor-icons/react";
 import { useQuery, useMutation } from "convex/react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
@@ -46,7 +46,7 @@ export default function SaveSearchButton(filters: SearchFilters) {
     if (city && state) return `${city}, ${state}`;
     if (city) return city;
     if (location) return location;
-    return "My Search";
+    return "My search";
   }, [city, state, location]);
 
   const handleClick = () => {

@@ -1,4 +1,5 @@
 import Navbar from "@/components/navbar";
+import "@/components/public-experience/search.css";
 export default function SearchLayout({
   children,
 }: {
