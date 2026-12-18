@@ -28,7 +28,7 @@ const states: Record<
   Exclude<Filter, "all">,
   { label: string; tone: "neutral" | "positive" | "caution" | "critical" }
 > = {
-  pending: { label: "Awaiting host", tone: "caution" },
+  pending: { label: "Awaiting owner", tone: "caution" },
   offered: { label: "Offer sent", tone: "caution" },
   accepted: { label: "Accepted", tone: "positive" },
   declined: { label: "Declined", tone: "critical" },
@@ -52,7 +52,7 @@ export default function AdminBookingsPage() {
     <div className="ds-page">
       <PageHeader
         title="Stay requests"
-        description="Booking requests and host offers across the platform, newest first. Hosts and travelers settle stays between themselves."
+        description="Booking requests and owner offers across the platform, newest first. Property owners and travelers settle stays between themselves."
       />
       <Panel>
         <div className="ds-admin-filters">
@@ -83,7 +83,7 @@ export default function AdminBookingsPage() {
                 <tr>
                   <th>Listing</th>
                   <th>Traveler</th>
-                  <th>Host</th>
+                  <th>Owner</th>
                   <th>Stay</th>
                   <th>Status</th>
                   <th>Sent</th>
@@ -116,7 +116,7 @@ export default function AdminBookingsPage() {
                         {states[row.status].label}
                       </Status>
                       {row.origin === "offer" && (
-                        <small>From a host offer</small>
+                        <small>From an owner offer</small>
                       )}
                     </td>
                     <td>{formatDate(row.createdAt)}</td>

@@ -131,9 +131,9 @@ export default function HostCalendarPage() {
   if (me && me.role !== "landlord")
     return (
       <div className="ds-page">
-        <PageHeader title="Host calendar" />
+        <PageHeader title="Calendar" />
         <Empty
-          title="The host calendar is for property owners"
+          title="The calendar is for property owners"
           action={<ActionLink href="/dashboard">Back to dashboard</ActionLink>}
         >
           Your confirmed stays are listed under inquiries and stays.
@@ -145,7 +145,7 @@ export default function HostCalendarPage() {
     <div className="ds-page">
       <PageHeader
         eyebrow="Bookings"
-        title="Host calendar"
+        title="Calendar"
         description="Every rental’s confirmed stays, blocked dates, imported reservations and open requests in one view."
         action={
           <ActionLink href="/dashboard/inquiries">Inquiries & stays</ActionLink>

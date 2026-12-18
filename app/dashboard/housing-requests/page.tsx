@@ -55,7 +55,7 @@ export default function HousingRequestsPage() {
     <div className="ds-page">
       <PageHeader
         title="Housing requests"
-        description="Hosts with matching homes reply in your messages. Close a request when your plans change or you find a place. You can keep up to 5 open."
+        description="Property owners with matching homes reply in your messages. Close a request when your plans change or you find a place. You can keep up to 5 open."
         action={
           <ActionLink variant="primary" href="/housing-request">
             New request
@@ -76,7 +76,7 @@ export default function HousingRequestsPage() {
               </ActionLink>
             }
           >
-            Tell hosts where and when you need a place, and they reach out with
+            Tell property owners where and when you need a place, and they reach out with
             homes that fit.
           </Empty>
         </Panel>
@@ -137,12 +137,12 @@ export default function HousingRequestsPage() {
                     {(r.matchedProperties ?? 0) === 1
                       ? "1 home matches"
                       : `${r.matchedProperties ?? 0} homes match`}{" "}
-                    so far. Hosts confirm availability when they reply.
+                    so far. Owners confirm availability when they reply.
                   </p>
                 )}
                 <div className="ds-admin-actions">
                   <ActionLink href="/dashboard/messages">
-                    Host replies
+                    Owner replies
                   </ActionLink>
                   {r.status === "open" && (
                     <>

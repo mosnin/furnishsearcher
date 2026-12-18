@@ -80,7 +80,7 @@ export default function InquiriesPage() {
         action={
           host ? (
             <ActionLink href="/dashboard/landlord/calendar">
-              Host calendar
+              Calendar
             </ActionLink>
           ) : (
             <ActionLink href="/search">Browse rentals</ActionLink>

@@ -131,7 +131,7 @@ export const screens: QaScreen[] = [
   ),
   {
     id: "b-host-calendar",
-    title: "Host calendar",
+    title: "Owner calendar",
     path: "/dashboard/landlord/calendar",
     fixtures: [landlord, calendar],
     render: () => {
