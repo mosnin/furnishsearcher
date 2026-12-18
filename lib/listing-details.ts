@@ -109,17 +109,17 @@ export const CANCELLATION_POLICIES: Record<
   flexible: {
     label: "Flexible",
     summary:
-      "Full refund of anything paid in advance when the traveler cancels at least 7 days before move-in.",
+      "Full refund when the traveler cancels at least 7 days before check-in. Closer to check-in, 7 days of rent are kept. Ending a stay early takes 15 days’ notice.",
   },
   moderate: {
     label: "Moderate",
     summary:
-      "Full refund when the traveler cancels at least 30 days before move-in. After that, the first month is non-refundable.",
+      "Full refund when the traveler cancels at least 30 days before check-in, half of the first month’s rent at 15 to 29 days, and no refund of the first month after that. Ending a stay early takes 30 days’ notice.",
   },
   strict: {
     label: "Strict",
     summary:
-      "The first month is non-refundable once the stay is confirmed. Later months are refunded with 30 days’ notice.",
+      "Full refund when the traveler cancels at least 60 days before check-in, half of the first month’s rent at 30 to 59 days, and no refund of the first month after that. Ending a stay early takes 45 days’ notice.",
   },
 };
 export const CANCELLATION_POLICY_NOTE =
