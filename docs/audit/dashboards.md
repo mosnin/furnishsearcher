@@ -210,3 +210,12 @@ No motion-reduce variants are used, and page or route transitions are absent.
 - Referral attribution via the ?ref link, and reward fulfillment.
 - Server-side user provisioning via a Clerk webhook, so dashboards never depend on completing onboarding.
 - Agent-ready infrastructure (requested): typed server-side action layer or API routes for listings, messaging and bookings, an event/audit log, and Cloudflare edge caching/images for listing media.
+
+## Resolution status (backend pass: messages and requests)
+
+- getConversations full-user leak: fixed. messages.list returns publicUser plus a listing card plus an active booking summary.
+- sendMessage bogus-landlord bug: fixed. The landlord is always derived from the listing.
+- Landlords couldn't respond to housing requests: messages.startFromHousingRequest({requestId, listingId?, content}) now exists, for landlords only and only on open requests.
+- Read state: messages.markRead({conversationId}) updates the per-side flag plus up to 200 messages. messages.unreadCount and notifications.unreadCount are new.
+- The tenant dashboard "Message" button can now call messages.startConversation({listingId, content}). The frontend still has to wire it (and use ?conv=<conversationId>).
+- Booking data for the "Active Stays"/"Upcoming" tiles: bookings.myTrips / hostReservations / hostPendingCount.

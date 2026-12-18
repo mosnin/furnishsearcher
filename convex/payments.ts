@@ -1,17 +1,26 @@
 import { v } from "convex/values";
-import { query, mutation, internalMutation, internalQuery } from "./_generated/server";
+import { query, internalMutation, internalQuery } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
+import { getCurrentUser } from "./lib/auth";
+
+/** Whether billing is configured on this deployment (UI hides billing when false). */
+export const billingStatus = query({
+  args: {},
+  handler: async () => ({ enabled: Boolean(process.env.CREEM_API_KEY) }),
+});
 
 /**
- * Get active subscription for a user.
+ * Caller's active subscription, or null.
  */
 export const getActiveSubscription = query({
-  args: { userId: v.id("users") },
-  handler: async (ctx, args) => {
+  args: {},
+  handler: async (ctx) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) return null;
     const subs = await ctx.db
       .query("subscriptions")
-      .withIndex("by_user", (q) => q.eq("userId", args.userId))
-      .collect();
+      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .take(50);
 
     const now = Date.now();
     return (
@@ -25,25 +34,25 @@ export const getActiveSubscription = query({
 });
 
 /**
- * List payment history for a user (most recent first).
+ * Caller's payment history (most recent first, max 100).
  */
 export const getPaymentsByUser = query({
-  args: { userId: v.id("users") },
-  handler: async (ctx, args) => {
-    const rows = await ctx.db
+  args: {},
+  handler: async (ctx) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) return [];
+    return await ctx.db
       .query("payments")
-      .withIndex("by_user", (q) => q.eq("userId", args.userId))
-      .collect();
-    rows.sort((a, b) => b.createdAt - a.createdAt);
-    return rows;
+      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .order("desc")
+      .take(100);
   },
 });
 
 /**
- * Called from the app after creating a Creem checkout session so the client
- * can look up the pending checkout.
+ * Server-only: records a pending checkout created by convex/creem.ts actions.
  */
-export const recordPendingCheckout = mutation({
+export const recordPendingCheckout = internalMutation({
   args: {
     userId: v.id("users"),
     creemCheckoutId: v.string(),
@@ -72,6 +81,27 @@ export const recordPendingCheckout = mutation({
       metadata: args.metadata,
       createdAt: Date.now(),
     });
+  },
+});
+
+/**
+ * Server-only: resolves the checkout caller from their Clerk subject and,
+ * when a listing is given, whether they own it.
+ */
+export const checkoutContext = internalQuery({
+  args: { clerkId: v.string(), listingId: v.optional(v.id("listings")) },
+  handler: async (ctx, { clerkId, listingId }) => {
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_clerk_id", (q) => q.eq("clerkId", clerkId))
+      .unique();
+    if (!user || user.suspended) return null;
+    let ownsListing = false;
+    if (listingId) {
+      const listing = await ctx.db.get(listingId);
+      ownsListing = !!listing && listing.landlordId === user._id;
+    }
+    return { userId: user._id, email: user.email, role: user.role, ownsListing };
   },
 });
 
@@ -136,21 +166,31 @@ export const applyCheckoutCompleted = internalMutation({
       return { ok: true, reason: "already_completed" as const };
     }
 
+    const now = Date.now();
     await ctx.db.patch(payment._id, {
       status: "completed",
-      completedAt: Date.now(),
+      completedAt: now,
       creemTransactionId: args.creemTransactionId,
       creemCustomerId: args.creemCustomerId,
+      // The provider's amount is authoritative over the placeholder recorded at checkout.
+      ...(args.amountCents !== undefined && Number.isFinite(args.amountCents) ? { amountCents: args.amountCents } : {}),
+      ...(args.currency ? { currency: args.currency.toUpperCase().slice(0, 8) } : {}),
     });
 
     // Side effects based on purpose
     if (payment.purpose === "feature_listing" && payment.listingId) {
-      // Feature the listing for 30 days from now
-      const thirtyDays = 30 * 24 * 60 * 60 * 1000;
-      await ctx.db.patch(payment.listingId, {
-        featured: true,
-        featuredUntil: Date.now() + thirtyDays,
-      });
+      // The listing may have been deleted between checkout and payment; patching a
+      // missing doc would throw and make the webhook fail (and retry) forever.
+      const listing = await ctx.db.get(payment.listingId);
+      if (listing) {
+        // 30 days, stacked on any boost that is still running.
+        const thirtyDays = 30 * 24 * 60 * 60 * 1000;
+        const base = listing.featured && listing.featuredUntil && listing.featuredUntil > now ? listing.featuredUntil : now;
+        await ctx.db.patch(payment.listingId, {
+          featured: true,
+          featuredUntil: base + thirtyDays,
+        });
+      }
     }
 
     return { ok: true, reason: "applied" as const, paymentId: payment._id };
@@ -193,6 +233,8 @@ export const upsertSubscription = internalMutation({
     const now = Date.now();
     if (existing) {
       await ctx.db.patch(existing._id, {
+        plan: args.plan,
+        creemProductId: args.creemProductId,
         status: args.status,
         currentPeriodStart: args.currentPeriodStart,
         currentPeriodEnd: args.currentPeriodEnd,
@@ -283,7 +325,7 @@ export const findPaymentByCheckoutId = internalQuery({
  * Resolve a user's id by either Convex id or Clerk id. Used by the checkout
  * action so the client doesn't need to pre-resolve.
  */
-export const resolveUserId = query({
+export const resolveUserId = internalQuery({
   args: { clerkId: v.string() },
   handler: async (ctx, args): Promise<Id<"users"> | null> => {
     const user = await ctx.db

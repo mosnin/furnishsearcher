@@ -115,3 +115,10 @@ I checked every api.X.Y reference in app/, components/, lib/ and hooks/ against 
 - Clerk webhook (user.created/updated/deleted) handler in http.ts to keep users in sync and handle account deletion (GDPR/CCPA data deletion and export)
 - Rate limiting on all public mutations and actions (messages, contact, reviews, uploads)
 - Cloudflare/edge integration points: no R2/Images storage abstraction and no queue/event outbox table for future agentic workflows
+
+## Resolution status (backend pass: messages, reviews, http)
+
+- messages.ts rewritten. Identity comes only from ctx.auth (no senderId/receiverId/userId args). The conversation is always (listing, tenant), the landlord comes from listing.landlordId, and you cannot message your own listing. conversations.conversationKey = `${listingId}:${tenantId}` is stored and indexed. Legacy rows are still readable, are migrated on first write, and `internal.messages.backfillConversationKeys` migrates the rest. Content is trimmed and limited to 1..4000 chars. Sending is rate limited to 30/min. The inbox returns publicUser projections (no email/phone/clerkId). Inbox and message reads are bounded or paginated. Email notifications are throttled to 1 per conversation per 15 minutes.
+- reviews.ts rewritten. A review needs a completed booking you were part of, and there is one per booking (by_booking). landlordId comes from the booking. Comments are capped at 2000 chars. Reviews use blind reveal. listing.ratingAvg/ratingCount are recomputed from visible reviews. The public queries are paginated and project the reviewer through publicUser. canReview derives identity from auth. Legacy reviews stay readable, and new non-booking reviews can't be created.
+- http.ts now accepts both Creem envelopes ({eventType, object} and {type, data}). A missing secret returns 503, and 500 responses no longer echo internal errors. New routes: /mux/webhook (HMAC verified, 5-minute tolerance) and GET /health.
+- Still open (billing is out of scope, and payments.ts belongs to the other engineer): Creem idempotency isn't atomic with its side effects, and pickSubStatus still defaults to active.

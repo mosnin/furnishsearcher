@@ -1,117 +1,124 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { getCurrentUser, isAdmin, requireListingOwner } from "./lib/auth";
+import { cleanString } from "./listings";
 
+const DAY = 24 * 60 * 60 * 1000;
+const MAX_RANGE_DAYS = 400;
+const MAX_FUTURE_MS = 3 * 365 * DAY;
+/** Longest block we may need to look back over (booked stays run up to ~3 years). */
+const LOOKBACK_MS = 3 * 366 * DAY + DAY;
+
+function validateRange(start: number, end: number) {
+  if (!Number.isFinite(start) || !Number.isFinite(end)) throw new Error("Invalid dates");
+  if (start >= end) throw new Error("Start date must be before end date");
+  if (end - start > MAX_RANGE_DAYS * DAY) throw new Error(`A block can span at most ${MAX_RANGE_DAYS} days`);
+  if (end < Date.now() - DAY) throw new Error("Block is entirely in the past");
+  if (start > Date.now() + MAX_FUTURE_MS) throw new Error("Block is too far in the future");
+}
+
+/**
+ * Calendar blocks for a listing, from yesterday onward (max 200).
+ * Public visitors see date ranges + type for active listings only; the owner
+ * and admins also get ids, notes and booking links.
+ */
 export const getByListing = query({
   args: { listingId: v.id("listings") },
-  handler: async (ctx, args) => {
-    const blocks = await ctx.db
+  handler: async (ctx, { listingId }) => {
+    const listing = await ctx.db.get(listingId);
+    if (!listing) return [];
+    const viewer = await getCurrentUser(ctx);
+    const privileged = !!viewer && (viewer._id === listing.landlordId || isAdmin(viewer));
+    if (!privileged && listing.status !== "active") return [];
+    const now = Date.now();
+    const cutoff = now - DAY;
+    // Blocks starting from yesterday on, ascending (what a calendar shows first).
+    const upcoming = await ctx.db
       .query("availabilityBlocks")
-      .withIndex("by_listing", (q) => q.eq("listingId", args.listingId))
-      .collect();
-    blocks.sort((a, b) => a.startDate - b.startDate);
-    return blocks;
+      .withIndex("by_listing_start", (q) => q.eq("listingId", listingId).gte("startDate", cutoff))
+      .take(200);
+    // Blocks that started earlier but are still running. Booked blocks can be as long as
+    // the longest stay (~3 years), so look back that far, newest first, and keep the current ones.
+    const earlier = await ctx.db
+      .query("availabilityBlocks")
+      .withIndex("by_listing_start", (q) =>
+        q.eq("listingId", listingId).gte("startDate", now - LOOKBACK_MS).lt("startDate", cutoff)
+      )
+      .order("desc")
+      .take(100);
+    const current = [...earlier.filter((b) => b.endDate >= cutoff).reverse(), ...upcoming];
+    if (privileged) return current;
+    return current.map((b) => ({ startDate: b.startDate, endDate: b.endDate, type: b.type }));
   },
 });
 
+/** Hosts add "unavailable" blocks; "booked" blocks are written by the bookings engine. */
 export const addBlock = mutation({
   args: {
     listingId: v.id("listings"),
     startDate: v.number(),
     endDate: v.number(),
-    type: v.union(v.literal("unavailable"), v.literal("booked")),
     note: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-
-    const listing = await ctx.db.get(args.listingId);
-    if (!listing) throw new Error("Listing not found");
-
-    const caller = await ctx.db
-      .query("users")
-      .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
-      .unique();
-    if (!caller) throw new Error("User not found");
-    if (caller._id !== listing.landlordId && caller.role !== "admin") {
-      throw new Error("Not authorized");
-    }
-    if (args.startDate >= args.endDate) {
-      throw new Error("Start date must be before end date");
-    }
-
+    await requireListingOwner(ctx, args.listingId);
+    validateRange(args.startDate, args.endDate);
+    const existing = await ctx.db
+      .query("availabilityBlocks")
+      .withIndex("by_listing", (q) => q.eq("listingId", args.listingId))
+      .take(501);
+    if (existing.length > 500) throw new Error("Too many calendar blocks on this listing");
     return await ctx.db.insert("availabilityBlocks", {
       listingId: args.listingId,
       startDate: args.startDate,
       endDate: args.endDate,
-      type: args.type,
-      note: args.note,
+      type: "unavailable",
+      note: cleanString(args.note, "Note", 500),
       createdAt: Date.now(),
     });
   },
 });
+
+async function requireEditableBlock(
+  ctx: Parameters<typeof requireListingOwner>[0],
+  id: Id<"availabilityBlocks">
+) {
+  const block = await ctx.db.get(id);
+  if (!block) throw new Error("Block not found");
+  await requireListingOwner(ctx, block.listingId);
+  if (block.type === "booked" || block.bookingId) {
+    throw new Error("Booked dates are managed by the booking. Cancel the booking instead.");
+  }
+  return block;
+}
 
 export const updateBlock = mutation({
   args: {
     id: v.id("availabilityBlocks"),
     startDate: v.optional(v.number()),
     endDate: v.optional(v.number()),
-    type: v.optional(v.union(v.literal("unavailable"), v.literal("booked"))),
     note: v.optional(v.string()),
   },
-  handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-
-    const block = await ctx.db.get(args.id);
-    if (!block) throw new Error("Block not found");
-
-    const listing = await ctx.db.get(block.listingId);
-    if (!listing) throw new Error("Listing not found");
-
-    const caller = await ctx.db
-      .query("users")
-      .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
-      .unique();
-    if (!caller) throw new Error("User not found");
-    if (caller._id !== listing.landlordId && caller.role !== "admin") {
-      throw new Error("Not authorized");
-    }
-
-    const { id, ...fields } = args;
-    const updates = Object.fromEntries(
-      Object.entries(fields).filter(([, val]) => val !== undefined)
-    );
-
-    const newStart = (updates.startDate as number | undefined) ?? block.startDate;
-    const newEnd = (updates.endDate as number | undefined) ?? block.endDate;
-    if (newStart >= newEnd) throw new Error("Start date must be before end date");
-
-    await ctx.db.patch(args.id, updates);
+  handler: async (ctx, { id, startDate, endDate, note }) => {
+    const block = await requireEditableBlock(ctx, id);
+    const start = startDate ?? block.startDate;
+    const end = endDate ?? block.endDate;
+    validateRange(start, end);
+    await ctx.db.patch(id, {
+      startDate: start,
+      endDate: end,
+      ...(note !== undefined ? { note: cleanString(note, "Note", 500) } : {}),
+    });
+    return null;
   },
 });
 
 export const removeBlock = mutation({
   args: { id: v.id("availabilityBlocks") },
-  handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Not authenticated");
-
-    const block = await ctx.db.get(args.id);
-    if (!block) throw new Error("Block not found");
-
-    const listing = await ctx.db.get(block.listingId);
-    if (!listing) throw new Error("Listing not found");
-
-    const caller = await ctx.db
-      .query("users")
-      .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
-      .unique();
-    if (!caller) throw new Error("User not found");
-    if (caller._id !== listing.landlordId && caller.role !== "admin") {
-      throw new Error("Not authorized");
-    }
-
-    await ctx.db.delete(args.id);
+  handler: async (ctx, { id }) => {
+    await requireEditableBlock(ctx, id);
+    await ctx.db.delete(id);
+    return null;
   },
 });

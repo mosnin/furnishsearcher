@@ -1,239 +1,206 @@
 import { v } from "convex/values";
-import { query } from "./_generated/server";
+import { query, type QueryCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+import { getCurrentUser } from "./lib/auth";
+import { utcDay } from "./listings";
 
 /**
- * Returns the average price per city from all active listings.
- * Results are grouped by (city, state) and sorted by avgPrice descending.
+ * Market insights are computed over at most MARKET_SAMPLE active listings
+ * (newest first). Above that size, numbers are an approximation of the most
+ * recent inventory; getPlatformStats reports `approximate: true` when capped.
  */
+// 500 keeps reads under the 8 MiB per-query budget even with long descriptions + searchText.
+const MARKET_SAMPLE = 500;
+const DAY = 24 * 60 * 60 * 1000;
+
+async function activeSample(ctx: QueryCtx) {
+  return await ctx.db
+    .query("listings")
+    .withIndex("by_status_created", (q) => q.eq("status", "active"))
+    .order("desc")
+    .take(MARKET_SAMPLE);
+}
+
 export const getPricesByCity = query({
   args: {},
   handler: async (ctx) => {
-    const activeListings = await ctx.db
-      .query("listings")
-      .withIndex("by_status", (q) => q.eq("status", "active"))
-      .collect();
-
-    // Group by "city|state" key
-    const cityMap = new Map<
-      string,
-      { city: string; state: string; total: number; count: number }
-    >();
-
-    for (const listing of activeListings) {
-      const key = `${listing.city.toLowerCase()}|${listing.state.toLowerCase()}`;
-      if (!cityMap.has(key)) {
-        cityMap.set(key, {
-          city: listing.city,
-          state: listing.state,
-          total: 0,
-          count: 0,
-        });
-      }
-      const entry = cityMap.get(key)!;
-      entry.total += listing.price;
-      entry.count += 1;
+    const rows = await activeSample(ctx);
+    const map = new Map<string, { city: string; state: string; total: number; count: number }>();
+    for (const l of rows) {
+      const key = `${l.city.toLowerCase()}|${l.state.toLowerCase()}`;
+      const e = map.get(key) ?? { city: l.city, state: l.state, total: 0, count: 0 };
+      e.total += l.price;
+      e.count += 1;
+      map.set(key, e);
     }
-
-    const result = [...cityMap.values()].map((entry) => ({
-      city: entry.city,
-      state: entry.state,
-      avgPrice: Math.round(entry.total / entry.count),
-      count: entry.count,
-    }));
-
-    result.sort((a, b) => b.avgPrice - a.avgPrice);
-
-    return result;
+    return [...map.values()]
+      .map((e) => ({ city: e.city, state: e.state, avgPrice: Math.round(e.total / e.count), count: e.count }))
+      .sort((a, b) => b.avgPrice - a.avgPrice);
   },
 });
 
-/**
- * Returns analytics stats for a specific landlord's listings.
- * Counts conversations (messages) by joining against the conversations table.
- */
-export const getListingStats = query({
-  args: {
-    landlordId: v.id("users"),
-  },
-  handler: async (ctx, args) => {
-    const listings = await ctx.db
-      .query("listings")
-      .withIndex("by_landlord", (q) => q.eq("landlordId", args.landlordId))
-      .collect();
-
-    const totalListings = listings.length;
-    const activeListings = listings.filter((l) => l.status === "active").length;
-    const totalViews = listings.reduce((sum, l) => sum + l.views, 0);
-    const avgPrice =
-      listings.length > 0
-        ? Math.round(
-            listings.reduce((sum, l) => sum + l.price, 0) / listings.length
-          )
-        : 0;
-
-    // Count total conversations (inquiries) for this landlord
-    const conversations = await ctx.db
-      .query("conversations")
-      .withIndex("by_landlord", (q) => q.eq("landlordId", args.landlordId))
-      .collect();
-    const totalMessages = conversations.length;
-
-    // Count saved listings for each listing owned by this landlord
-    const listingIds = new Set(listings.map((l) => l._id));
-    const allSaved = await ctx.db.query("savedListings").collect();
-    const savedCount = allSaved.filter((s) => listingIds.has(s.listingId)).length;
-
-    return {
-      totalListings,
-      activeListings,
-      totalViews,
-      totalMessages,
-      avgPrice,
-      savedCount,
-    };
-  },
-});
-
-/**
- * Returns overall platform statistics for the Market Insights page.
- */
 export const getPlatformStats = query({
   args: {},
   handler: async (ctx) => {
-    const allListings = await ctx.db
-      .query("listings")
-      .withIndex("by_status", (q) => q.eq("status", "active"))
-      .collect();
-
-    const totalListings = allListings.length;
-
-    // Distinct landlords with active listings
-    const landlordIds = new Set(allListings.map((l) => l.landlordId));
-    const totalLandlords = landlordIds.size;
-
-    const avgPrice =
-      totalListings > 0
-        ? Math.round(
-            allListings.reduce((sum, l) => sum + l.price, 0) / totalListings
-          )
-        : 0;
-
-    // Distinct cities
-    const cityKeys = new Set(
-      allListings.map((l) => `${l.city.toLowerCase()}|${l.state.toLowerCase()}`)
-    );
-    const cities = cityKeys.size;
-
+    const rows = await activeSample(ctx);
+    const n = rows.length;
     return {
-      totalListings,
-      totalLandlords,
-      avgPrice,
-      cities,
+      totalListings: n,
+      totalLandlords: new Set(rows.map((l) => l.landlordId)).size,
+      avgPrice: n ? Math.round(rows.reduce((s, l) => s + l.price, 0) / n) : 0,
+      cities: new Set(rows.map((l) => `${l.city.toLowerCase()}|${l.state.toLowerCase()}`)).size,
+      approximate: n >= MARKET_SAMPLE,
     };
   },
 });
 
-/**
- * Returns property type distribution for active listings.
- */
 export const getPropertyTypeDistribution = query({
   args: {},
   handler: async (ctx) => {
-    const activeListings = await ctx.db
-      .query("listings")
-      .withIndex("by_status", (q) => q.eq("status", "active"))
-      .collect();
-
-    const typeMap = new Map<string, number>();
-    for (const listing of activeListings) {
-      const type = listing.propertyType || "Other";
-      typeMap.set(type, (typeMap.get(type) ?? 0) + 1);
-    }
-
-    return [...typeMap.entries()]
-      .map(([type, count]) => ({ type, count }))
-      .sort((a, b) => b.count - a.count);
+    const rows = await activeSample(ctx);
+    const m = new Map<string, number>();
+    for (const l of rows) m.set(l.propertyType || "Other", (m.get(l.propertyType || "Other") ?? 0) + 1);
+    return [...m.entries()].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count);
   },
 });
 
-/**
- * Returns the most common amenities across all active listings.
- */
 export const getTopAmenities = query({
   args: {},
   handler: async (ctx) => {
-    const activeListings = await ctx.db
-      .query("listings")
-      .withIndex("by_status", (q) => q.eq("status", "active"))
-      .collect();
-
-    const amenityMap = new Map<string, number>();
-    for (const listing of activeListings) {
-      for (const amenity of listing.amenities) {
-        amenityMap.set(amenity, (amenityMap.get(amenity) ?? 0) + 1);
-      }
-    }
-
-    return [...amenityMap.entries()]
+    const rows = await activeSample(ctx);
+    const m = new Map<string, number>();
+    for (const l of rows) for (const a of l.amenities) m.set(a, (m.get(a) ?? 0) + 1);
+    return [...m.entries()]
       .map(([amenity, count]) => ({ amenity, count }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 10);
   },
 });
 
-/**
- * Returns per-listing stats for a landlord (views, saved count, conversation count).
- */
-export const getListingPerformance = query({
-  args: {
-    landlordId: v.id("users"),
-  },
-  handler: async (ctx, args) => {
-    const listings = await ctx.db
-      .query("listings")
-      .withIndex("by_landlord", (q) => q.eq("landlordId", args.landlordId))
-      .collect();
+// ---------------------------------------------------------------------------
+// Host analytics: caller's own listings only. Every number comes from stored
+// rows (listingViews, conversations, savedListings, bookings); nothing is
+// synthesized.
+// ---------------------------------------------------------------------------
 
-    if (listings.length === 0) return [];
+// Read budget per call: 40 listings x (<=91 view rows + <=100 saves + <=100 bookings)
+// + <=1000 conversations, comfortably under Convex per-query read limits.
+const HOST_LISTING_CAP = 40;
+const PER_LISTING_CAP = 100;
+const COUNT_CAP = 1000;
 
-    const listingIds = new Set(listings.map((l) => l._id));
+type BookingStatus = Doc<"bookings">["status"];
 
-    // Fetch all conversations for this landlord
-    const conversations = await ctx.db
-      .query("conversations")
-      .withIndex("by_landlord", (q) => q.eq("landlordId", args.landlordId))
-      .collect();
+async function hostData(ctx: QueryCtx, days: number) {
+  const user = await getCurrentUser(ctx);
+  if (!user) return null;
+  const span = Math.min(90, Math.max(1, Math.floor(days)));
+  const now = Date.now();
+  const since = now - (span - 1) * DAY;
+  const sinceDay = utcDay(since);
 
-    // Fetch all saves for this landlord's listings
-    const allSaved = await ctx.db.query("savedListings").collect();
+  const listings = await ctx.db
+    .query("listings")
+    .withIndex("by_landlord", (q) => q.eq("landlordId", user._id))
+    .order("desc")
+    .take(HOST_LISTING_CAP);
 
-    const conversationsByListing = new Map<string, number>();
-    for (const conv of conversations) {
-      const key = conv.listingId;
-      conversationsByListing.set(key, (conversationsByListing.get(key) ?? 0) + 1);
-    }
+  const conversations = await ctx.db
+    .query("conversations")
+    .withIndex("by_landlord", (q) => q.eq("landlordId", user._id))
+    .order("desc")
+    .take(COUNT_CAP);
+  const inquiriesByListing = new Map<string, { total: number; inRange: number }>();
+  for (const c of conversations) {
+    const e = inquiriesByListing.get(c.listingId) ?? { total: 0, inRange: 0 };
+    e.total++;
+    if (c._creationTime >= since) e.inRange++;
+    inquiriesByListing.set(c.listingId, e);
+  }
 
-    const savedByListing = new Map<string, number>();
-    for (const s of allSaved) {
-      if (listingIds.has(s.listingId)) {
-        savedByListing.set(
-          s.listingId,
-          (savedByListing.get(s.listingId) ?? 0) + 1
-        );
+  const viewsByDay = new Map<string, number>();
+  let capped = conversations.length >= COUNT_CAP;
+  const perListing = await Promise.all(
+    listings.map(async (l) => {
+      const views = await ctx.db
+        .query("listingViews")
+        .withIndex("by_listing_day", (q) => q.eq("listingId", l._id).gte("day", sinceDay))
+        .take(span + 1);
+      let rangeViews = 0;
+      for (const r of views) {
+        rangeViews += r.count;
+        viewsByDay.set(r.day, (viewsByDay.get(r.day) ?? 0) + r.count);
       }
-    }
-
-    return listings
-      .map((l) => ({
+      const saves = (
+        await ctx.db
+          .query("savedListings")
+          .withIndex("by_listing", (q) => q.eq("listingId", l._id))
+          .take(PER_LISTING_CAP)
+      ).length;
+      const bookings = await ctx.db
+        .query("bookings")
+        .withIndex("by_listing", (q) => q.eq("listingId", l._id))
+        .take(PER_LISTING_CAP);
+      if (saves >= PER_LISTING_CAP || bookings.length >= PER_LISTING_CAP) capped = true;
+      const byStatus: Partial<Record<BookingStatus, number>> = {};
+      for (const b of bookings) byStatus[b.status] = (byStatus[b.status] ?? 0) + 1;
+      const inq = inquiriesByListing.get(l._id) ?? { total: 0, inRange: 0 };
+      return {
         _id: l._id,
         title: l.title,
         status: l.status,
         price: l.price,
-        views: l.views,
-        messages: conversationsByListing.get(l._id) ?? 0,
-        saved: savedByListing.get(l._id) ?? 0,
         createdAt: l.createdAt,
-      }))
-      .sort((a, b) => b.views - a.views);
+        views: rangeViews,
+        inquiries: inq.total,
+        inquiriesInRange: inq.inRange,
+        saves,
+        bookings: byStatus,
+      };
+    })
+  );
+
+  const series: { day: string; views: number }[] = [];
+  for (let i = 0; i < span; i++) {
+    const day = utcDay(since + i * DAY);
+    series.push({ day, views: viewsByDay.get(day) ?? 0 });
+  }
+  return { listings, perListing, series, span, capped };
+}
+
+/** Totals for the caller's listings over the last `days` (1..90, default 30). */
+export const getListingStats = query({
+  args: { days: v.optional(v.number()) },
+  handler: async (ctx, { days }) => {
+    const d = await hostData(ctx, days ?? 30);
+    if (!d) return null;
+    const bookings: Partial<Record<BookingStatus, number>> = {};
+    for (const p of d.perListing)
+      for (const [s, n] of Object.entries(p.bookings)) bookings[s as BookingStatus] = (bookings[s as BookingStatus] ?? 0) + (n ?? 0);
+    const n = d.listings.length;
+    return {
+      days: d.span,
+      totalListings: n,
+      activeListings: d.listings.filter((l) => l.status === "active").length,
+      pendingListings: d.listings.filter((l) => l.status === "pending").length,
+      views: d.perListing.reduce((s, p) => s + p.views, 0),
+      inquiries: d.perListing.reduce((s, p) => s + p.inquiries, 0),
+      inquiriesInRange: d.perListing.reduce((s, p) => s + p.inquiriesInRange, 0),
+      saves: d.perListing.reduce((s, p) => s + p.saves, 0),
+      avgPrice: n ? Math.round(d.listings.reduce((s, l) => s + l.price, 0) / n) : 0,
+      bookings,
+      viewsByDay: d.series,
+      approximate: n >= HOST_LISTING_CAP || d.capped,
+    };
+  },
+});
+
+/** Per-listing breakdown for the caller's listings, most viewed first. */
+export const getListingPerformance = query({
+  args: { days: v.optional(v.number()) },
+  handler: async (ctx, { days }) => {
+    const d = await hostData(ctx, days ?? 30);
+    if (!d) return [];
+    return d.perListing.sort((a, b) => b.views - a.views);
   },
 });

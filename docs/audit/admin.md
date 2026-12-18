@@ -73,3 +73,19 @@ Convex functions used: convex/listings.ts (getAll: admin check then full-table .
 - Featured listing / subscription management for admins (grant, revoke, refund view) using payments and subscriptions tables
 - Content management for platform settings (amenity/property-type/tag taxonomy for the planned tag search, announcement banners)
 - Notifications to admins for new pending listings and new reports (email or in-app badge count in sidebar)
+
+## Resolution status (backend pass: convex/admin.ts)
+
+- convex/admin.ts: every function calls requireAdmin, and every mutation writes auditLog. New functions:
+  - overview: counts capped at 500, plus a 30-day signups/listings series.
+  - listUsers: paginated, with email/role search.
+  - setUserRole: you can't change your own role.
+  - suspendUser / unsuspendUser.
+  - setVerification.
+  - Reports: listReports and resolveReport, with the actions hide_review, deactivate_listing, suspend_user and none.
+  - hideReview / unhideReview.
+  - Waitlist: listWaitlist, inviteWaitlist and exportWaitlist.
+  - Inbound: listInbound and markInboundHandled.
+  - listAuditLog and listBookings.
+- The reports table and the user-facing reports.create are done (deduped per reporter+target, rate limited).
+- Listing moderation (approve/reject) lives in listings.ts. The admin UI pages still call the old listings.getAll/users.getAll and need rewiring in the frontend phase.

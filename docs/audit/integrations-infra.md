@@ -137,3 +137,12 @@ Scope: integrations and infra. Read-only audit; the working tree already has unc
 - Observability: no error tracking (Sentry or equivalent), no analytics, no health-check route, no structured webhook failure alerts.
 - CI pipeline (typecheck, lint, vitest, convex deploy) and preview environments; the lint command is currently broken.
 - Host–guest workflow notifications beyond new-message email, for example booking request received, request accepted or declined, move-in reminders, and review prompts.
+
+## Resolution status (backend pass: http, webhooks, Ably, Mux, Turnstile)
+
+- Creem envelope mismatch: http.ts now normalizes {id, eventType, object} as well as the legacy {type, data}. The handler returns 503 when CREEM_WEBHOOK_SECRET is unset, and 500 responses no longer leak error details. Still open: atomic idempotency, subscription.expired handling and the default-active status (billing scope).
+- Ably: convex/realtime.ts (internal publish via REST, no-op without ABLY_API_KEY) and app/api/realtime/token/route.ts (Clerk-authenticated, capability limited to the caller's 100 most recent conversation:<id> channels, 503 {enabled:false} when unset).
+- Mux: convex/media.ts (direct upload, delete, getForListing) plus the /mux/webhook HMAC check (mux-signature t/v1, 5-minute tolerance, 503 when MUX_WEBHOOK_SECRET is unset).
+- Turnstile: convex/lib/turnstile.ts verifyTurnstile, used by waitlist.join and inbound.submit (passes when TURNSTILE_SECRET_KEY is unset).
+- crons.ts exists: booking expiry every 15 minutes; hourly stays, review windows and featured expiry.
+- New env vars to document in .env.example (not edited here): ABLY_API_KEY, MUX_TOKEN_ID, MUX_TOKEN_SECRET, MUX_WEBHOOK_SECRET, TURNSTILE_SECRET_KEY, SUPPORT_EMAIL, APP_URL.
