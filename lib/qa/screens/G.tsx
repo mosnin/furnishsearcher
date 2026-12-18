@@ -12,6 +12,7 @@ import home from "@/tests/fixtures/qa/D/shell-landlord-home.json";
 import listings from "@/tests/fixtures/qa/G/landlord-listings.json";
 import edit from "@/tests/fixtures/qa/G/listing-edit.json";
 import editNoVideo from "@/tests/fixtures/qa/G/listing-edit-no-video.json";
+import editVideoWaiting from "@/tests/fixtures/qa/G/listing-edit-video-waiting.json";
 import analytics from "@/tests/fixtures/qa/G/landlord-analytics.json";
 import billing from "@/tests/fixtures/qa/G/landlord-billing.json";
 import units from "@/tests/fixtures/qa/G/listing-units.json";
@@ -93,6 +94,14 @@ export const screens: QaScreen[] = [
     editNoVideo.listingId,
     "edit",
     editNoVideo,
+    EditListingPage,
+  ),
+  listingScreen(
+    "g-listing-edit-video-waiting",
+    "Edit listing with an unfinished video upload",
+    editVideoWaiting.listingId,
+    "edit",
+    editVideoWaiting,
     EditListingPage,
   ),
   listingScreen(

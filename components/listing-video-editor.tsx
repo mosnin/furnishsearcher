@@ -53,10 +53,17 @@ function readDuration(file: File) {
   return new Promise<number | undefined>((resolve) => {
     const video = document.createElement("video");
     const url = URL.createObjectURL(file);
+    let settled = false;
     const done = (value: number | undefined) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
       URL.revokeObjectURL(url);
       resolve(value);
     };
+    // Some browsers never report metadata for codecs they cannot play; the
+    // server still enforces the limit, so give up quietly after a few seconds.
+    const timer = window.setTimeout(() => done(undefined), 5000);
     video.preload = "metadata";
     video.onloadedmetadata = () =>
       done(Number.isFinite(video.duration) ? video.duration : undefined);
@@ -134,6 +141,7 @@ export function ListingVideoEditor({
     setTransfer({ phase: "starting" });
     const controller = new AbortController();
     abort.current = controller;
+    let started: Id<"listingVideos"> | null = null;
     try {
       const upload = await createUpload({ listingId });
       if (!upload.enabled) {
@@ -141,6 +149,7 @@ export function ListingVideoEditor({
         setTransfer({ phase: "idle" });
         return;
       }
+      started = upload.videoId;
       setTransfer({ phase: "uploading", percent: 0 });
       await putFile(
         upload.uploadUrl,
@@ -151,6 +160,11 @@ export function ListingVideoEditor({
       setTransfer({ phase: "sent" });
     } catch (error) {
       setTransfer({ phase: "idle" });
+      // The file never reached Mux: drop the reserved row and cancel the Mux
+      // upload, so the slot frees up instead of showing "processing" for an
+      // hour until Mux times the upload out.
+      if (started)
+        void removeVideo({ videoId: started }).catch(() => undefined);
       if (error instanceof DOMException && error.name === "AbortError") return;
       toast.error(
         errorMessage(error, "The video upload did not finish. Try again."),
@@ -185,6 +199,9 @@ export function ListingVideoEditor({
     video?.status === "processing" ||
     (video?.status === "waiting_upload" && !busy);
   const duration = formatVideoDuration(video?.durationSeconds);
+  // A reserved upload this page did not send: the owner left mid-upload.
+  const unfinished =
+    video?.status === "waiting_upload" && transfer.phase !== "sent";
 
   return (
     <section className={styles.section} aria-labelledby="listing-video-title">
@@ -211,7 +228,9 @@ export function ListingVideoEditor({
               ? "Ready"
               : video.status === "errored"
                 ? "Not usable"
-                : "Processing"}
+                : unfinished
+                  ? "Not finished"
+                  : "Processing"}
           </Status>
         )}
       </header>
@@ -268,8 +287,9 @@ export function ListingVideoEditor({
       {!busy && processing && video && video.status !== "ready" && (
         <div className={styles.row}>
           <span className={styles.meta} role="status">
-            Mux is preparing the video. This usually takes a minute or two; this
-            page updates by itself.
+            {unfinished
+              ? "This upload has not finished. If you left this page while it was uploading, remove it and upload the video again."
+              : "Mux is preparing the video. This usually takes a minute or two; this page updates by itself."}
           </span>
           <Button variant="secondary" onClick={() => setConfirming(true)}>
             <Trash size={14} />

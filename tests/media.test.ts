@@ -525,6 +525,97 @@ describe("Who may upload", () => {
     ).rejects.toThrow("Too many video uploads. Try again in an hour.");
   });
 
+  it("a new upload clears earlier failed uploads and their Mux leftovers", async () => {
+    const f = await fixture();
+    stubMux();
+    // 25 failed uploads: more than one page of rows, newest last.
+    await f.t.run(async (ctx) => {
+      for (let i = 0; i < 25; i++)
+        await ctx.db.insert("listingVideos", {
+          listingId: f.ids.listing,
+          ownerId: f.ids.owner,
+          muxUploadId: `old-upload-${i}`,
+          muxAssetId: i === 24 ? "errored-asset" : undefined,
+          status: "errored",
+          error: "The upload did not finish. Try again.",
+          createdAt: i,
+          updatedAt: i,
+        });
+    });
+    const result = await f.owner.action(api.media.createVideoUpload, {
+      listingId: f.ids.listing,
+    });
+    if (!result.enabled) throw new Error("expected an upload");
+    const editor = await f.owner.query(api.media.forEditor, {
+      listingId: f.ids.listing,
+    });
+    expect(editor?.videos[0]?._id).toBe(result.videoId);
+    // Only the 20 newest failures are read per upload; the next one clears the rest.
+    const left = await f.t.run((ctx) => ctx.db.query("listingVideos").collect());
+    expect(left.map((v) => v._id)).toContain(result.videoId);
+    expect(left.length).toBeLessThanOrEqual(6);
+    const scheduled = await f.t.run((ctx) =>
+      ctx.db.system.query("_scheduled_functions").collect(),
+    );
+    expect(scheduled.map((s) => s.args[0])).toContainEqual({
+      assetId: "errored-asset",
+    });
+  });
+
+  it("reads the newest videos first, so a ready video is never hidden by old rows", async () => {
+    const f = await fixture();
+    await f.t.run(async (ctx) => {
+      for (let i = 0; i < 25; i++)
+        await ctx.db.insert("listingVideos", {
+          listingId: f.ids.listing,
+          ownerId: f.ids.owner,
+          muxUploadId: `old-upload-${i}`,
+          status: "errored",
+          createdAt: i,
+          updatedAt: i,
+        });
+      await ctx.db.insert("listingVideos", {
+        listingId: f.ids.listing,
+        ownerId: f.ids.owner,
+        muxUploadId: "current",
+        muxAssetId: "asset-current",
+        playbackId: "playback-current",
+        status: "ready",
+        createdAt: 100,
+        updatedAt: 100,
+      });
+    });
+    const videos = await f.owner.query(api.media.forListing, {
+      listingId: f.ids.listing,
+    });
+    expect(videos.map((v) => v.playbackId)).toEqual(["playback-current"]);
+    stubMux();
+    await expect(
+      f.owner.action(api.media.createVideoUpload, { listingId: f.ids.listing }),
+    ).rejects.toThrow("Remove the current video before uploading another.");
+  });
+
+  it("purging removes every row, beyond one batch", async () => {
+    const f = await fixture();
+    await f.t.run(async (ctx) => {
+      for (let i = 0; i < 45; i++)
+        await ctx.db.insert("listingVideos", {
+          listingId: f.ids.listing,
+          ownerId: f.ids.owner,
+          muxUploadId: `upload-${i}`,
+          status: "errored",
+          createdAt: i,
+          updatedAt: i,
+        });
+    });
+    await f.t.mutation(internal.media.purgeListing, {
+      listingId: f.ids.listing as Id<"listings">,
+    });
+    expect(
+      await f.t.run((ctx) => ctx.db.query("listingVideos").collect()),
+    ).toEqual([]);
+  });
+
   it("purging a deleted listing removes rows and schedules Mux cleanup", async () => {
     const f = await fixture();
     await readyVideo(f);

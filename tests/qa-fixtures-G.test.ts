@@ -61,6 +61,14 @@ const entries: Entry[] = [
     extra: ({ ids }) => ({ listingId: ids.listings[1] }),
   },
   {
+    file: "G/listing-edit-video-waiting.json",
+    calls: ({ ids }) => [
+      call(api.listings.getById, { id: ids.listings[2] }),
+      call(api.media.forEditor, { listingId: ids.listings[2] }),
+    ],
+    extra: ({ ids }) => ({ listingId: ids.listings[2] }),
+  },
+  {
     file: "G/landlord-analytics.json",
     calls: () => [
       call(api.listingPerformance.properties, page(30)),
@@ -119,6 +127,17 @@ beforeAll(async () => {
       aspectRatio: "16:9",
       createdAt: QA_NOW - 2 * 86_400_000,
       updatedAt: QA_NOW - 2 * 86_400_000,
+    }),
+  );
+  // An upload that never finished (the owner left the page mid-upload).
+  await world.t.run((ctx) =>
+    ctx.db.insert("listingVideos", {
+      listingId: world.ids.listings[2],
+      ownerId: world.ids.landlord,
+      muxUploadId: "qa-upload-unfinished",
+      status: "waiting_upload",
+      createdAt: QA_NOW - 3_600_000,
+      updatedAt: QA_NOW - 3_600_000,
     }),
   );
 });

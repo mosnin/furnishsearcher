@@ -1,0 +1,87 @@
+{
+  "listingId": "000000000000000000010007listings",
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "listings:getById": {
+      "_creationTime": 1796914800001.0059,
+      "_id": "000000000000000000010007listings",
+      "address": "4600 Mueller Blvd",
+      "amenities": [
+        "WiFi",
+        "Washer",
+        "Dryer",
+        "Air conditioning",
+        "Workspace",
+        "Pet Friendly",
+        "Parking",
+        "Utilities Included"
+      ],
+      "approvalStatus": "approved",
+      "approvedRevision": 1,
+      "availableFrom": 1797724800000,
+      "bathrooms": 1,
+      "bedrooms": 0,
+      "canManage": true,
+      "city": "Austin",
+      "createdAt": 1794668400000,
+      "description": "Furnished studio by Mueller Lake Park with a queen bed, kitchenette and bike storage. Utilities and fast Wi-Fi included.",
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "000000000000000000000010001users",
+        "createdAt": 1786546800000,
+        "name": "Maya Chen"
+      },
+      "landlordId": "000000000000000000000010001users",
+      "minStay": 1,
+      "parkingIncluded": true,
+      "petFriendly": true,
+      "photoCaptions": [
+        "",
+        ""
+      ],
+      "photoDrafts": [
+        {
+          "caption": "",
+          "url": "/media/globe-hero-poster.jpg"
+        },
+        {
+          "caption": "",
+          "url": "/brand/globe-concept.png"
+        }
+      ],
+      "photos": [
+        "/media/globe-hero-poster.jpg",
+        "/brand/globe-concept.png"
+      ],
+      "price": 1890,
+      "propertyType": "Studio",
+      "publicId": "FS-204813",
+      "publicationRequested": true,
+      "revision": 1,
+      "state": "TX",
+      "status": "active",
+      "title": "Mueller garden studio",
+      "utilitiesIncluded": true,
+      "views": 0,
+      "zip": "78704"
+    },
+    "media:forEditor": {
+      "enabled": true,
+      "maxVideos": 1,
+      "videos": [
+        {
+          "_id": "0000000000000010066listingVideos",
+          "createdAt": 1796911200000,
+          "status": "waiting_upload"
+        }
+      ]
+    }
+  }
+}

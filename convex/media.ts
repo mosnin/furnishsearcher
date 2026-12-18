@@ -86,11 +86,26 @@ async function requireManager(ctx: Ctx, listingId: Id<"listings">) {
   return { listing, user };
 }
 
+/**
+ * A listing's videos, newest first. Bounded: a listing holds one live video,
+ * and failed uploads are cleared when the next upload starts, so the newest 20
+ * always include every row that matters.
+ */
 async function videosOf(ctx: Ctx, listingId: Id<"listings">) {
   return ctx.db
     .query("listingVideos")
     .withIndex("by_listing", (q) => q.eq("listingId", listingId))
+    .order("desc")
     .take(20);
+}
+
+/** Deletes a row and schedules removal of whatever Mux still holds for it. */
+async function dropVideoRow(ctx: MutationCtx, video: Doc<"listingVideos">) {
+  await ctx.db.delete(video._id);
+  await ctx.scheduler.runAfter(0, internal.media.deleteMuxMedia, {
+    assetId: video.muxAssetId,
+    uploadId: video.muxAssetId ? undefined : video.muxUploadId,
+  });
 }
 
 /** Videos that hold a slot: everything except failed uploads. */
@@ -340,9 +355,13 @@ export const recordUpload = internalMutation({
   },
   returns: v.id("listingVideos"),
   handler: async (ctx, args) => {
-    const used = (await videosOf(ctx, args.listingId)).filter(holdsSlot).length;
-    if (used >= MAX_VIDEOS_PER_LISTING)
+    const videos = await videosOf(ctx, args.listingId);
+    if (videos.filter(holdsSlot).length >= MAX_VIDEOS_PER_LISTING)
       throw userError("Remove the current video before uploading another.");
+    // Failed uploads are replaced by this one: clear them (and any errored
+    // asset Mux still keeps) so rows never pile up on a listing.
+    for (const video of videos)
+      if (!holdsSlot(video)) await dropVideoRow(ctx, video);
     const now = Date.now();
     return ctx.db.insert("listingVideos", {
       listingId: args.listingId,
@@ -391,14 +410,12 @@ export const purgeListing = internalMutation({
   args: { listingId: v.id("listings") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    for (const video of await videosOf(ctx, args.listingId)) {
-      await ctx.db.delete(video._id);
-      await ctx.scheduler.runAfter(0, internal.media.deleteMuxMedia, {
-        assetId: video.muxAssetId,
-        uploadId: video.muxAssetId ? undefined : video.muxUploadId,
-      });
+    // Batches until none are left; deletes are visible to the next read.
+    for (;;) {
+      const batch = await videosOf(ctx, args.listingId);
+      if (!batch.length) return null;
+      for (const video of batch) await dropVideoRow(ctx, video);
     }
-    return null;
   },
 });
 
