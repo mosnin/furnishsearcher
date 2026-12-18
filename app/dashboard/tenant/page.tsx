@@ -23,9 +23,15 @@ import { MagnifyingGlass, House } from "@phosphor-icons/react";
 import { formatPrice, formatDate } from "@/lib/utils";
 import { buildSearchUrl, criteriaOnly } from "@/lib/search";
 import { toast } from "sonner";
-import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { useCurrentAccount } from "@/components/auth/use-account";
+import { errorMessage } from "@/lib/errors";
+
+const REQUEST_STATUS = {
+  open: { label: "Open", tone: "positive" },
+  fulfilled: { label: "Fulfilled", tone: "neutral" },
+  closed: { label: "Closed", tone: "neutral" },
+} as const;
 export default function TravelerHome() {
-  const { authUserId: userId } = useAuthState();
   const [view, setView] = useState("overview");
   const [busy, setBusy] = useState<string | null>(null);
   const user = useCurrentAccount();
@@ -53,8 +59,15 @@ export default function TravelerHome() {
       toast.success(
         kind === "search" ? "Saved search removed" : "Housing request closed",
       );
-    } catch {
-      toast.error("Could not save this change");
+    } catch (error) {
+      toast.error(
+        errorMessage(
+          error,
+          kind === "search"
+            ? "Could not remove this saved search."
+            : "Could not close this housing request.",
+        ),
+      );
     } finally {
       setBusy(null);
     }
@@ -62,11 +75,15 @@ export default function TravelerHome() {
   if (user === null)
     return (
       <div className="ds-page">
-        <PageHeader
-          title="Complete your profile"
-          description="Set up your profile to view your private traveler workspace."
-        />
-        <ActionLink href="/onboarding">Continue profile setup</ActionLink>
+        <PageHeader title="Traveler home" />
+        <Widget title="Finish setting up your account">
+          <Empty
+            title="Choose how you’ll use globe"
+            action={<ActionLink href="/onboarding">Continue setup</ActionLink>}
+          >
+            Your traveler workspace opens once your account is set up.
+          </Empty>
+        </Widget>
       </div>
     );
   return (
@@ -321,7 +338,9 @@ export default function TravelerHome() {
                   {requests.map((request) => (
                     <article className="ds-task-row" key={request._id}>
                       <div>
-                        <Status>{request.status}</Status>
+                        <Status tone={REQUEST_STATUS[request.status].tone}>
+                          {REQUEST_STATUS[request.status].label}
+                        </Status>
                         <h3>
                           {request.city}, {request.state}
                         </h3>
