@@ -65,7 +65,7 @@ export function dashboardGroups(role: DashboardRole) {
             icon: CalendarBlank,
           },
           {
-            label: "Reports",
+            label: "Analytics",
             href: "/dashboard/admin/reports",
             icon: ChartBar,
           },
