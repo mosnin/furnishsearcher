@@ -1,4 +1,6 @@
-# Convex OAuth migration
+# Convex OAuth migration (superseded)
+
+> Superseded: globe moved to Better Auth on Convex instead. See `docs/auth.md`. This page is kept as history.
 
 ## Current verified state
 
