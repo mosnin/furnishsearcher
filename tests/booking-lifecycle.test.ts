@@ -440,6 +440,35 @@ describe("arrival details and stay policy", () => {
     expect(cleared.details).not.toHaveProperty("checkInInstructions");
     expect(cleared.details).not.toHaveProperty("cancellationPolicy");
   });
+
+  it("keeps the stay policy when the listing editor saves its details", async () => {
+    const f = await fixture();
+    // The seeded row stores amenities the editor would derive differently, so
+    // save once to settle the derived fields before measuring.
+    const seeded = (await f.t.run((ctx) => ctx.db.get(f.ids.listing)))!;
+    await f.owner.mutation(api.listings.update, { id: f.ids.listing, details: seeded.details! });
+    await f.owner.mutation(api.bookings.setStayPolicy, {
+      listingId: f.ids.listing,
+      checkInInstructions: "Door code 2280",
+      cancellationPolicy: "strict",
+    });
+    const before = (await f.t.run((ctx) => ctx.db.get(f.ids.listing)))!;
+    // The editor sends details without the policy fields it does not own.
+    const { checkInInstructions, cancellationPolicy, ...editorDetails } = before.details!;
+    expect([checkInInstructions, cancellationPolicy]).toEqual(["Door code 2280", "strict"]);
+    await f.owner.mutation(api.listings.update, {
+      id: f.ids.listing,
+      details: editorDetails,
+    });
+    const after = (await f.t.run((ctx) => ctx.db.get(f.ids.listing)))!;
+    expect(after.details).toMatchObject({
+      checkInInstructions: "Door code 2280",
+      cancellationPolicy: "strict",
+    });
+    // An unchanged save is not a content change, so no re-review.
+    expect(after.revision).toBe(before.revision);
+    expect(after.approvalStatus).toBe(before.approvalStatus);
+  });
 });
 
 describe("rate limit", () => {

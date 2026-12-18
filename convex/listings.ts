@@ -38,6 +38,7 @@ import { listingDetails } from "./validators/listingDetails";
 import {
   emptyListingDetails,
   validateListingDetails,
+  withStayPolicy,
 } from "../lib/listing-details";
 
 import { billingMode } from "../lib/billing";
@@ -343,7 +344,15 @@ export const update = mutation({
         : photos
           ? { photos, photoAssets: undefined }
           : {}),
-      ...(details ? { details: validateListingDetails(details) } : {}),
+      // Stay policy is edited through bookings.setStayPolicy; keep it here.
+      ...(details
+        ? {
+            details: withStayPolicy(
+              validateListingDetails(details),
+              listing.details,
+            ),
+          }
+        : {}),
       ...(maxOccupancy !== undefined
         ? { maxOccupancy: maxOccupancy ?? undefined }
         : {}),
