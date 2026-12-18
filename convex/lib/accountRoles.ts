@@ -1,6 +1,7 @@
 import type { MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { isRemoved } from "./auth";
+import { currentAuthUser } from "./authUsers";
 export async function applyAccountRole(
   ctx: MutationCtx,
   caller: Doc<"users">,
@@ -26,6 +27,12 @@ export async function applyAccountRole(
     throw new Error(
       "Another platform admin must change your admin account type.",
     );
+  // Role changes need a live sign-in session, not only an unexpired token, so a
+  // revoked session (sign-out elsewhere, revokeAuthSessions) cannot change roles in
+  // the up-to-15-minute JWT window (02 section 4.2).
+  const authUser = await currentAuthUser(ctx);
+  if (!authUser || !caller.authUserId || authUser._id !== caller.authUserId)
+    throw new Error("Your sign-in expired. Log in again.");
   await ctx.db.patch(userId, {
     role,
     accountTypePending: false,

@@ -2,12 +2,15 @@ import type { FunctionReturnType } from "convex/server";
 import { convexTest } from "convex-test";
 import { describe, it, expect } from "vitest";
 import schema from "../convex/schema";
-import { authUser } from "./helpers/auth";
+import { authUser, sessionCount } from "./helpers/auth";
+import { revokeAuthSessions } from "../convex/lib/auth";
 import { api } from "../convex/_generated/api";
 import { dashboardHome, dashboardRouteAllowed } from "../lib/dashboard-access";
 const modules = import.meta.glob("../convex/**/*.ts");
 async function fixture() {
   const t = convexTest(schema, modules);
+  // Role changes need a live sign-in session (02 section 4.2), so the admin has one.
+  const staff = await authUser(t, { email: "admin@example.test" });
   const ids = await t.run(async (ctx) => {
     const add = (authUserId: string, role: "tenant" | "landlord" | "admin") =>
       ctx.db.insert("users", {
@@ -21,7 +24,7 @@ async function fixture() {
     return {
       tenant: await add("traveler", "tenant"),
       owner: await add("owner", "landlord"),
-      admin: await add("admin", "admin"),
+      admin: await add(staff.authUserId, "admin"),
       removed: await add("removed", "tenant"),
     };
   });
@@ -30,7 +33,8 @@ async function fixture() {
     ids,
     tenant: t.withIdentity({ subject: "traveler" }),
     owner: t.withIdentity({ subject: "owner" }),
-    admin: t.withIdentity({ subject: "admin" }),
+    admin: staff.as,
+    staff,
   };
 }
 describe("separate account types", () => {
@@ -111,6 +115,43 @@ describe("separate account types", () => {
         role: "landlord",
       }),
     ).rejects.toThrow("no longer available");
+  });
+  it("refuses role changes once the admin's sign-in session is revoked, even with a live token", async () => {
+    const f = await fixture();
+    await f.admin.mutation(api.adminAccounts.update, {
+      userId: f.ids.tenant,
+      name: "Before",
+      role: "landlord",
+    });
+    // Sign-out elsewhere or revokeAuthSessions deletes the session; the JWT
+    // (simulated by the same identity) stays valid for up to 15 minutes.
+    await f.t.run(async (ctx) => {
+      const admin = (await ctx.db.get(f.ids.admin))!;
+      await revokeAuthSessions(ctx, admin);
+    });
+    expect(await sessionCount(f.t, f.staff.authUserId)).toBe(0);
+    await expect(
+      f.admin.mutation(api.adminAccounts.update, {
+        userId: f.ids.tenant,
+        name: "After",
+        role: "admin",
+      }),
+    ).rejects.toThrow("sign-in expired");
+    await expect(
+      f.admin.mutation(api.users.updateRole, {
+        userId: f.ids.tenant,
+        role: "admin",
+      }),
+    ).rejects.toThrow("sign-in expired");
+    // A token without any session id (not minted by the convex() plugin) is refused too.
+    await expect(
+      f.t
+        .withIdentity({ subject: f.staff.authUserId })
+        .mutation(api.users.updateRole, { userId: f.ids.tenant, role: "admin" }),
+    ).rejects.toThrow("sign-in expired");
+    expect((await f.t.run((ctx) => ctx.db.get(f.ids.tenant)))?.role).toBe(
+      "landlord",
+    );
   });
   it("pages admin account results without returning unrelated profile fields", async () => {
     const f = await fixture();
