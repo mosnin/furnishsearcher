@@ -16,6 +16,9 @@ describe("amenity display labels", () => {
     expect(amenityLabel("Step-free Entry")).toBe("Step-free entry");
     expect(amenityLabel("Washer/Dryer")).toBe("Washer/dryer");
     expect(amenityLabel("WiFi")).toBe("WiFi");
+    // Owner-typed spellings of WiFi read as the catalogue's.
+    expect(amenityLabel("Wi-Fi")).toBe("WiFi");
+    expect(amenityLabel("Fast wifi")).toBe("Fast WiFi");
     expect(amenityLabel("TV")).toBe("TV");
     // Stored values are still the Title Case catalogue.
     expect(AMENITIES).toContain("Air Conditioning");

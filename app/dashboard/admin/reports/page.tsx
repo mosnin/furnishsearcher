@@ -57,7 +57,7 @@ export default function AdminReportsPage() {
           loading={!supply}
         />
         <Metric
-          label="Hosting owners"
+          label="Listing owners"
           value={supply ? supply.totalLandlords.toLocaleString("en-US") : "—"}
           detail="Owners with a published listing"
           loading={!supply}

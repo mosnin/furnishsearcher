@@ -85,7 +85,8 @@ const KEEP_CASE = /^(?:[A-Z0-9]+|WiFi)$/;
 export function amenityLabel(name: string): string {
   if (Object.hasOwn(AMENITY_LABELS, name)) return AMENITY_LABELS[name as Amenity];
   let first = true;
-  return name.replace(/[A-Za-z0-9]+/g, (word) => {
+  // "Wi-Fi", "Wi-fi", "Wifi" and "wifi" are all the catalogue's "WiFi".
+  return name.replace(/\bwi-?fi\b/gi, "WiFi").replace(/[A-Za-z0-9]+/g, (word) => {
     const keep = first || KEEP_CASE.test(word);
     first = false;
     return keep ? word : word.charAt(0).toLowerCase() + word.slice(1);
