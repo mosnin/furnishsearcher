@@ -220,7 +220,11 @@ function SearchPageInner() {
         loading={loading}
         exhausted={status === "Exhausted"}
         selectedId={selectedListingId}
-        onSelect={setSelectedListingId}
+        onSelect={(id) => {
+          setSelectedListingId(id);
+          // The list view has no map: "Show on map" opens it (phones start here).
+          if (id && viewMode === "list") setViewMode("map");
+        }}
         onClear={() =>
           go({
             location: applied.location,
@@ -287,7 +291,7 @@ function SearchPageInner() {
               onClick={() => {
                 if (!user) {
                   router.push(
-                    `/sign-in?redirect_url=${encodeURIComponent(buildSearchUrl(applied))}`,
+                    `/sign-in?redirect=${encodeURIComponent(buildSearchUrl(applied))}`,
                   );
                   return;
                 }

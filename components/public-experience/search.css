@@ -995,40 +995,6 @@
   }
 }
 
-/* Owner tag picker (dashboard listing editor) */
-.listing-tag-picker {
-  display: grid;
-  gap: 18px;
-}
-.listing-tag-picker-head h3 {
-  font-size: 16px;
-  font-weight: 600;
-}
-.listing-tag-picker-head p,
-.listing-tag-picker-status {
-  margin-top: 4px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: #6b6b6b;
-}
-.listing-tag-picker-group {
-  display: grid;
-  gap: 10px;
-}
-.listing-tag-picker-group h4 {
-  font-size: 13px;
-  font-weight: 500;
-}
-.listing-tag-picker-status {
-  min-height: 20px;
-}
-.listing-tag-picker-status[data-tone="positive"] {
-  color: #2f6b3a;
-}
-.listing-tag-picker-status[data-tone="critical"] {
-  color: #a82922;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .w-intent-chip,
   .w-outline-pill,
@@ -1044,5 +1010,19 @@
   }
   .w-card-photo:hover img {
     scale: none;
+  }
+  .w-filter-trigger,
+  .w-field input,
+  .w-field select,
+  .w-field textarea,
+  .w-date-button {
+    transition: none !important;
+  }
+  /* No press scale either (01 section 12). */
+  .w-intent-chip:active,
+  .w-outline-pill:active,
+  .w-map-button:active,
+  .w-search-actions .w-save-search:active {
+    transform: none;
   }
 }

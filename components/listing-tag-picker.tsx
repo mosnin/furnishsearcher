@@ -10,12 +10,14 @@ import {
   tagsInGroup,
 } from "@/lib/taxonomy";
 import { errorMessage } from "@/lib/errors";
-import "./public-experience/search.css";
+import { CheckField, Status, Widget } from "@/components/ui-system/primitives";
 
 /**
- * Owner-chosen search tags for one listing. Each change saves itself through
- * listings.setTags (owner or admin only); tags never send a listing back to review.
- * Renters find these through intent search ("rustic winter cabin in Arizona").
+ * Owner-chosen search tags for one listing, for the landlord listing editor
+ * (a dashboard surface, so it is built from the ds-* primitives). Each change
+ * saves itself through listings.setTags (owner or admin only); tags never send
+ * a listing back to review. Renters find these through intent search
+ * ("rustic winter cabin in Arizona").
  */
 export function ListingTagPicker({
   listingId,
@@ -26,15 +28,14 @@ export function ListingTagPicker({
 }) {
   const setTags = useMutation(api.listings.setTags);
   const [tags, setLocal] = useState(() => sanitizeTags([...initialTags]));
-  const [status, setStatus] = useState<
-    { tone: "neutral" | "positive" | "critical"; text: string } | null
-  >(null);
+  const [status, setStatus] = useState<{
+    tone: "neutral" | "positive" | "critical";
+    text: string;
+  } | null>(null);
   const saved = useRef(tags),
     latest = useRef(0);
-  async function toggle(id: string) {
-    const next = tags.includes(id)
-      ? tags.filter((t) => t !== id)
-      : [...tags, id];
+  async function toggle(id: string, on: boolean) {
+    const next = on ? [...tags, id] : tags.filter((t) => t !== id);
     if (next.length > MAX_LISTING_TAGS) {
       setStatus({
         tone: "critical",
@@ -64,38 +65,33 @@ export function ListingTagPicker({
     }
   }
   return (
-    <section className="listing-tag-picker" aria-labelledby={`${listingId}-tags`}>
-      <header className="listing-tag-picker-head">
-        <h3 id={`${listingId}-tags`}>Search tags</h3>
-        <p>
-          Pick what describes this place so renters find it when they search
-          in their own words. {tags.length} of {MAX_LISTING_TAGS} chosen.
-        </p>
-      </header>
-      {TAG_GROUPS.map((group) => (
-        <div className="listing-tag-picker-group" key={group.id}>
-          <h4>{group.label}</h4>
-          <div className="w-filter-pills" role="group" aria-label={group.label}>
-            {tagsInGroup(group.id).map((tag) => (
-              <button
-                type="button"
-                key={tag.id}
-                aria-pressed={tags.includes(tag.id)}
-                onClick={() => void toggle(tag.id)}
-              >
-                {tag.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
-      <p
-        className="listing-tag-picker-status"
-        role={status?.tone === "critical" ? "alert" : "status"}
-        data-tone={status?.tone}
-      >
-        {status?.text}
-      </p>
-    </section>
+    <Widget
+      title="Search tags"
+      description={`Pick what describes this place so renters find it when they search in their own words. ${tags.length} of ${MAX_LISTING_TAGS} chosen.`}
+      action={
+        <span role={status?.tone === "critical" ? "alert" : "status"}>
+          {status && <Status tone={status.tone}>{status.text}</Status>}
+        </span>
+      }
+    >
+      <div className="ds-widget-body grid gap-4">
+        {TAG_GROUPS.map((group) => (
+          <fieldset key={group.id} className="ds-field">
+            <legend className="mb-2">{group.label}</legend>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 lg:grid-cols-4">
+              {tagsInGroup(group.id).map((tag) => (
+                <CheckField
+                  key={tag.id}
+                  checked={tags.includes(tag.id)}
+                  onCheckedChange={(on) => void toggle(tag.id, on)}
+                >
+                  {tag.label}
+                </CheckField>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+    </Widget>
   );
 }

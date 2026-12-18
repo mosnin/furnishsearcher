@@ -143,6 +143,18 @@ describe("parseIntent", () => {
   it("does not turn a studio into a bedroom count", () => {
     expect(parseIntent("studio in Chicago").bedrooms).toBeUndefined();
   });
+
+  it("reads a lowercase state code typed after its city as the place", () => {
+    // Regression: "tx" stayed behind as a free word, so the search required
+    // every listing to mention "tx" and the header read "mentioning “tx”".
+    for (const query of ["2 bedroom in austin tx", "2 bedroom in austin, tx"]) {
+      const intent = parseIntent(query);
+      expect(intent).toMatchObject({ city: "Austin", state: "TX", bedrooms: 2 });
+      expect(intent.text).toBeUndefined();
+    }
+    // A code that is not the city's own state is not swallowed.
+    expect(parseIntent("austin in july").state).toBe("TX");
+  });
 });
 
 describe("intent chips and the search URL", () => {

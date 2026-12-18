@@ -151,6 +151,19 @@ const TYPE_PHRASES = byLength(
   ),
 );
 
+/**
+ * A city phrase plus its own state code written right after it in lowercase
+ * ("austin tx", "austin, tx"), so the code is read as the place and does not
+ * stay behind as a free word that every listing must mention.
+ */
+function cityRe(phrase: string, state: string) {
+  const city = phraseRe(phrase).source.replace(/\(\?!\[a-z0-9\]\)$/, "");
+  return new RegExp(
+    `${city}(?:\\s*,?\\s*${state.toLowerCase()})?(?![a-z0-9])`,
+    "i",
+  );
+}
+
 const MONEY = String.raw`\$?\s*(\d[\d,]*(?:\.\d+)?)\s*(k)?`;
 
 export function parseIntent(query: string): SearchIntent {
@@ -262,7 +275,7 @@ export function parseIntent(query: string): SearchIntent {
   for (const alias of ALIAS_PHRASES) {
     // "LA" after a comma is Louisiana ("New Orleans, LA").
     if (alias.phrase === "la" && /,\s*la\b/i.test(raw)) continue;
-    const re = phraseRe(alias.phrase);
+    const re = cityRe(alias.phrase, alias.state);
     if (re.test(s)) {
       s = s.replace(re, " ");
       intent.city = alias.city;
@@ -274,7 +287,7 @@ export function parseIntent(query: string): SearchIntent {
     for (const c of CITY_PHRASES) {
       // A bare "washington" is the state unless written "washington dc".
       if (c.phrase === "washington") continue;
-      const re = phraseRe(c.phrase);
+      const re = cityRe(c.phrase, c.state);
       if (re.test(s)) {
         s = s.replace(re, " ");
         intent.city = c.city;

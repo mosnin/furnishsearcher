@@ -8,6 +8,10 @@ import search from "@/tests/fixtures/qa/A/search.json";
 import intent from "@/tests/fixtures/qa/A/intent.json";
 import empty from "@/tests/fixtures/qa/A/empty.json";
 import guided from "@/tests/fixtures/qa/A/guided.json";
+import DashboardLayout from "@/app/dashboard/layout";
+import landlord from "@/tests/fixtures/qa/QA/account-landlord.json";
+import { ListingTagPicker } from "@/components/listing-tag-picker";
+import type { Id } from "@/convex/_generated/dataModel";
 import type { QaScreen } from "./types";
 
 /** Area A - discovery and search. */
@@ -62,5 +66,20 @@ export const screens: QaScreen[] = [
     path: "/",
     fixtures: [signedOut, search],
     render: () => <HomePage />,
+  },
+  {
+    // The picker G mounts in the landlord listing editor (dashboard surface).
+    id: "a-tag-picker",
+    title: "Owner search tag picker in the landlord dashboard",
+    path: "/dashboard/landlord/listings",
+    fixtures: [landlord],
+    render: () => (
+      <DashboardLayout>
+        <ListingTagPicker
+          listingId={"qa_listing" as Id<"listings">}
+          initialTags={["rustic", "winter", "mountain"]}
+        />
+      </DashboardLayout>
+    ),
   },
 ];

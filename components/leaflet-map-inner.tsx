@@ -220,7 +220,7 @@ export default function LeafletMapInner(p: Props) {
           price = Math.min(...rows.map((r) => r.price));
         const icon = L.divIcon({
           className: "w-map-pin-icon",
-          html: `<span class="w-map-pin" data-active="${active}">${monthlyPrice(price)}${rows.length > 1 ? ` +${rows.length - 1}` : ""}</span>`,
+          html: `<span class="w-map-pin" data-active="${active}">${monthlyPrice(Math.round(price))}${rows.length > 1 ? ` +${rows.length - 1}` : ""}</span>`,
           iconSize: [0, 0],
           iconAnchor: [0, 0],
         });
