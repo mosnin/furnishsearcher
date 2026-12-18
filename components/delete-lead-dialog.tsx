@@ -5,15 +5,8 @@ import { useMutation } from "convex/react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import "@/components/messaging.css";
+import { Button, Modal } from "@/components/ui-system/primitives";
 import { errorMessage } from "@/lib/errors";
 
 export function DeleteLeadDialog({
@@ -49,9 +42,8 @@ export function DeleteLeadDialog({
   return (
     <>
       <Button
-        type="button"
         variant="ghost"
-        className="text-red-700"
+        className="ds-danger-text"
         disabled={disabled || busy}
         onClick={() => {
           setError("");
@@ -60,48 +52,38 @@ export function DeleteLeadDialog({
       >
         Delete lead
       </Button>
-      <Dialog
+      <Modal
         open={open}
         onOpenChange={(next) => {
           if (!busy) setOpen(next);
         }}
+        title="Delete this tenant lead?"
+        description={`Permanently remove ${traveler}’s ${location} lead from your tenant requests. You cannot restore it. Stay requests and existing conversations stay in Messages. The traveler’s request remains available to other owners. Emails already sent or in progress cannot be recalled.`}
       >
-        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Delete this tenant lead?</DialogTitle>
-            <DialogDescription>
-              Permanently remove {traveler}’s {location} lead from your Tenant
-              Requests. You cannot restore it. Booking inquiries and existing
-              conversations stay in Messages. The traveler’s request remains
-              available to other owners. Emails already sent or in progress
-              cannot be recalled.
-            </DialogDescription>
-          </DialogHeader>
+        <div className="ds-dialog-body ds-messaging-dialog">
           {error && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="ds-form-error">
               {error}
             </p>
           )}
-          <DialogFooter className="gap-2">
+          <div className="ds-dialog-actions">
             <Button
-              type="button"
-              variant="outline"
+              variant="secondary"
               disabled={busy}
               onClick={() => setOpen(false)}
             >
               Keep lead
             </Button>
             <Button
-              type="button"
-              variant="destructive"
+              variant="danger"
               disabled={busy}
               onClick={() => void confirm()}
             >
               {busy ? "Deleting…" : "Permanently delete lead"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </div>
+        </div>
+      </Modal>
     </>
   );
 }

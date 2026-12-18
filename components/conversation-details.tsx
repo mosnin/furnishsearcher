@@ -2,17 +2,31 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery, usePaginatedQuery } from "convex/react";
+import { CaretDown, CaretUp } from "@phosphor-icons/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { formatDate, formatStayDate } from "@/lib/utils";
-import { Button } from "./ui/button";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
+import { Button, Status, ViewTabs } from "./ui-system/primitives";
+
 const money = (cents: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: 2,
   }).format(cents / 100);
+
+const STATUS_TONE: Record<string, "neutral" | "positive" | "caution" | "critical"> = {
+  pending: "caution",
+  offered: "caution",
+  accepted: "positive",
+  confirmed: "positive",
+  declined: "critical",
+  cancelled: "critical",
+  expired: "neutral",
+  withdrawn: "neutral",
+};
+const statusLabel = (status: string) =>
+  status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, " ");
 
 export function ConversationDetails({
   conversationId,
@@ -34,64 +48,66 @@ export function ConversationDetails({
     { initialNumItems: 10 },
   );
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <p className="text-xs text-slate-600" aria-live="polite">
+    <div>
+      <div className="ds-context-bar">
+        <span aria-live="polite">
           {!data
             ? "Loading conversation context…"
             : data.termsAtStart
               ? data.termsAtStart.monthlyRateCents !== null
-                ? `Listed at conversation start: ${money(data.termsAtStart.monthlyRateCents)}/month`
+                ? `Listed at ${money(data.termsAtStart.monthlyRateCents)}/month when this conversation started`
                 : "Starting monthly rate unavailable"
               : "Starting monthly rate was not recorded for this conversation"}
-        </p>
+        </span>
         <Button
-          type="button"
-          variant="outline"
-          size="sm"
+          variant="ghost"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
           aria-controls={`details-${conversationId}`}
         >
-          {open ? "Hide details" : "Conversation details"}
+          <span className="ds-wide-only">
+            {open ? "Hide details" : "Conversation details"}
+          </span>
+          <span className="ds-narrow-only">{open ? "Hide" : "Details"}</span>
+          {open ? <CaretUp size={12} /> : <CaretDown size={12} />}
         </Button>
       </div>
       {open && (
-        <div
-          id={`details-${conversationId}`}
-          className="max-h-[45vh] overflow-y-auto rounded-lg border p-3 text-sm space-y-3"
-        >
+        <div id={`details-${conversationId}`} className="ds-context-panel">
           {!data ? (
             <p role="status">Loading details…</p>
           ) : (
             <>
-              <p className="text-xs text-slate-500">
+              <p className="ds-caption">
                 {data.termsAtStart
                   ? "Conversation started"
                   : "Conversation record created"}{" "}
                 {formatDate(data.startedAt)}. The starting rate is a historical
                 listing reference.
               </p>
-              <Tabs value={tab} onValueChange={setTab}>
-                <TabsList>
-                  <TabsTrigger value="recipient">Recipient</TabsTrigger>
-                  <TabsTrigger value="property">Property</TabsTrigger>
-                  <TabsTrigger value="inquiry">Inquiries</TabsTrigger>
-                </TabsList>
-                <TabsContent value="recipient" className="space-y-2">
-                  {!data.recipient ? (
+              <ViewTabs
+                value={tab}
+                onValueChange={setTab}
+                tabs={[
+                  { value: "recipient", label: "Recipient" },
+                  { value: "property", label: "Property" },
+                  { value: "inquiry", label: "Stay requests" },
+                ]}
+              >
+                {tab === "recipient" &&
+                  (!data.recipient ? (
                     <p>This account is unavailable.</p>
                   ) : (
                     <>
-                      <div className="flex items-center gap-3">
+                      <div className="ds-context-person">
                         {data.recipient.image && (
                           <img
                             src={data.recipient.image}
                             alt=""
-                            className="h-12 w-12 rounded-full object-cover"
+                            className="ds-avatar"
                           />
                         )}
-                        <p className="font-semibold">{data.recipient.name}</p>
+                        <strong>{data.recipient.name}</strong>
                       </div>
                       {(data.recipient.city || data.recipient.state) && (
                         <p>
@@ -106,9 +122,7 @@ export function ConversationDetails({
                           {[data.recipient.occupation, data.recipient.company]
                             .filter(Boolean)
                             .join(" · ")}{" "}
-                          <span className="text-xs text-slate-500">
-                            (self-reported)
-                          </span>
+                          <span className="ds-caption">(self-reported)</span>
                         </p>
                       )}
                       {data.recipient.bio && (
@@ -118,89 +132,89 @@ export function ConversationDetails({
                       )}
                       {data.recipient.profilePath && (
                         <Link
-                          className="underline"
+                          className="ds-link"
                           href={data.recipient.profilePath}
                         >
                           View profile and reviews
                         </Link>
                       )}
                     </>
-                  )}
-                </TabsContent>
-                <TabsContent value="property" className="space-y-2">
-                  <p className="font-semibold">{data.property.title}</p>
-                  <p>
-                    {[data.property.city, data.property.state]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </p>
-                  {data.termsAtStart && (
-                    <p className="text-xs text-slate-600">
-                      Recorded at start: {data.termsAtStart.title},{" "}
-                      {[data.termsAtStart.city, data.termsAtStart.state]
+                  ))}
+                {tab === "property" && (
+                  <>
+                    <strong>{data.property.title}</strong>
+                    <p>
+                      {[data.property.city, data.property.state]
                         .filter(Boolean)
                         .join(", ")}
-                      .{" "}
-                      {data.termsAtStart.monthlyRateCents !== null
-                        ? `${money(data.termsAtStart.monthlyRateCents)}/month.`
-                        : "Rate unavailable."}
                     </p>
-                  )}
-                  {data.property.currentMonthlyRateCents !== null && (
-                    <p>
-                      Current listed rate:{" "}
-                      {money(data.property.currentMonthlyRateCents)}/month
-                    </p>
-                  )}
-                  {data.property.minStayMonths !== null && (
-                    <p>
-                      Current minimum stay: {data.property.minStayMonths}{" "}
-                      {data.property.minStayMonths === 1 ? "month" : "months"}
-                    </p>
-                  )}
-                  {data.property.utilitiesIncluded !== null && (
-                    <p>
-                      Utilities{" "}
-                      {data.property.utilitiesIncluded
-                        ? "included"
-                        : "not included"}{" "}
-                      in the current listing
-                    </p>
-                  )}
-                  {data.property.canOpen ? (
-                    <Link className="underline" href={`/listings/${listingId}`}>
-                      View property
-                    </Link>
-                  ) : (
-                    <p className="text-slate-500">
-                      Current property details are unavailable. Any recorded
-                      starting terms remain above.
-                    </p>
-                  )}
-                </TabsContent>
-                <TabsContent value="inquiry" className="space-y-3">
-                  {status === "LoadingFirstPage" ? (
-                    <p role="status">Loading inquiries…</p>
+                    {data.termsAtStart && (
+                      <p className="ds-caption">
+                        Recorded at start: {data.termsAtStart.title},{" "}
+                        {[data.termsAtStart.city, data.termsAtStart.state]
+                          .filter(Boolean)
+                          .join(", ")}
+                        .{" "}
+                        {data.termsAtStart.monthlyRateCents !== null
+                          ? `${money(data.termsAtStart.monthlyRateCents)}/month.`
+                          : "Rate unavailable."}
+                      </p>
+                    )}
+                    {data.property.currentMonthlyRateCents !== null && (
+                      <p>
+                        Current listed rate:{" "}
+                        {money(data.property.currentMonthlyRateCents)}/month
+                      </p>
+                    )}
+                    {data.property.minStayMonths !== null && (
+                      <p>
+                        Current minimum stay: {data.property.minStayMonths}{" "}
+                        {data.property.minStayMonths === 1 ? "month" : "months"}
+                      </p>
+                    )}
+                    {data.property.utilitiesIncluded !== null && (
+                      <p>
+                        Utilities{" "}
+                        {data.property.utilitiesIncluded
+                          ? "included"
+                          : "not included"}{" "}
+                        in the current listing
+                      </p>
+                    )}
+                    {data.property.canOpen ? (
+                      <Link className="ds-link" href={`/listings/${listingId}`}>
+                        View property
+                      </Link>
+                    ) : (
+                      <p className="ds-caption">
+                        Current property details are unavailable. Any recorded
+                        starting terms remain above.
+                      </p>
+                    )}
+                  </>
+                )}
+                {tab === "inquiry" &&
+                  (status === "LoadingFirstPage" ? (
+                    <p role="status">Loading stay requests…</p>
                   ) : (
                     <>
                       {!inquiries.length && (
                         <p>
                           {status === "Exhausted"
-                            ? "No dated booking inquiry is associated with this discussion. Housing-request leads and ordinary messages do not create one."
-                            : "No inquiries loaded yet. More records may be available."}
+                            ? "No dated stay request is linked to this conversation. Housing-request leads and ordinary messages do not create one."
+                            : "No stay requests loaded yet. More records may be available."}
                         </p>
                       )}
                       {inquiries.map((inquiry) => (
-                        <article
-                          key={inquiry.id}
-                          className="rounded-lg border p-3 space-y-2"
-                        >
-                          <div className="flex justify-between gap-3">
-                            <p className="font-semibold">Booking inquiry</p>
-                            <p className="capitalize">{inquiry.status}</p>
-                          </div>
+                        <article key={inquiry.id} className="ds-context-inquiry">
+                          <header>
+                            <strong>Stay request</strong>
+                            <Status tone={STATUS_TONE[inquiry.status] ?? "neutral"}>
+                              {statusLabel(inquiry.status)}
+                            </Status>
+                          </header>
                           <p>
-                            Current dates: {formatStayDate(inquiry.moveIn)} –{" "}
+                            {formatStayDate(inquiry.moveIn)} –{" "}
                             {formatStayDate(inquiry.moveOut)} (checkout)
                           </p>
                           <p>
@@ -212,7 +226,7 @@ export function ConversationDetails({
                               : "No pets requested"}
                           </p>
                           {inquiry.originalRequest ? (
-                            <div className="text-xs text-slate-600">
+                            <div className="ds-caption">
                               <p>
                                 Originally requested:{" "}
                                 {formatStayDate(inquiry.originalRequest.moveIn)}{" "}
@@ -235,9 +249,9 @@ export function ConversationDetails({
                             </div>
                           ) : (
                             <>
-                              <p className="text-xs text-slate-500">
+                              <p className="ds-caption">
                                 The original request snapshot was not recorded
-                                for this older inquiry.
+                                for this older request.
                               </p>
                               <p className="whitespace-pre-wrap break-words">
                                 Saved note: {inquiry.initialNote}
@@ -245,36 +259,30 @@ export function ConversationDetails({
                             </>
                           )}
                           {!inquiry.explicitlyLinked && (
-                            <p className="text-xs text-slate-500">
-                              Older inquiry matched by property and
+                            <p className="ds-caption">
+                              Older request matched by property and
                               participants.
                             </p>
                           )}
                           <Link
                             href={`/dashboard/inquiries/${inquiry.id}`}
-                            className="underline"
+                            className="ds-link"
                           >
-                            Manage inquiry and rental setup
+                            Manage stay and rental setup
                           </Link>
                         </article>
                       ))}
                       {status === "CanLoadMore" && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => loadMore(10)}
-                        >
-                          More inquiries
+                        <Button variant="secondary" onClick={() => loadMore(10)}>
+                          More stay requests
                         </Button>
                       )}
                       {status === "LoadingMore" && (
-                        <p role="status">Loading more inquiries…</p>
+                        <p role="status">Loading more stay requests…</p>
                       )}
                     </>
-                  )}
-                </TabsContent>
-              </Tabs>
+                  ))}
+              </ViewTabs>
             </>
           )}
         </div>
