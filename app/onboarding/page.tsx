@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useConvexAuth, useMutation, useAction } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Search, Home, Loader2 } from "lucide-react";
+import { MagnifyingGlass, House } from "@phosphor-icons/react";
 import wizard from "@/components/onboardingwizard.module.css";
 import Link from "next/link";
 import { toast } from "sonner";
 import { dashboardHome } from "@/lib/dashboard-access";
 import { safeReturnTo } from "@/lib/auth-redirect";
+import { errorMessage } from "@/lib/errors";
 
 type Role = "tenant" | "landlord";
 
@@ -44,8 +45,10 @@ export default function OnboardingPage() {
         else if (result.status === "ready")
           router.replace(returnTo || dashboardHome(result.user!.role));
       })
-      .catch(() => {
-        toast.error("We could not open your account. Log in again.");
+      .catch((error) => {
+        toast.error(
+          errorMessage(error, "We could not open your account. Log in again."),
+        );
       });
   }, [authLoading, isAuthenticated, ensureCurrent, router, returnTo]);
 
@@ -75,12 +78,13 @@ export default function OnboardingPage() {
       // Choose the new account type exactly once.
       await updateRole({ userId: user._id, role: selectedRole });
 
-      // Fire welcome email (non-blocking — errors are logged server-side)
-      await sendWelcome({
+      // The welcome email never blocks setup: the account type is already saved,
+      // so a mail failure must not leave the person on this step.
+      void sendWelcome({
         toEmail: user.email,
         toName: user.displayName || user.name,
         role: selectedRole,
-      });
+      }).catch(() => undefined);
 
       // Redirect to the appropriate dashboard
       router.push(
@@ -89,8 +93,12 @@ export default function OnboardingPage() {
           : returnTo || "/dashboard/tenant",
       );
     } catch (err) {
-      console.error("Onboarding error:", err);
-      toast.error("Something went wrong. Please try again.");
+      toast.error(
+        errorMessage(
+          err,
+          "We could not finish setting up your account. Try again.",
+        ),
+      );
       setIsLoading(false);
     }
   }
@@ -106,7 +114,9 @@ export default function OnboardingPage() {
           Nothing in the account has changed.
         </p>
         <div className={wizard.navigation}>
-          <Link href="/">Back to explore</Link>
+          <Link className={wizard.back} href="/">
+            Back to explore
+          </Link>
           <Link className={wizard.continue} href="/contact">
             Contact support
           </Link>
@@ -131,28 +141,29 @@ export default function OnboardingPage() {
                 title: "Find a furnished home",
                 description:
                   "Explore monthly rentals and connect with property owners.",
-                icon: Search,
+                icon: MagnifyingGlass,
               },
               {
                 role: "landlord",
                 title: "Share your property",
                 description:
                   "Create your listing and manage monthly stay requests.",
-                icon: Home,
+                icon: House,
               },
             ] as const
           ).map((option) => (
             <button
+              type="button"
               key={option.role}
               className={wizard.choice}
               aria-pressed={selectedRole === option.role}
               disabled={isLoading}
               onClick={() => handleRoleSelect(option.role)}
             >
-              <option.icon strokeWidth={1.5} />
+              <option.icon size={25} weight="regular" aria-hidden="true" />
               <span>
                 <strong>{option.title}</strong>
-                <p>{option.description}</p>
+                <small>{option.description}</small>
               </span>
               <span className={wizard.circle} aria-hidden="true" />
             </button>
@@ -160,7 +171,7 @@ export default function OnboardingPage() {
         </div>
         <div className={wizard.referral}>
           {!showReferral ? (
-            <button onClick={() => setShowReferral(true)}>
+            <button type="button" onClick={() => setShowReferral(true)}>
               Have a referral code?
             </button>
           ) : (
@@ -177,20 +188,15 @@ export default function OnboardingPage() {
         </div>
       </div>
       <div className={wizard.navigation}>
-        <Link href="/">Back to explore</Link>
+        <Link className={wizard.back} href="/">
+          Back to explore
+        </Link>
         <button
           className={wizard.continue}
           onClick={handleContinue}
           disabled={!selectedRole || isLoading}
         >
-          {isLoading ? (
-            <span className="inline-flex items-center gap-2">
-              <Loader2 size={16} className="animate-spin" />
-              Setting up…
-            </span>
-          ) : (
-            "Continue"
-          )}
+          {isLoading ? "Setting up…" : "Continue"}
         </button>
       </div>
       <p className={wizard.note}>
@@ -199,14 +205,8 @@ export default function OnboardingPage() {
       </p>
       <p className={wizard.note}>
         By continuing you agree to our{" "}
-        <Link href="/terms" className="underline">
-          Terms of Service
-        </Link>{" "}
-        and{" "}
-        <Link href="/privacy" className="underline">
-          Privacy Policy
-        </Link>
-        .
+        <Link href="/terms">terms of service</Link> and{" "}
+        <Link href="/privacy">privacy policy</Link>.
       </p>
     </main>
   );
