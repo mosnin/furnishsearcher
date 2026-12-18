@@ -1,0 +1,5 @@
+{
+  "results": {
+    "payments:getCheckout": { "status": "completed", "purpose": "subscription", "amountCents": 2900, "currency": "USD" }
+  }
+}

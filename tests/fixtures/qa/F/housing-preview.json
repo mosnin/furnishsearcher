@@ -1,0 +1,8 @@
+{
+  "results": {
+    "housingRequests:preview": [
+      { "listingId": "000000000000000000010005listings", "title": "Bright one-bedroom near the medical center", "city": "Austin", "state": "TX", "price": 2350 },
+      { "listingId": "000000000000000000010006listings", "title": "Quiet studio with parking", "city": "Austin", "state": "TX", "price": 1890 }
+    ]
+  }
+}

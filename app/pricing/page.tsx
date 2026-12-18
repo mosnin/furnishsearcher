@@ -1,11 +1,17 @@
-import { PublicFrame, PublicHeader } from "@/components/public-page";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { CheckCircle } from "lucide-react";
+import { CheckCircle } from "@phosphor-icons/react/dist/ssr";
+import {
+  ContentActions,
+  ContentFaq,
+  ContentGrid,
+  ContentSection,
+  PublicFrame,
+  PublicHeader,
+} from "@/components/public-page";
 import { SubscriptionCheckoutButton } from "@/components/checkout-button";
 
 export const metadata: Metadata = {
-  title: "Pricing and Publication | globe",
+  title: "Plans and pricing",
   description:
     "Review landlord subscription access and the requirements for publishing a furnished rental.",
 };
@@ -63,55 +69,33 @@ export default function PricingPage() {
           title="Plans for your rental business"
           description="Prepare a draft, then review the requirements for publishing your property."
         />
-        <div className="public-content-grid public-content-grid--two">
+        <ContentGrid columns={2}>
           {PLANS.map((item) => (
             <section className="ds-panel public-plan" key={item.plan}>
               <h2>{item.name}</h2>
               <p>{item.description}</p>
-              <p className="ds-caption">
-                Review current pricing and renewal terms at checkout.
-              </p>
+              <p className="public-plan-note">Review current pricing and renewal terms at checkout.</p>
               <ul>
                 {item.features.map((feature) => (
                   <li key={feature}>
-                    <CheckCircle size={16} aria-hidden="true" />
+                    <CheckCircle size={18} aria-hidden="true" />
                     {feature}
                   </li>
                 ))}
               </ul>
-              <SubscriptionCheckoutButton
-                plan={item.plan}
-                label={`Review ${item.name} checkout`}
-                className="w-full mt-6"
-              />
+              <SubscriptionCheckoutButton plan={item.plan} label={`Choose ${item.name}`} className="public-plan-cta" />
             </section>
           ))}
-        </div>
-        <section className="public-content-section">
-          <h2>Before your listing goes live</h2>
-          <p>
-            A paid subscription, identity verification and approval of the
-            current listing revision are required. Your dashboard shows the
-            remaining steps.
-          </p>
-          <Link
-            className="ds-button ds-button--secondary"
-            href="/dashboard/landlord/listings"
-          >
-            Manage listings
-          </Link>
-        </section>
-        <section className="public-content-section">
-          <h2>Questions about access</h2>
-          <div className="public-faq">
-            {FAQS.map((faq) => (
-              <details key={faq.q}>
-                <summary>{faq.q}</summary>
-                <p>{faq.a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
+        </ContentGrid>
+        <ContentSection
+          title="Before your listing goes live"
+          description="A paid subscription, identity verification and approval of the current listing revision are required. Your dashboard shows the remaining steps."
+        >
+          <ContentActions secondary={{ href: "/dashboard/landlord/listings", label: "Manage listings" }} />
+        </ContentSection>
+        <ContentSection title="Questions about access">
+          <ContentFaq items={FAQS} />
+        </ContentSection>
       </main>
     </PublicFrame>
   );

@@ -3,82 +3,51 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { CheckCircle2, Send } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { api } from "@/convex/_generated/api";
 import { errorMessage } from "@/lib/errors";
 
+/** Values the server accepts (convex/support.ts), with sentence-case labels. */
 const SUBJECTS = [
-  "General Inquiry",
-  "Report a Listing",
-  "Landlord Support",
-  "Technical Issue",
-  "Partnership",
+  ["General Inquiry", "General question"],
+  ["Report a Listing", "Report a listing"],
+  ["Landlord Support", "Property owner support"],
+  ["Technical Issue", "Technical issue"],
+  ["Partnership", "Partnership"],
 ] as const;
 
-type SubjectType = (typeof SUBJECTS)[number] | "";
+type FormState = { name: string; email: string; subject: string; message: string };
+type Errors = Partial<Record<keyof FormState, string>>;
 
-interface FormState {
-  name: string;
-  email: string;
-  subject: SubjectType;
-  message: string;
-}
-
-const INITIAL_FORM: FormState = {
-  name: "",
-  email: "",
-  subject: "",
-  message: "",
-};
+const INITIAL_FORM: FormState = { name: "", email: "", subject: "", message: "" };
 
 export default function ContactForm() {
   const sendContact = useMutation(api.support.submitContact);
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
-  const [errors, setErrors] = useState<
-    Partial<Record<keyof FormState, string>>
-  >({});
+  const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState<string | null>(null);
 
-  const validate = (): boolean => {
-    const newErrors: Partial<Record<keyof FormState, string>> = {};
-    if (!form.name.trim()) newErrors.name = "Name is required.";
-    if (!form.email.trim()) {
-      newErrors.email = "Email is required.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      newErrors.email = "Please enter a valid email address.";
-    }
-    if (!form.subject) newErrors.subject = "Please select a subject.";
-    if (!form.message.trim()) newErrors.message = "Message is required.";
-    else if (form.message.trim().length < 10)
-      newErrors.message = "Message must be at least 10 characters.";
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+  const validate = () => {
+    const next: Errors = {};
+    if (!form.name.trim()) next.name = "Enter your name.";
+    if (!form.email.trim()) next.email = "Enter your email address.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) next.email = "Enter a valid email address.";
+    if (!form.subject) next.subject = "Choose a subject.";
+    if (form.message.trim().length < 10) next.message = "Write at least 10 characters.";
+    setErrors(next);
+    return Object.keys(next).length === 0;
   };
 
-  const handleChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >,
-  ) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
-    // Clear error on change
-    if (errors[name as keyof FormState]) {
-      setErrors((prev) => ({ ...prev, [name]: undefined }));
-    }
+    if (errors[name as keyof FormState]) setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
-
     setSubmitting(true);
     try {
       const caseId = await sendContact({
@@ -90,9 +59,7 @@ export default function ContactForm() {
       setSubmitted(caseId);
       toast.success("Your support case has been saved.");
     } catch (error) {
-      toast.error(
-        errorMessage(error, "Unable to save your case. Please try again."),
-      );
+      toast.error(errorMessage(error, "Unable to save your case. Please try again."));
     } finally {
       setSubmitting(false);
     }
@@ -100,158 +67,81 @@ export default function ContactForm() {
 
   if (submitted) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 text-center gap-4">
-        <div className="w-16 h-16 rounded-full bg-green-50 flex items-center justify-center">
-          <CheckCircle2 className="w-8 h-8 text-green-600" />
+      <div className="w-form-done" role="status">
+        <h3>Case received</h3>
+        <p>
+          Your case is saved for staff review. Keep this reference: <strong>{submitted}</strong>
+        </p>
+        <div className="public-content-actions">
+          <Link className="w-black-button" href="/dashboard/support">
+            View your cases
+          </Link>
+          <button
+            type="button"
+            className="w-outline-button"
+            onClick={() => {
+              setSubmitted(null);
+              setForm(INITIAL_FORM);
+            }}
+          >
+            Send another message
+          </button>
         </div>
-        <div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">
-            Case received
-          </h3>
-          <p className="text-gray-500 text-sm">
-            Your case is saved for staff review. Keep this reference:{" "}
-            {submitted}
-          </p>
-        </div>
-        <Link
-          href="/dashboard/support"
-          className="text-sm text-primary underline"
-        >
-          View cases submitted while signed in
-        </Link>
-        <button
-          onClick={() => {
-            setSubmitted(null);
-            setForm(INITIAL_FORM);
-          }}
-          className="text-sm text-primary hover:underline font-medium mt-2"
-        >
-          Send another message
-        </button>
       </div>
     );
   }
 
+  const field = (name: keyof FormState) => ({
+    name,
+    value: form[name],
+    onChange: handleChange,
+    disabled: submitting,
+    "aria-invalid": errors[name] ? (true as const) : undefined,
+    "aria-describedby": errors[name] ? `contact-${name}-error` : undefined,
+  });
+  const error = (name: keyof FormState) =>
+    errors[name] ? (
+      <span id={`contact-${name}-error`} className="w-form-error">
+        {errors[name]}
+      </span>
+    ) : null;
+
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
-      {/* Name */}
-      <div className="space-y-1.5">
-        <Label htmlFor="name">
-          Name <span className="text-red-500">*</span>
-        </Label>
-        <Input
-          id="name"
-          name="name"
-          maxLength={100}
-          type="text"
-          autoComplete="name"
-          placeholder="Jane Smith"
-          value={form.name}
-          onChange={handleChange}
-          className={cn(
-            errors.name && "border-red-400 focus-visible:ring-red-300",
-          )}
-        />
-        {errors.name && <p className="text-xs text-red-500">{errors.name}</p>}
+    <form onSubmit={handleSubmit} noValidate className="w-form">
+      <div className="w-form-row">
+        <label className="ds-field">
+          <span>Name</span>
+          <input className="ds-input" type="text" maxLength={100} autoComplete="name" {...field("name")} />
+          {error("name")}
+        </label>
+        <label className="ds-field">
+          <span>Email</span>
+          <input className="ds-input" type="email" maxLength={254} autoComplete="email" {...field("email")} />
+          {error("email")}
+        </label>
       </div>
-
-      {/* Email */}
-      <div className="space-y-1.5">
-        <Label htmlFor="email">
-          Email <span className="text-red-500">*</span>
-        </Label>
-        <Input
-          id="email"
-          name="email"
-          maxLength={254}
-          type="email"
-          autoComplete="email"
-          placeholder="jane@example.com"
-          value={form.email}
-          onChange={handleChange}
-          className={cn(
-            errors.email && "border-red-400 focus-visible:ring-red-300",
-          )}
-        />
-        {errors.email && <p className="text-xs text-red-500">{errors.email}</p>}
-      </div>
-
-      {/* Subject */}
-      <div className="space-y-1.5">
-        <Label htmlFor="subject">Subject</Label>
-        <select
-          id="subject"
-          name="subject"
-          value={form.subject}
-          onChange={handleChange}
-          className={cn(
-            "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 text-gray-800",
-            !form.subject && "text-gray-400",
-            errors.subject && "border-red-400 focus-visible:ring-red-300",
-          )}
-        >
+      <label className="ds-field">
+        <span>Subject</span>
+        <select className="ds-input" {...field("subject")}>
           <option value="" disabled>
-            Select a subject…
+            Choose a subject
           </option>
-          {SUBJECTS.map((s) => (
-            <option key={s} value={s}>
-              {s}
+          {SUBJECTS.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
             </option>
           ))}
         </select>
-        {errors.subject && (
-          <p className="text-xs text-red-500">{errors.subject}</p>
-        )}
-      </div>
-
-      {/* Message */}
-      <div className="space-y-1.5">
-        <Label htmlFor="message">
-          Message <span className="text-red-500">*</span>
-        </Label>
-        <Textarea
-          id="message"
-          name="message"
-          maxLength={5000}
-          rows={5}
-          placeholder="Tell us how we can help…"
-          value={form.message}
-          onChange={handleChange}
-          className={cn(
-            "resize-none",
-            errors.message && "border-red-400 focus-visible:ring-red-300",
-          )}
-        />
-        <div className="flex items-center justify-between">
-          {errors.message ? (
-            <p className="text-xs text-red-500">{errors.message}</p>
-          ) : (
-            <span />
-          )}
-          <span className="text-xs text-gray-400">
-            {form.message.length} chars
-          </span>
-        </div>
-      </div>
-
-      {/* Submit */}
-      <Button
-        type="submit"
-        disabled={submitting}
-        className="w-full bg-primary hover:bg-primary/90 text-white font-medium gap-2"
-      >
-        {submitting ? (
-          <>
-            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            Sending…
-          </>
-        ) : (
-          <>
-            <Send className="w-4 h-4" />
-            Send Message
-          </>
-        )}
-      </Button>
+        {error("subject")}
+      </label>
+      <label className="ds-field">
+        <span>Message</span>
+        <textarea className="ds-input" maxLength={5000} rows={6} placeholder="Tell us how we can help" {...field("message")} />
+        {error("message")}
+      </label>
+      <button type="submit" disabled={submitting} className="w-black-button">
+        {submitting ? "Sending…" : "Send message"}
+      </button>
     </form>
   );
 }
