@@ -1,0 +1,29 @@
+/* Profile form (dashboard surface). Fields stay at a readable width instead of
+   stretching across a wide main column (05: bounded field width); the panels
+   keep the full column like every other dashboard page. */
+.fields {
+  max-width: 920px;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+/* A read-only field reads as fixed, not as an empty editable box. */
+.readonly {
+  background: var(--ds-inset, #f7f7f7);
+  color: var(--ds-muted, #616161);
+  border-color: var(--ds-line-strong, #dedee3);
+}
+.saveBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+/* A Panel body with no Widget header above it. .ds-widget-body sets padding-top: 0
+   for the header case and loads after Tailwind's utilities, so a pt-* class
+   loses; this doubles the selector to win without !important. */
+.panelBody:global(.ds-widget-body) {
+  padding-top: 18px;
+}

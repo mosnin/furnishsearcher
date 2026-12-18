@@ -4,8 +4,34 @@
   padding: 44px 24px 90px;
   color: #202020;
   background: #fff;
-  min-height: calc(100vh - 80px);
-  font-family: var(--font-instrument-sans), sans-serif;
+  min-height: calc(100vh - 73px);
+  font-family:
+    "Instrument Sans",
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  letter-spacing: -0.25px;
+}
+/* Mirrors the public header geometry (.w-header): 72px tall, 48/24/20px gutters,
+   so the mark sits where it does on every other public page. */
+.header {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  padding: 0 48px;
+  border-bottom: 1px solid #eeeeef;
+  background: #fff;
+  color: var(--w-ink);
+  font-family:
+    "Instrument Sans",
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+}
+.header a {
+  color: inherit;
+  text-decoration: none;
+  border-radius: 8px;
 }
 .eyebrow {
   font-size: 12px;
@@ -37,13 +63,13 @@
   flex: 1;
   background: #ededed;
   border-radius: 4px;
-  transition: background 240ms;
+  transition: background var(--motion-normal) var(--motion-ease);
 }
 .progress span[data-active="true"] {
   background: #222;
 }
 .step {
-  animation: stepIn 280ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: stepIn var(--motion-enter) var(--motion-ease) both;
   min-height: 260px;
 }
 .surface {
@@ -87,12 +113,21 @@
   border-radius: 16px;
   padding: 22px;
   background: #fff;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
   transition:
-    border-color 180ms,
-    background 180ms;
+    border-color var(--motion-fast) var(--motion-ease),
+    background var(--motion-fast) var(--motion-ease),
+    scale var(--motion-fast) var(--motion-ease);
 }
-.choice:hover {
-  background: #fafafa;
+.choice:active:not(:disabled) {
+  scale: var(--motion-scale);
+}
+@media (hover: hover) {
+  .choice:hover {
+    background: #fafafa;
+  }
 }
 .choice[aria-pressed="true"] {
   border-color: #222;
@@ -109,7 +144,8 @@
   font-weight: 500;
   margin-bottom: 4px;
 }
-.choice p {
+.choice small {
+  display: block;
   font-size: 14px;
   color: #888;
   line-height: 1.5;
@@ -133,11 +169,37 @@
   height: 48px;
   min-width: 160px;
   padding: 0 25px;
+  font: inherit;
   font-size: 15px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background var(--motion-fast) var(--motion-ease),
+    scale var(--motion-fast) var(--motion-ease);
 }
+@media (hover: hover) {
+  .continue:hover:not(:disabled) {
+    background: #222;
+  }
+}
+.continue:active:not(:disabled) {
+  scale: var(--motion-scale);
+}
+/* Disabled stays legible (#6e6e6e on #f1f1f1 is 4.7:1) while reading as inactive. */
 .continue:disabled {
-  background: #eee;
-  color: #aaa;
+  background: #f1f1f1;
+  color: #6e6e6e;
+  cursor: not-allowed;
+}
+.back {
+  color: var(--w-ink);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .review {
   display: grid;
@@ -169,11 +231,32 @@
   font-size: 13px;
   color: #888;
 }
+.referral > button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--w-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.referral label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #555;
+}
 .referral input {
-  border: 1px solid #ddd;
-  border-radius: 9px;
-  padding: 10px;
-  margin-left: 10px;
+  border: 1px solid #e5e5e5;
+  background: #fafafa;
+  border-radius: 10px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--w-ink);
+  width: 160px;
+  letter-spacing: 0.08em;
 }
 .shell input,
 .shell textarea {
@@ -189,8 +272,13 @@
   font-weight: 500;
 }
 .shell :focus-visible {
-  outline: 2px solid #999;
+  outline: 2px solid var(--ds-focus, #2563eb);
   outline-offset: 3px;
+}
+.note a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 @keyframes stepIn {
   from {
@@ -200,6 +288,17 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+@media (max-width: 1150px) {
+  .header {
+    padding-inline: 24px;
+  }
+}
+@media (max-width: 760px) {
+  .header {
+    height: 64px;
+    padding-inline: 20px;
   }
 }
 @media (max-width: 600px) {
@@ -235,8 +334,13 @@
     animation: none;
   }
   .progress span,
-  .choice {
+  .choice,
+  .continue {
     transition: none;
+  }
+  .choice:active:not(:disabled),
+  .continue:active:not(:disabled) {
+    scale: none;
   }
 }
 

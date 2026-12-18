@@ -1,0 +1,83 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010002user",
+      "name": "Jordan Lee",
+      "email": "jordan.lee@example.test"
+    }
+  },
+  "results": {
+    "saved:mine": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_creationTime": 1796914800001.0635,
+          "_id": "0000000000000010066savedListings",
+          "listing": null,
+          "listingId": "000000000000000000010005listings",
+          "savedAt": 1796914800001,
+          "tenantId": "000000000000000000000010002users"
+        },
+        {
+          "_creationTime": 1796914800001.0547,
+          "_id": "0000000000000010057savedListings",
+          "listing": {
+            "_id": "000000000000000000010007listings",
+            "availableFrom": 1797724800000,
+            "bathrooms": 1,
+            "bedrooms": 0,
+            "city": "Austin",
+            "landlordId": "000000000000000000000010001users",
+            "minStay": 1,
+            "parkingIncluded": true,
+            "petFriendly": true,
+            "photos": [
+              "/media/globe-hero-poster.jpg",
+              "/brand/globe-concept.png"
+            ],
+            "price": 1890,
+            "propertyType": "Studio",
+            "publicId": "FS-204813",
+            "state": "TX",
+            "title": "Mueller garden studio",
+            "utilitiesIncluded": true
+          },
+          "listingId": "000000000000000000010007listings",
+          "savedAt": 1796914800001,
+          "tenantId": "000000000000000000000010002users"
+        },
+        {
+          "_creationTime": 1796914800001.0518,
+          "_id": "0000000000000010054savedListings",
+          "listing": {
+            "_id": "000000000000000000010006listings",
+            "availableFrom": 1797724800000,
+            "bathrooms": 1,
+            "bedrooms": 2,
+            "city": "Austin",
+            "landlordId": "000000000000000000000010001users",
+            "minStay": 1,
+            "parkingIncluded": true,
+            "petFriendly": true,
+            "photos": [
+              "/media/globe-hero-poster.jpg",
+              "/brand/globe-concept.png"
+            ],
+            "price": 3400,
+            "propertyType": "House",
+            "publicId": "FS-204812",
+            "state": "TX",
+            "title": "Quiet Travis Heights bungalow",
+            "utilitiesIncluded": true
+          },
+          "listingId": "000000000000000000010006listings",
+          "savedAt": 1796914800001,
+          "tenantId": "000000000000000000000010002users"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

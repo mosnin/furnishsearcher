@@ -91,7 +91,7 @@ export default function AccountPage() {
           >
             <UserCircle />
             <h3>Personal information</h3>
-            <p>Edit your profile</p>
+            <p>Edit the name people see.</p>
           </button>
           <Link
             className="w-account-card"
@@ -142,10 +142,7 @@ export default function AccountPage() {
           </Link>
         </div>
       </section>
-      <button
-        className="w-account-logout"
-        onClick={() => void signOutTo("/")}
-      >
+      <button className="w-account-logout" onClick={() => void signOutTo("/")}>
         <SignOut size={18} />
         Log out
       </button>
@@ -169,9 +166,7 @@ export default function AccountPage() {
               await update({ userId: account._id, displayName: value });
               setOpen(false);
             } catch (e) {
-              setError(
-                errorMessage(e, "Could not save your name."),
-              );
+              setError(errorMessage(e, "Could not save your name."));
             } finally {
               setBusy(false);
             }
@@ -221,10 +216,7 @@ export default function AccountPage() {
             >
               Account settings
             </button>
-            <button
-              type="button"
-              onClick={() => void signOutTo("/")}
-            >
+            <button type="button" onClick={() => void signOutTo("/")}>
               <SignOut size={18} />
               Log out
             </button>

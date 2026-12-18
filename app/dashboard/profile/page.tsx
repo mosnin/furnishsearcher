@@ -1,42 +1,37 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery, useMutation } from "convex/react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { useQuery, useMutation, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
-import Link from "next/link";
-import {
-  Camera,
-  Upload,
-  Linkedin,
-  CheckCircle2,
-  Star,
-  Bookmark,
-  Home,
-  MapPin,
-  DollarSign,
-  BedDouble,
-  User,
-  ExternalLink,
-} from "lucide-react";
-import { cn, formatPrice, formatDate } from "@/lib/utils";
-import { Doc } from "@/convex/_generated/dataModel";
+import { ArrowSquareOut, Plus } from "@phosphor-icons/react";
+import { formatPrice, formatStayDate } from "@/lib/utils";
+import { buildSearchUrl, criteriaOnly } from "@/lib/search";
+import { errorMessage } from "@/lib/errors";
 import { PublicReviews } from "@/components/public-reviews";
 import { STATES } from "@/lib/cities";
 import { ProfileImageEditor } from "@/components/profile-image-editor";
 import { OwnerPhoneSettings } from "@/components/listing-phone-contact";
 import PhoneVerifyDialog from "@/components/phone-verify-dialog";
 import { MessageEmailSettings } from "@/components/message-email-settings";
+import {
+  ActionLink,
+  Button,
+  Empty,
+  Input,
+  PageHeader,
+  Panel,
+  Status,
+  ViewTabs,
+  Widget,
+} from "@/components/ui-system/primitives";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { ProfileSkeleton } from "./profile-skeleton";
+import styles from "./profile.module.css";
 
-const TABS = [
-  "Personal Info",
-  "Reviews",
-  "Saved Searches",
-  "Housing Requests",
-] as const;
-type Tab = (typeof TABS)[number];
+type Account = NonNullable<ReturnType<typeof useCurrentAccount>>;
 
+/** Fields that count toward the completeness meter, plus the profile photo. */
 const COMPLETENESS_FIELDS = [
   "firstName",
   "lastName",
@@ -47,735 +42,652 @@ const COMPLETENESS_FIELDS = [
   "zip",
   "occupation",
   "bio",
-  "profilePhoto",
-  "petInfo",
 ] as const;
 
+const ROLE_LABEL: Record<Account["role"], string> = {
+  tenant: "Traveler",
+  landlord: "Property owner",
+  admin: "Platform admin",
+};
+
+const REQUEST_STATUS = {
+  open: { label: "Open", tone: "positive" },
+  fulfilled: { label: "Fulfilled", tone: "neutral" },
+  closed: { label: "Closed", tone: "neutral" },
+} as const;
+
 export default function ProfilePage() {
-  const { isSignedIn } = useAuthState();
-  const { user } = useAuthState();
-  const [activeTab, setActiveTab] = useState<Tab>("Personal Info");
+  const { isSignedIn, isLoaded, user: authUser } = useAuthState();
+  const { isAuthenticated } = useConvexAuth();
+  const account = useCurrentAccount();
+  const images = useQuery(
+    api.profileImages.mine,
+    isAuthenticated && account ? {} : "skip",
+  );
+  const [view, setView] = useState("personal");
 
-  const convexUser = useCurrentAccount();
-
-  if (!isSignedIn) {
+  if (isLoaded && !isSignedIn)
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-center">
-        <p className="text-gray-600 mb-4">
-          Please sign in to view your profile.
-        </p>
-        <Link
-          href="/sign-in"
-          className="bg-primary text-white px-6 py-2 rounded-lg hover:bg-blue-900 transition-colors"
-        >
-          Sign In
-        </Link>
+      <div className="ds-page">
+        <PageHeader title="Profile" />
+        <Panel>
+          <Empty
+            title="Log in to see your profile"
+            action={
+              <ActionLink href="/sign-in?redirect=%2Fdashboard%2Fprofile">
+                Log in
+              </ActionLink>
+            }
+          />
+        </Panel>
       </div>
     );
-  }
-
-  if (convexUser === undefined) {
-    return <ProfileSkeleton />;
-  }
-
-  if (!convexUser) {
+  if (account === undefined) return <ProfileSkeleton />;
+  if (!account)
     return (
-      <div className="text-center py-20 text-gray-500">Profile not found.</div>
+      <div className="ds-page">
+        <PageHeader title="Profile" />
+        <Panel>
+          <Empty
+            title="Finish setting up your account"
+            action={<ActionLink href="/onboarding">Continue setup</ActionLink>}
+          >
+            Choose how you’ll use globe before editing your profile.
+          </Empty>
+        </Panel>
+      </div>
     );
-  }
 
-  const pct = Math.round(
-    (COMPLETENESS_FIELDS.filter(
-      (f) => !!convexUser[f as keyof typeof convexUser],
-    ).length /
-      COMPLETENESS_FIELDS.length) *
-      100,
-  );
-
-  const barColor = pct < 30 ? "#ef4444" : pct < 70 ? "#f59e0b" : "#22c55e";
+  const traveler = account.role === "tenant";
+  // Pet details only apply to travelers, so only their meter counts them.
+  const fields = traveler
+    ? [...COMPLETENESS_FIELDS, "petInfo" as const]
+    : COMPLETENESS_FIELDS;
+  const filled =
+    fields.filter((field) => !!account[field]).length +
+    (images?.profile.url ? 1 : 0);
+  const pct = Math.round((filled / (fields.length + 1)) * 100);
+  const tabs = [
+    { value: "personal", label: "Personal info" },
+    { value: "reviews", label: "Reviews" },
+    ...(traveler
+      ? [
+          { value: "searches", label: "Searches" },
+          { value: "requests", label: "Requests" },
+        ]
+      : []),
+  ];
 
   return (
-    <div className="max-w-4xl mx-auto">
-      {/* Header card */}
-      <div className="bg-[#eef2f8] rounded-xl p-6 mb-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
-        <ProfileImageEditor kind="profile" />
-
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-xl font-bold text-gray-900">
-              {convexUser.displayName || convexUser.name}
-            </h1>
-            <span className="text-xs border border-gray-400 text-gray-600 px-2 py-0.5 rounded-full capitalize">
-              {convexUser.role} Profile
-            </span>
-          </div>
-          <p className="text-sm text-gray-500 mt-1">Profile complete</p>
-          <div className="flex items-center gap-3 mt-2">
-            <div className="flex-1 bg-gray-200 rounded-full h-2 max-w-xs">
-              <div
-                className="h-2 rounded-full transition-all duration-500"
-                style={{ width: `${pct}%`, backgroundColor: barColor }}
-              />
+    <div className="ds-page">
+      <PageHeader
+        title="Profile"
+        description="How owners and travelers see you on globe."
+        action={
+          <ActionLink
+            href={
+              account.role === "landlord"
+                ? `/landlords/${account._id}`
+                : `/travelers/${account._id}`
+            }
+          >
+            <ArrowSquareOut size={14} />
+            View public profile
+          </ActionLink>
+        }
+      />
+      <Panel>
+        <div className={`ds-widget-body flex flex-col gap-5 sm:flex-row sm:items-center ${styles.panelBody}`}>
+          <ProfileImageEditor kind="profile" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="m-0 text-[15px] font-[600]">
+                {account.displayName || account.name}
+              </h2>
+              <Status>{ROLE_LABEL[account.role]}</Status>
             </div>
-            <span className="text-sm font-medium text-gray-600">{pct}%</span>
+            <p className="ds-caption mt-1">
+              {pct === 100
+                ? "Your profile is complete."
+                : "A complete profile helps owners and travelers decide."}
+            </p>
+            <div
+              className="ds-progress-track max-w-xs"
+              role="progressbar"
+              aria-label="Profile completeness"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={pct}
+            >
+              <span style={{ width: `${pct}%` }} />
+            </div>
+            <p className="ds-caption mt-1">{pct}% complete</p>
           </div>
         </div>
-
-        <Link
-          href={
-            convexUser.role === "landlord"
-              ? `/landlords/${convexUser._id}`
-              : `/travelers/${convexUser._id}`
-          }
-          className="flex items-center gap-2 text-sm border border-gray-400 text-gray-700 px-4 py-2 rounded-lg hover:bg-white transition-colors shrink-0"
-        >
-          <ExternalLink className="w-4 h-4" />
-          View My Profile
-        </Link>
-      </div>
-
-      {/* Tab bar */}
-      <div className="flex border-b border-gray-200 mb-8 overflow-x-auto">
-        {TABS.map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={cn(
-              "px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors",
-              activeTab === tab
-                ? "border-[#1e3a8a] text-primary"
-                : "border-transparent text-gray-500 hover:text-gray-700",
-            )}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
-      {activeTab === "Personal Info" && (
-        <PersonalInfoTab convexUser={convexUser} authUser={user} />
-      )}
-      {activeTab === "Reviews" && <ReviewsTab convexUser={convexUser} />}
-      {activeTab === "Saved Searches" && (
-        <SavedSearchesTab convexUser={convexUser} />
-      )}
-      {activeTab === "Housing Requests" && (
-        <HousingRequestsTab convexUser={convexUser} />
-      )}
+      </Panel>
+      <ViewTabs value={view} onValueChange={setView} tabs={tabs}>
+        {view === "personal" && (
+          <>
+            <PersonalInfo account={account} authUser={authUser} />
+            {/* Saves on its own, so it sits outside the profile form. It
+                renders its own "Message emails" heading. */}
+            <Panel>
+              <div className={`ds-widget-body ${styles.panelBody}`}>
+                <MessageEmailSettings />
+              </div>
+            </Panel>
+          </>
+        )}
+        {view === "reviews" && <Reviews account={account} />}
+        {view === "searches" && traveler && <SavedSearches account={account} />}
+        {view === "requests" && traveler && (
+          <HousingRequests account={account} />
+        )}
+      </ViewTabs>
     </div>
   );
 }
 
-/* ─── Personal Info tab ─── */
-function PersonalInfoTab({
-  convexUser,
+function Field({
+  label,
+  hint,
+  children,
+  className,
+}: {
+  label: string;
+  hint?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <label className={`ds-field ${className ?? ""}`}>
+      <span className="flex items-center justify-between gap-2">
+        {label}
+        {hint}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+function PersonalInfo({
+  account,
   authUser,
 }: {
-  convexUser: NonNullable<
-    ReturnType<typeof useCurrentAccount>
-  >;
+  account: Account;
   authUser: ReturnType<typeof useAuthState>["user"];
 }) {
   const updateProfile = useMutation(api.users.updateProfile);
-  const [saving, setSaving] = useState(false);
-  const [verifyingPhone, setVerifyingPhone] = useState(false);
   const revokePhone = useMutation(api.users.revokePhone);
-
+  const [saving, setSaving] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const [verifyingPhone, setVerifyingPhone] = useState(false);
   const [form, setForm] = useState({
-    firstName: convexUser.firstName ?? "",
-    lastName: convexUser.lastName ?? "",
-    displayName: convexUser.displayName ?? "",
-    phone: convexUser.phone ?? "",
-    city: convexUser.city ?? "",
-    state: convexUser.state ?? "",
-    zip: convexUser.zip ?? "",
-    hometown: convexUser.hometown ?? "",
-    occupation: convexUser.occupation ?? "",
-    company: convexUser.company ?? "",
-    bio: convexUser.bio ?? "",
-    petInfo: convexUser.petInfo ?? "",
+    firstName: account.firstName ?? "",
+    lastName: account.lastName ?? "",
+    displayName: account.displayName ?? "",
+    phone: account.phone ?? "",
+    city: account.city ?? "",
+    state: account.state ?? "",
+    zip: account.zip ?? "",
+    hometown: account.hometown ?? "",
+    occupation: account.occupation ?? "",
+    company: account.company ?? "",
+    bio: account.bio ?? "",
+    petInfo: account.petInfo ?? "",
   });
-
   const set =
-    (k: keyof typeof form) =>
+    (key: keyof typeof form) =>
     (
       e: React.ChangeEvent<
         HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
       >,
     ) =>
-      setForm((prev) => ({ ...prev, [k]: e.target.value }));
+      setForm((previous) => ({ ...previous, [key]: e.target.value }));
 
-  const handleSave = async () => {
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (saving) return;
     setSaving(true);
     try {
-      await updateProfile({ userId: convexUser._id, ...form });
-      toast.success("Profile updated!");
-    } catch {
-      toast.error("Failed to save profile.");
+      await updateProfile({ userId: account._id, ...form });
+      toast.success("Profile updated");
+    } catch (error) {
+      toast.error(errorMessage(error, "Could not save your profile."));
     } finally {
       setSaving(false);
     }
-  };
+  }
 
-  const email = authUser?.email ?? convexUser.email;
+  const email = authUser?.email ?? account.email;
   const emailConfirmed = authUser?.emailVerified === true;
+  const phoneConfirmed = account.phoneVerified && form.phone === account.phone;
 
   return (
-    <div className="space-y-10">
-      <MessageEmailSettings />
-      <p className="text-sm text-gray-600">
-        Profile and pet photos appear with your profile. Photo links can be
-        opened by anyone who has the link. Use images you want to share, without
-        private documents or contact details.
-      </p>
-      {/* General Information */}
-      <section>
-        <h2 className="text-base font-semibold text-gray-900 mb-4">
-          General information
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-          <Field label="First name" required>
-            <input
+    <form onSubmit={save} className={styles.form}>
+      <Widget
+        title="General information"
+        description="Your name and how to reach you"
+      >
+        <div
+          className={`ds-widget-body grid gap-3 sm:grid-cols-3 ${styles.fields}`}
+        >
+          <Field label="First name">
+            <Input
               value={form.firstName}
               onChange={set("firstName")}
-              placeholder="First name"
-              className={inputCls}
+              autoComplete="given-name"
+              maxLength={80}
             />
           </Field>
-          <Field label="Last name" required>
-            <input
+          <Field label="Last name">
+            <Input
               value={form.lastName}
               onChange={set("lastName")}
-              placeholder="Last name"
-              className={inputCls}
+              autoComplete="family-name"
+              maxLength={80}
             />
           </Field>
-          <Field label="Display name" required>
-            <input
+          <Field label="Display name">
+            <Input
               value={form.displayName}
               onChange={set("displayName")}
-              placeholder="Display name"
-              className={inputCls}
+              autoComplete="nickname"
+              maxLength={120}
             />
           </Field>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field
             label="Email"
+            className="sm:col-span-1"
             hint={
-              <span
-                className={cn(
-                  "text-xs",
-                  emailConfirmed ? "text-green-600" : "text-gray-500",
-                )}
-              >
-                {emailConfirmed ? "Email confirmed" : "Email not confirmed"}
-              </span>
+              <Status tone={emailConfirmed ? "positive" : "neutral"}>
+                {emailConfirmed ? "Confirmed" : "Not confirmed"}
+              </Status>
             }
           >
-            <input
-              value={email}
-              readOnly
-              className={cn(inputCls, "bg-gray-50 cursor-not-allowed")}
-            />
+            <Input value={email} readOnly className={styles.readonly} />
           </Field>
-          <Field label="Phone number">
-            <input
-              type="tel"
-              autoComplete="tel"
-              value={form.phone}
-              onChange={set("phone")}
-              placeholder="+14155552671"
-              className={inputCls}
-            />
-            <div className="flex flex-wrap gap-3 mt-2 text-xs">
-              <button
-                type="button"
+          <div className="ds-field sm:col-span-2">
+            <label
+              htmlFor="profile-phone"
+              className="flex items-center justify-between gap-2"
+            >
+              Phone number
+              <Status tone={phoneConfirmed ? "positive" : "neutral"}>
+                {phoneConfirmed
+                  ? account.phoneVerificationMode === "test"
+                    ? "Test confirmation"
+                    : "Confirmed"
+                  : "Not confirmed"}
+              </Status>
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <Input
+                id="profile-phone"
+                type="tel"
+                autoComplete="tel"
+                value={form.phone}
+                onChange={set("phone")}
+                placeholder="+14155552671"
+                className="min-w-0 flex-1 basis-48"
+              />
+              <Button
+                variant="secondary"
                 onClick={() => setVerifyingPhone(true)}
                 disabled={!form.phone.trim()}
-                className="text-blue-600 underline disabled:opacity-50"
               >
-                {convexUser.phoneVerified && form.phone === convexUser.phone
-                  ? "Refresh confirmation"
-                  : "Confirm with SMS"}
-              </button>
-              {convexUser.phoneVerified && (
-                <button
-                  type="button"
+                {phoneConfirmed ? "Confirm again" : "Confirm by SMS"}
+              </Button>
+              {account.phoneVerified && (
+                <Button
+                  variant="ghost"
+                  disabled={stopping}
                   onClick={async () => {
+                    setStopping(true);
                     try {
                       await revokePhone({});
-                      toast.success(
-                        "Phone sharing stopped for requests and listings.",
+                      toast.success("Phone sharing stopped");
+                    } catch (error) {
+                      toast.error(
+                        errorMessage(
+                          error,
+                          "Could not stop phone sharing. Try again.",
+                        ),
                       );
-                    } catch {
-                      toast.error("Could not stop phone sharing. Try again.");
+                    } finally {
+                      setStopping(false);
                     }
                   }}
-                  className="text-red-700 underline"
                 >
-                  Stop phone sharing
-                </button>
+                  {stopping ? "Stopping…" : "Stop phone sharing"}
+                </Button>
               )}
             </div>
-            <p className="mt-1 text-xs text-gray-500">
-              {convexUser.phoneVerified && form.phone === convexUser.phone
-                ? convexUser.phoneVerificationMode === "test"
-                  ? "Test account phone confirmation. "
-                  : "Phone confirmed through your sign-in account. "
-                : "Phone not confirmed. "}
-              Use the country code. Changing or removing a saved number stops
-              sharing on existing requests and listings.
-            </p>
-          </Field>
-          {convexUser.role === "landlord" && (
-            <OwnerPhoneSettings
-              phoneMatches={form.phone === (convexUser.phone ?? "")}
-            />
+            <span className="ds-caption font-normal">
+              Include the country code. Changing or removing a saved number
+              stops sharing it on existing requests and listings.
+            </span>
+          </div>
+          {account.role === "landlord" && (
+            <div className="sm:col-span-3">
+              <OwnerPhoneSettings
+                phoneMatches={form.phone === (account.phone ?? "")}
+              />
+            </div>
           )}
-          <PhoneVerifyDialog
-            isOpen={verifyingPhone}
-            onClose={() => setVerifyingPhone(false)}
-            phone={form.phone}
-            onVerified={(phone) => {
-              setForm((previous) => ({ ...previous, phone }));
-              toast.success("Phone confirmation saved.");
-            }}
-          />
         </div>
-      </section>
-
-      {/* Location */}
-      <section>
-        <h2 className="text-base font-semibold text-gray-900 mb-4">Location</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-          <Field label="City" required>
-            <input
+      </Widget>
+      <PhoneVerifyDialog
+        isOpen={verifyingPhone}
+        onClose={() => setVerifyingPhone(false)}
+        phone={form.phone}
+        onVerified={(phone) => {
+          setForm((previous) => ({ ...previous, phone }));
+          toast.success("Phone confirmed");
+        }}
+      />
+      <Widget title="Location" description="Where you live now">
+        <div
+          className={`ds-widget-body grid gap-3 sm:grid-cols-2 ${styles.fields}`}
+        >
+          <Field label="City">
+            <Input
               value={form.city}
               onChange={set("city")}
-              placeholder="City"
-              className={inputCls}
+              autoComplete="address-level2"
             />
           </Field>
-          <Field label="State" required>
+          <Field label="State">
             <select
               value={form.state}
               onChange={set("state")}
-              className={inputCls}
+              className="w-full px-2.5"
             >
-              <option value="">- Select a State -</option>
-              {STATES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
+              <option value="">Choose a state</option>
+              {STATES.map((state) => (
+                <option key={state} value={state}>
+                  {state}
                 </option>
               ))}
             </select>
           </Field>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Zip code" required>
-            <input
+          <Field label="ZIP code">
+            <Input
               value={form.zip}
               onChange={set("zip")}
-              placeholder="Zip code"
-              className={inputCls}
+              autoComplete="postal-code"
+              inputMode="numeric"
+              maxLength={10}
             />
           </Field>
           <Field label="Hometown">
-            <input
-              value={form.hometown}
-              onChange={set("hometown")}
-              placeholder="Hometown"
-              className={inputCls}
-            />
+            <Input value={form.hometown} onChange={set("hometown")} />
           </Field>
         </div>
-      </section>
-
-      {/* Work Experience */}
-      <section>
-        <h2 className="text-base font-semibold text-gray-900 mb-4">
-          Work experience
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <div className="bg-blue-50 border border-blue-200 rounded-xl p-5">
-            <p className="font-bold text-gray-900 mb-1">Work information</p>
-            <p className="text-sm text-gray-600">
-              Share your occupation and company so other members can learn about
-              you. This information is self-reported. LinkedIn verification is
-              not available yet.
-            </p>
-          </div>
-
-          {/* Occupation + Company */}
-          <div className="space-y-4">
-            <Field label="Occupation">
-              <input
-                value={form.occupation}
-                onChange={set("occupation")}
-                placeholder="e.g. Travel Nurse, Software Engineer"
-                className={inputCls}
-              />
-            </Field>
-            <Field label="Company">
-              <input
-                value={form.company}
-                onChange={set("company")}
-                placeholder="Company or organization"
-                className={inputCls}
-              />
-            </Field>
-          </div>
-        </div>
-      </section>
-
-      {/* About */}
-      <section id="traveler-introduction">
-        <h2 className="text-base font-semibold text-gray-900 mb-2">
-          Tell us about yourself
-        </h2>
-        <textarea
-          aria-label="Profile introduction"
-          value={form.bio}
-          onChange={set("bio")}
-          rows={4}
-          placeholder="Share your story — what you do, why you're looking for housing, etc."
-          className={cn(inputCls, "resize-none")}
-        />
-      </section>
-
-      {/* Pet section */}
-      <section>
-        <h2 className="text-base font-semibold text-gray-900 mb-4">
-          Traveling with a pet?
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Pet information">
-            <textarea
-              value={form.petInfo}
-              onChange={set("petInfo")}
-              rows={4}
-              placeholder="Enter information about your pet (breed, size, temperament...)"
-              className={cn(inputCls, "resize-none")}
-            />
-          </Field>
-          <ProfileImageEditor kind="pet" />
-        </div>
-      </section>
-
-      {/* Save button */}
-      <div className="pt-4 border-t border-gray-100">
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="bg-primary text-white px-8 py-3 rounded-lg font-medium hover:bg-blue-900 transition-colors disabled:opacity-60 flex items-center gap-2"
+      </Widget>
+      <Widget
+        title="Work"
+        description="Self-reported. globe does not verify employers."
+      >
+        <div
+          className={`ds-widget-body grid gap-3 sm:grid-cols-2 ${styles.fields}`}
         >
-          {saving ? (
-            <>
-              <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              Saving...
-            </>
-          ) : (
-            "Save Changes"
-          )}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/* ─── Reviews tab ─── */
-function ReviewsTab({
-  convexUser,
-}: {
-  convexUser: NonNullable<
-    ReturnType<typeof useCurrentAccount>
-  >;
-}) {
-  return (
-    <div className="space-y-5">
-      <p className="text-sm text-slate-600">
-        Published reviews about you
-        {convexUser.role === "landlord" ? " and your properties" : ""} appear
-        below.{" "}
-        <Link className="underline" href="/dashboard/reviews">
-          Manage written reviews, responses, invitations and moderation updates
-        </Link>
-        .
-      </p>
-      {convexUser.role === "landlord" ? (
-        <PublicReviews landlordId={convexUser._id} />
-      ) : (
-        <PublicReviews travelerId={convexUser._id} />
+          <Field label="Occupation">
+            <Input
+              value={form.occupation}
+              onChange={set("occupation")}
+              placeholder="For example, travel nurse"
+              autoComplete="organization-title"
+            />
+          </Field>
+          <Field label="Company">
+            <Input
+              value={form.company}
+              onChange={set("company")}
+              placeholder="Company or organization"
+              autoComplete="organization"
+            />
+          </Field>
+        </div>
+      </Widget>
+      <Widget
+        title="About you"
+        description="A short introduction for owners and travelers"
+      >
+        <div
+          className={`ds-widget-body ${styles.fields}`}
+          id="traveler-introduction"
+        >
+          <textarea
+            aria-label="Profile introduction"
+            value={form.bio}
+            onChange={set("bio")}
+            rows={4}
+            maxLength={2000}
+            placeholder="What brings you to a monthly stay, and what you’re looking for."
+            className="ds-input ds-textarea"
+          />
+        </div>
+      </Widget>
+      {account.role === "tenant" && (
+        <Widget
+          title="Traveling with a pet?"
+          description="Shown with your profile when you contact owners"
+        >
+          <div
+            className={`ds-widget-body grid gap-4 sm:grid-cols-2 ${styles.fields}`}
+          >
+            <Field label="Pet information">
+              <textarea
+                value={form.petInfo}
+                onChange={set("petInfo")}
+                rows={4}
+                maxLength={1000}
+                placeholder="Breed, size and temperament"
+                className="ds-input ds-textarea font-normal"
+              />
+            </Field>
+            <ProfileImageEditor kind="pet" />
+          </div>
+        </Widget>
       )}
-    </div>
+      <div className={styles.saveBar}>
+        <Button type="submit" disabled={saving}>
+          {saving ? "Saving…" : "Save profile"}
+        </Button>
+        <span className="ds-caption">
+          Photos save on their own. Photo links can be opened by anyone who has
+          the link, so share only images you’re happy to show.
+        </span>
+      </div>
+    </form>
   );
 }
 
-/* ─── Saved Searches tab ─── */
-function SavedSearchesTab({
-  convexUser,
-}: {
-  convexUser: NonNullable<
-    ReturnType<typeof useCurrentAccount>
-  >;
-}) {
+function Reviews({ account }: { account: Account }) {
+  return (
+    <Widget
+      title="Reviews about you"
+      description={
+        account.role === "landlord"
+          ? "Published reviews of you and your properties"
+          : "Published reviews from property owners"
+      }
+      action={
+        <ActionLink variant="ghost" href="/dashboard/reviews">
+          Manage reviews
+        </ActionLink>
+      }
+    >
+      <div className="ds-widget-body">
+        {account.role === "landlord" ? (
+          <PublicReviews landlordId={account._id} />
+        ) : (
+          <PublicReviews travelerId={account._id} />
+        )}
+      </div>
+    </Widget>
+  );
+}
+
+function SavedSearches({ account }: { account: Account }) {
   const searches = useQuery(api.savedSearches.getByUser, {
-    userId: convexUser._id,
+    userId: account._id,
   });
   const remove = useMutation(api.savedSearches.remove);
-
-  if (searches === undefined)
-    return (
-      <div className="space-y-2">
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="h-14 bg-gray-100 rounded-xl animate-pulse" />
-        ))}
-      </div>
-    );
-
-  if (!searches.length)
-    return (
-      <div className="text-center py-16">
-        <Bookmark className="w-10 h-10 mx-auto mb-3 text-gray-300" />
-        <p className="font-medium text-gray-600">No saved searches yet</p>
-        <p className="text-sm text-gray-400 mt-1 mb-4">
-          Save a search to get notified of new listings.
-        </p>
-        <Link
-          href="/search"
-          className="bg-primary text-white px-5 py-2 rounded-lg text-sm hover:bg-blue-900 transition-colors"
-        >
-          Browse Listings
-        </Link>
-      </div>
-    );
-
+  const [busy, setBusy] = useState<string | null>(null);
   return (
-    <div className="space-y-3">
-      {searches.map((s) => {
-        const params = new URLSearchParams();
-        if (s.city) {
-          params.set("city", s.city);
-          params.set("location", s.city + (s.state ? `, ${s.state}` : ""));
-        }
-        if (s.state) params.set("state", s.state);
-        if (s.maxPrice) params.set("budget", String(s.maxPrice));
-        return (
-          <div
-            key={s._id}
-            className="flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-xl hover:border-blue-200 transition-colors"
-          >
-            <Bookmark className="w-4 h-4 text-blue-600 shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="font-medium text-sm text-gray-900">{s.name}</p>
-              <div className="flex gap-2 flex-wrap mt-1">
-                {s.city && (
-                  <span className="flex items-center gap-1 text-xs text-gray-500">
-                    <MapPin className="w-3 h-3" />
-                    {s.city}
-                    {s.state ? `, ${s.state}` : ""}
-                  </span>
-                )}
-                {s.maxPrice && (
-                  <span className="flex items-center gap-1 text-xs text-gray-500">
-                    <DollarSign className="w-3 h-3" />
-                    Up to {formatPrice(s.maxPrice)}
-                  </span>
-                )}
-                {s.bedrooms && (
-                  <span className="flex items-center gap-1 text-xs text-gray-500">
-                    <BedDouble className="w-3 h-3" />
-                    {s.bedrooms}+ beds
-                  </span>
-                )}
-              </div>
-            </div>
-            <Link
-              href={`/search?${params.toString()}`}
-              className="text-xs text-blue-600 hover:underline shrink-0 hidden sm:block"
-            >
-              View
-            </Link>
-            <button
-              onClick={() =>
-                remove({ id: s._id }).then(() => toast.success("Removed"))
-              }
-              className="text-gray-300 hover:text-red-400 transition-colors ml-1"
-            >
-              ✕
-            </button>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/* ─── Housing Requests tab ─── */
-function HousingRequestsTab({
-  convexUser,
-}: {
-  convexUser: NonNullable<
-    ReturnType<typeof useCurrentAccount>
-  >;
-}) {
-  const requests = useQuery(api.housingRequests.getByUser, {
-    userId: convexUser._id,
-  });
-  const close = useMutation(api.housingRequests.close);
-
-  if (requests === undefined)
-    return (
-      <div className="space-y-2">
-        {[1, 2].map((i) => (
-          <div key={i} className="h-20 bg-gray-100 rounded-xl animate-pulse" />
-        ))}
-      </div>
-    );
-
-  return (
-    <div>
-      <div className="flex justify-between items-center mb-4">
-        <p className="text-sm text-gray-500">
-          {requests.length} housing{" "}
-          {requests.length === 1 ? "request" : "requests"}
-        </p>
-        <Link
-          href="/housing-request"
-          className="bg-primary text-white text-sm px-4 py-2 rounded-lg hover:bg-blue-900 transition-colors"
+    <Widget
+      title="Saved searches"
+      description="Your 10 most recent searches"
+      action={
+        <ActionLink variant="ghost" href="/dashboard/tenant/searches">
+          Manage searches
+        </ActionLink>
+      }
+    >
+      {searches === undefined ? (
+        <Empty title="Loading saved searches…" />
+      ) : !searches.length ? (
+        <Empty
+          title="No saved searches"
+          action={<ActionLink href="/search">Start a search</ActionLink>}
         >
-          + New Request
-        </Link>
-      </div>
-      {!requests.length ? (
-        <div className="text-center py-16">
-          <Home className="w-10 h-10 mx-auto mb-3 text-gray-300" />
-          <p className="font-medium text-gray-600">No housing requests</p>
-          <p className="text-sm text-gray-400 mt-1 mb-4">
-            Submit a request and let landlords come to you.
-          </p>
-          <Link
-            href="/housing-request"
-            className="bg-primary text-white px-5 py-2 rounded-lg text-sm hover:bg-blue-900 transition-colors"
-          >
-            Submit a Request
-          </Link>
-        </div>
+          Save a search to return to its location, budget and dates.
+        </Empty>
       ) : (
-        <div className="space-y-3">
-          {requests.map((r: Doc<"housingRequests">) => (
-            <div
-              key={r._id}
-              className="p-4 bg-white border border-gray-200 rounded-xl"
-            >
-              <div className="flex items-start justify-between gap-3">
+        <div className="ds-task-list">
+          {searches.map((search) => {
+            let href: string | null = null;
+            try {
+              href = buildSearchUrl(criteriaOnly(search));
+            } catch {
+              /* Legacy invalid filters can still be removed. */
+            }
+            return (
+              <article className="ds-task-row" key={search._id}>
                 <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-medium text-gray-900">
-                      {r.city}, {r.state}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-xs px-2 py-0.5 rounded-full font-medium",
-                        r.status === "open"
-                          ? "bg-green-100 text-green-700"
-                          : r.status === "fulfilled"
-                            ? "bg-blue-100 text-blue-700"
-                            : "bg-gray-100 text-gray-600",
-                      )}
-                    >
-                      {r.status}
-                    </span>
-                  </div>
-                  <div className="flex gap-4 mt-1 text-xs text-gray-500">
-                    <span>Budget: {formatPrice(r.maxBudget)}/mo</span>
-                    <span>
-                      Duration: {r.duration} month{r.duration > 1 ? "s" : ""}
-                    </span>
-                    <span>Beds: {r.bedrooms}+</span>
-                    <span>Move-in: {formatDate(r.moveInDate)}</span>
-                  </div>
+                  <h3>{search.name}</h3>
+                  <p>
+                    {[
+                      [search.city, search.state].filter(Boolean).join(", "),
+                      search.maxPrice !== undefined
+                        ? `Up to ${formatPrice(search.maxPrice)}/mo`
+                        : "",
+                      search.bedrooms !== undefined
+                        ? `${search.bedrooms}+ bedrooms`
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "All monthly rentals"}
+                  </p>
                 </div>
-                {r.status === "open" && (
-                  <button
-                    onClick={() =>
-                      close({ id: r._id }).then(() =>
-                        toast.success("Request closed"),
-                      )
-                    }
-                    className="text-xs text-gray-400 hover:text-red-500 transition-colors shrink-0"
+                <div className="ds-row-actions">
+                  {href && <ActionLink href={href}>Run search</ActionLink>}
+                  <Button
+                    variant="ghost"
+                    disabled={busy !== null}
+                    aria-label={`Remove saved search ${search.name}`}
+                    onClick={async () => {
+                      setBusy(search._id);
+                      try {
+                        await remove({ id: search._id });
+                        toast.success("Saved search removed");
+                      } catch (error) {
+                        toast.error(
+                          errorMessage(error, "Could not remove this search."),
+                        );
+                      } finally {
+                        setBusy(null);
+                      }
+                    }}
                   >
-                    Close
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
+                    {busy === search._id ? "Removing…" : "Remove"}
+                  </Button>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
-    </div>
+    </Widget>
   );
 }
 
-/* ─── Helpers ─── */
-const inputCls =
-  "w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white";
-
-function Field({
-  label,
-  required,
-  hint,
-  children,
-}: {
-  label: string;
-  required?: boolean;
-  hint?: React.ReactNode;
-  children: React.ReactNode;
-}) {
+function HousingRequests({ account }: { account: Account }) {
+  const requests = useQuery(api.housingRequests.getByUser, {
+    userId: account._id,
+  });
+  const close = useMutation(api.housingRequests.close);
+  const [busy, setBusy] = useState<string | null>(null);
   return (
-    <div>
-      <div className="flex items-center justify-between mb-1.5">
-        <label className="text-sm font-medium text-gray-700">
-          {label}
-          {required && <span className="text-red-500 ml-0.5">*</span>}
-        </label>
-        {hint && <span>{hint}</span>}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function ProfileSkeleton() {
-  return (
-    <div className="max-w-4xl mx-auto animate-pulse">
-      <div className="bg-gray-100 rounded-xl p-6 mb-6 flex items-center gap-6">
-        <div className="w-24 h-24 rounded-full bg-gray-300" />
-        <div className="flex-1 space-y-3">
-          <div className="h-5 bg-gray-300 rounded w-40" />
-          <div className="h-3 bg-gray-200 rounded w-24" />
-          <div className="h-2 bg-gray-200 rounded-full w-64" />
+    <Widget
+      title="Housing requests"
+      description="Your 10 most recent requests to property owners"
+      action={
+        <ActionLink variant="ghost" href="/housing-request">
+          <Plus size={14} />
+          New request
+        </ActionLink>
+      }
+    >
+      {requests === undefined ? (
+        <Empty title="Loading housing requests…" />
+      ) : !requests.length ? (
+        <Empty
+          title="No housing requests"
+          action={
+            <ActionLink href="/housing-request">Create a request</ActionLink>
+          }
+        >
+          Share your dates and budget, and owners with a match can contact you.
+        </Empty>
+      ) : (
+        <div className="ds-task-list">
+          {requests.map((request) => {
+            const status = REQUEST_STATUS[request.status];
+            return (
+              <article className="ds-task-row" key={request._id}>
+                <div>
+                  <Status tone={status.tone}>{status.label}</Status>
+                  <h3>
+                    {request.city}, {request.state}
+                  </h3>
+                  <p>
+                    {[
+                      `Move-in ${formatStayDate(request.moveInDate)}`,
+                      `${request.duration} ${request.duration === 1 ? "month" : "months"}`,
+                      `${request.bedrooms}+ ${request.bedrooms === 1 ? "bedroom" : "bedrooms"}`,
+                      `Up to ${formatPrice(request.maxBudget)}/mo`,
+                    ].join(" · ")}
+                  </p>
+                </div>
+                {request.status === "open" && (
+                  <Button
+                    variant="secondary"
+                    disabled={busy !== null}
+                    onClick={async () => {
+                      setBusy(request._id);
+                      try {
+                        await close({ id: request._id });
+                        toast.success("Housing request closed");
+                      } catch (error) {
+                        toast.error(
+                          errorMessage(error, "Could not close this request."),
+                        );
+                      } finally {
+                        setBusy(null);
+                      }
+                    }}
+                  >
+                    {busy === request._id ? "Closing…" : "Close request"}
+                  </Button>
+                )}
+              </article>
+            );
+          })}
         </div>
-      </div>
-      <div className="flex gap-6 border-b border-gray-200 mb-8">
-        {[120, 80, 120, 140].map((w, i) => (
-          <div
-            key={i}
-            className="h-4 bg-gray-200 rounded mb-3"
-            style={{ width: w }}
-          />
-        ))}
-      </div>
-      <div className="space-y-6">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="grid grid-cols-3 gap-4">
-            {[0, 1, 2].map((j) => (
-              <div key={j} className="h-12 bg-gray-200 rounded-lg" />
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
+      )}
+    </Widget>
   );
 }

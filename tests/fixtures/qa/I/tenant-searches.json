@@ -1,0 +1,49 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010002user",
+      "name": "Jordan Lee",
+      "email": "jordan.lee@example.test"
+    }
+  },
+  "results": {
+    "savedSearches:mine": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_creationTime": 1796914800001.0625,
+          "_id": "0000000000000010065savedSearches",
+          "bedrooms": 1,
+          "city": "Denver",
+          "createdAt": 1796914800001,
+          "emailAlerts": false,
+          "maxPrice": 2800,
+          "minPrice": 1500,
+          "moveIn": 1804636800000,
+          "moveOut": 1812499200000,
+          "name": "Denver spring contract",
+          "parkingIncluded": true,
+          "petFriendly": false,
+          "sort": "newest",
+          "state": "CO",
+          "userId": "000000000000000000000010002users"
+        },
+        {
+          "_creationTime": 1796914800001.0557,
+          "_id": "0000000000000010058savedSearches",
+          "city": "Austin",
+          "createdAt": 1796914800001,
+          "emailAlerts": true,
+          "maxPrice": 3000,
+          "name": "Austin under $3,000",
+          "sort": "newest",
+          "state": "TX",
+          "userId": "000000000000000000000010002users"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

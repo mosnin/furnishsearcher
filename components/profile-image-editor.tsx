@@ -1,14 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
-import { Camera } from "lucide-react";
+import { Camera } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import { PHOTO_TYPES, convexSiteUrl } from "@/lib/photos";
 import { PhotoAdjustDialog } from "./photo-adjust-dialog";
-import { Button } from "./ui/button";
+import { Button } from "@/components/ui-system/primitives";
 import { convexToken } from "@/lib/auth-client";
 import { errorMessage } from "@/lib/errors";
+import styles from "./profile-image-editor.module.css";
 
 export function ProfileImageEditor({ kind }: { kind: "profile" | "pet" }) {
   const { isAuthenticated } = useConvexAuth();
@@ -120,31 +121,30 @@ export function ProfileImageEditor({ kind }: { kind: "profile" | "pet" }) {
       await remove({ kind, expectedRevision: current.revision });
       toast.success(`${label} removed.`);
     } catch (error) {
-      toast.error(
-        errorMessage(error, "Could not remove the photo."),
-      );
+      toast.error(errorMessage(error, "Could not remove the photo."));
     } finally {
       setBusy(false);
     }
   }
   return (
-    <div className="space-y-2" aria-busy={busy}>
+    <div
+      className={
+        kind === "profile"
+          ? "flex flex-col items-start gap-2"
+          : "flex flex-col gap-2"
+      }
+      aria-busy={busy}
+    >
       <div
         className={
-          kind === "profile"
-            ? "h-24 w-24 overflow-hidden rounded-full border-2 border-dashed border-gray-400 bg-white"
-            : "h-40 w-full overflow-hidden rounded-xl border-2 border-dashed border-gray-300 bg-gray-50"
+          kind === "profile" ? `${styles.photo} ${styles.round}` : styles.photo
         }
       >
         {current?.url ? (
-          <img
-            src={current.url}
-            alt={label}
-            className="h-full w-full object-cover"
-          />
+          <img src={current.url} alt={label} />
         ) : (
-          <span className="flex h-full items-center justify-center">
-            <Camera aria-hidden="true" className="h-6 w-6 text-gray-400" />
+          <span>
+            <Camera aria-hidden="true" size={22} />
             <span className="sr-only">No {label.toLowerCase()}</span>
           </span>
         )}
@@ -152,8 +152,7 @@ export function ProfileImageEditor({ kind }: { kind: "profile" | "pet" }) {
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
-          size="sm"
-          variant="outline"
+          variant="secondary"
           disabled={!current || busy || !!editing}
           onClick={() => input.current?.click()}
         >
@@ -165,8 +164,7 @@ export function ProfileImageEditor({ kind }: { kind: "profile" | "pet" }) {
           <>
             <Button
               type="button"
-              size="sm"
-              variant="outline"
+              variant="secondary"
               disabled={busy || !!editing}
               onClick={() => {
                 retry.current = null;
@@ -181,7 +179,6 @@ export function ProfileImageEditor({ kind }: { kind: "profile" | "pet" }) {
             </Button>
             <Button
               type="button"
-              size="sm"
               variant="ghost"
               disabled={busy || !!editing}
               onClick={removePhoto}
@@ -202,7 +199,7 @@ export function ProfileImageEditor({ kind }: { kind: "profile" | "pet" }) {
         aria-label={`Choose ${label.toLowerCase()}`}
       />
       {kind === "pet" && (
-        <p className="text-xs text-gray-500">
+        <p className="ds-caption">
           JPEG, PNG or WebP, smaller than 5 MB. Photo changes save immediately,
           separately from your written profile.
         </p>
