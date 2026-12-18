@@ -46,22 +46,12 @@ async function requireLiveAdmin(ctx: MutationCtx) {
 
 /** Counts shown on the overview are capped; a capped count shows as "200+". */
 // Convex limits one query to 16,384 documents and 8 MiB read. The overview
-// reads at most 3 role + 4 status + 3 queue counts and 7 series sources, so
-// caps of 200 keep it near 3,400 documents even when every source is full.
+// reads at most 3 role + 4 status + 4 queue counts and 7 series sources, so
+// caps of 200 keep it near 3,600 documents even when every source is full.
 const COUNT_CAP = 200;
 const SERIES_DAYS = 30;
 const SERIES_CAP = 200;
 const DAY = 86_400_000;
-const SUSPENDED_COUNTER = "admin:suspendedUsers";
-
-async function bumpCounter(ctx: MutationCtx, name: string, delta: number) {
-  const row = await ctx.db
-    .query("counters")
-    .withIndex("by_name", (q) => q.eq("name", name))
-    .unique();
-  if (row) await ctx.db.patch(row._id, { value: Math.max(0, row.value + delta) });
-  else if (delta > 0) await ctx.db.insert("counters", { name, value: delta });
-}
 
 const name = (user: Doc<"users"> | null) =>
   user ? (user.displayName ?? user.name) : "Deleted account";
@@ -100,7 +90,6 @@ export const suspendUser = mutation({
       userId: target._id,
       cursor: null,
     });
-    await bumpCounter(ctx, SUSPENDED_COUNTER, 1);
     await audit(ctx, {
       actorId: admin._id,
       action: "user.suspend",
@@ -131,7 +120,6 @@ export const unsuspendUser = mutation({
       userId: target._id,
       cursor: null,
     });
-    await bumpCounter(ctx, SUSPENDED_COUNTER, -1);
     await audit(ctx, {
       actorId: admin._id,
       action: "user.unsuspend",
@@ -178,9 +166,6 @@ async function targetName(ctx: QueryCtx, row: Doc<"auditLog">) {
   return undefined;
 }
 
-/** Rows one type-filtered audit page reads at most. */
-const AUDIT_SCAN = 1000;
-
 /** Audit log, newest first, optionally for one target type, one target or one actor. */
 export const auditLog = query({
   args: {
@@ -212,16 +197,11 @@ export const auditLog = query({
             .order("desc")
             .paginate(opts)
         : targetType
-          ? // A type alone has no time-ordered index (by_target sorts by target
-            // id first), so filter the time index. maximumRowsRead keeps each
-            // page bounded when the type is rare; the page may then be short
-            // and the console loads further.
-            ctx.db
+          ? ctx.db
               .query("auditLog")
-              .withIndex("by_created")
+              .withIndex("by_target_type", (q) => q.eq("targetType", targetType))
               .order("desc")
-              .filter((q) => q.eq(q.field("targetType"), targetType))
-              .paginate({ ...opts, maximumRowsRead: AUDIT_SCAN })
+              .paginate(opts)
           : ctx.db.query("auditLog").withIndex("by_created").order("desc").paginate(opts));
     const page = [];
     for (const row of result.page) {
@@ -438,6 +418,7 @@ export const overview = query({
     openReports: v.number(),
     waitlistWaiting: v.number(),
     suspendedUsers: v.number(),
+    suspended: counted,
     capped: v.boolean(),
     countCap: v.number(),
     users: v.object({ tenant: counted, landlord: counted, admin: counted }),
@@ -510,10 +491,23 @@ export const overview = query({
       .query("bookingInquiries")
       .withIndex("by_status_created", (q) => q.eq("status", "pending"))
       .take(COUNT_CAP + 1);
-    const suspended = await ctx.db
-      .query("counters")
-      .withIndex("by_name", (q) => q.eq("name", SUSPENDED_COUNTER))
-      .unique();
+    // Suspended accounts through the by_suspended index. An account its owner
+    // deleted after the suspension is gone, not suspended, so it is left out.
+    // A stored counter drifted when such an account was removed; this count
+    // reads at most COUNT_CAP + 1 live rows and cannot.
+    const suspendedRows = await ctx.db
+      .query("users")
+      .withIndex("by_suspended", (q) => q.gte("suspendedAt", 0))
+      .filter((q) =>
+        q.and(
+          q.eq(q.field("offboardedAt"), undefined),
+          q.eq(q.field("clerkDeletedAt"), undefined),
+        ),
+      )
+      .take(COUNT_CAP + 1);
+    let suspendedLive = 0;
+    for (const row of suspendedRows) if (!(await isRemoved(ctx, row))) suspendedLive++;
+    const suspended = count(suspendedLive);
     const series = [];
     for (let day = since; day <= dayKey(now); day += DAY)
       series.push({
@@ -527,12 +521,14 @@ export const overview = query({
       count(open.length),
       count(waiting.length),
       count(requests.length),
+      suspended,
     ];
     return {
       pendingListings: listings.pending.count,
       openReports: Math.min(open.length, COUNT_CAP),
       waitlistWaiting: Math.min(waiting.length, COUNT_CAP),
-      suspendedUsers: suspended?.value ?? 0,
+      suspendedUsers: suspended.count,
+      suspended,
       capped: all.some((c) => c.capped),
       countCap: COUNT_CAP,
       users,

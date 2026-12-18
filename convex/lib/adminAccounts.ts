@@ -6,6 +6,7 @@ import { canonicalEmail } from "../../lib/email-contact";
 import { isOffboarded } from "./auth";
 import { authUsersByEmail } from "./authUsers";
 import { userError } from "./errors";
+import { USER_SEARCH_MIGRATION } from "./userSearch";
 
 export const accountRole = v.union(
   v.literal("tenant"),
@@ -60,15 +61,24 @@ function keep(row: Doc<"users">, filter: AccountFilter) {
   return true;
 }
 
+/** Prefix on cursors of the `search_people` path; see `accountPage`. */
+const PEOPLE_CURSOR = "ppl:";
+
 /**
- * Accounts for the admin table, newest first (04 M7, L6).
+ * Accounts for the admin table (04 M7, L6).
  * - A search containing "@" is an exact, indexed email lookup: the Better Auth
  *   user's email index, then the linked app row, plus unlinked legacy rows by
  *   their verified email. It returns every match in one finished page.
- * - Any other search matches name or email within each page of at most 20
- *   rows, so a page can be short; the caller keeps loading to search further.
- *   A full-text index on users would remove this (requested from the schema
- *   owner; users has no search index after Phase 1B).
+ * - Any other search reads the `search_people` full-text index (names and
+ *   email, best match first, role filtered by the index) once the
+ *   `userSearchTextV1` backfill is complete (users.backfillSearchText). Until
+ *   then it matches name or email within each newest-first page of at most 20
+ *   rows, so a page can be short and the caller keeps loading.
+ *   Cursors of the index path carry a `ppl:` prefix: when the backfill
+ *   finishes mid-pagination, a cursor from the other path restarts from the
+ *   first page instead of failing.
+ * - The suspended filter pages the `by_suspended` index, most recently
+ *   suspended first; other filters page newest first.
  */
 export async function accountPage(ctx: QueryCtx, filter: AccountFilter) {
   const term = filter.search?.trim().toLowerCase() ?? "";
@@ -102,17 +112,53 @@ export async function accountPage(ctx: QueryCtx, filter: AccountFilter) {
       continueCursor: "",
     };
   }
-  const role = filter.role;
+  const role = filter.role && filter.role !== "all" ? filter.role : undefined;
+  const numItems = Math.max(1, Math.min(PAGE_MAX, filter.paginationOpts.numItems));
+  const cursor = filter.paginationOpts.cursor;
+  const peopleCursor = cursor?.startsWith(PEOPLE_CURSOR) ? cursor : null;
+  if (term) {
+    const ready = await ctx.db
+      .query("dataMigrations")
+      .withIndex("by_name", (q) => q.eq("name", USER_SEARCH_MIGRATION))
+      .unique();
+    if (ready?.complete) {
+      const result = await ctx.db
+        .query("users")
+        .withSearchIndex("search_people", (q) =>
+          role ? q.search("searchText", term).eq("role", role) : q.search("searchText", term),
+        )
+        .paginate({
+          ...filter.paginationOpts,
+          // A cursor of the newest-first path (issued before the backfill
+          // finished) is not valid here: start over.
+          cursor: peopleCursor?.slice(PEOPLE_CURSOR.length) ?? null,
+          numItems,
+        });
+      return {
+        ...result,
+        continueCursor: result.continueCursor
+          ? `${PEOPLE_CURSOR}${result.continueCursor}`
+          : "",
+        page: result.page.filter((row) => keep(row, filter)).map(toAccountRow),
+      };
+    }
+  }
+  const opts = {
+    ...filter.paginationOpts,
+    cursor: peopleCursor ? null : cursor,
+    numItems,
+  };
   const result = await (
-    role && role !== "all"
-      ? ctx.db.query("users").withIndex("by_role_created", (q) => q.eq("role", role))
-      : ctx.db.query("users")
+    filter.status === "suspended"
+      ? ctx.db
+          .query("users")
+          .withIndex("by_suspended", (q) => q.gte("suspendedAt", 0))
+      : role
+        ? ctx.db.query("users").withIndex("by_role_created", (q) => q.eq("role", role))
+        : ctx.db.query("users")
   )
     .order("desc")
-    .paginate({
-      ...filter.paginationOpts,
-      numItems: Math.max(1, Math.min(PAGE_MAX, filter.paginationOpts.numItems)),
-    });
+    .paginate(opts);
   return {
     ...result,
     page: result.page

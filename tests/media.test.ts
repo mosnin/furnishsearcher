@@ -633,3 +633,72 @@ describe("Who may upload", () => {
     });
   });
 });
+
+describe("Mux webhook: asset deleted and body size", () => {
+  it("an asset deleted at Mux fails the video and, when it was ready, needs review again (D7)", async () => {
+    const f = await fixture();
+    await seedPublishedFixtures(f.t);
+    const videoId = await readyVideo(f);
+    // Staff approve the video, then the asset disappears at Mux.
+    const pending = (await f.t.run((ctx) => ctx.db.get(f.ids.listing)))!;
+    await f.admin.mutation(api.listings.approveListing, {
+      id: f.ids.listing,
+      expectedRevision: pending.revision,
+    });
+    const response = await webhook(f.t, {
+      type: "video.asset.deleted",
+      data: { id: "asset-1" },
+    });
+    expect(response.status).toBe(200);
+    const video = await f.t.run((ctx) => ctx.db.get(videoId));
+    expect(video).toMatchObject({ status: "errored" });
+    expect(video?.playbackId).toBeUndefined();
+    expect(video?.error).toContain("removed");
+    const listing = (await f.t.run((ctx) => ctx.db.get(f.ids.listing)))!;
+    expect(listing).toMatchObject({
+      approvalStatus: "pending",
+      status: "pending",
+      revision: (pending.revision ?? 0) + 1,
+    });
+    expect(
+      await f.owner.query(api.media.forListing, { listingId: f.ids.listing }),
+    ).toEqual([]);
+    // A failed video frees the slot for a new upload.
+    const again = await f.owner.action(api.media.createVideoUpload, {
+      listingId: f.ids.listing,
+    });
+    expect(again.enabled).toBe(true);
+  });
+
+  it("a deleted event for a video that already failed keeps its reason and asks no review", async () => {
+    const f = await fixture();
+    const videoId = await readyVideo(f, MAX_VIDEO_SECONDS + 30);
+    const revision = (await f.t.run((ctx) => ctx.db.get(f.ids.listing)))!.revision;
+    // The app deleted the rejected asset itself; Mux reports the deletion.
+    await webhook(f.t, { type: "video.asset.deleted", data: { id: "asset-1" } });
+    expect(await f.t.run((ctx) => ctx.db.get(videoId))).toMatchObject({
+      status: "errored",
+      error: "Videos can be up to 5 minutes long.",
+    });
+    expect((await f.t.run((ctx) => ctx.db.get(f.ids.listing)))!.revision).toBe(revision);
+  });
+
+  it("a deleted event for an unknown asset changes nothing", async () => {
+    const f = await fixture();
+    vi.stubEnv("MUX_WEBHOOK_SECRET", SECRET);
+    const result = await f.t.mutation(internal.media.applyDeleted, {
+      assetId: "asset-unknown",
+    });
+    expect(result).toEqual({ matched: false });
+  });
+
+  it("measures the body limit in UTF-8 bytes, not UTF-16 units", async () => {
+    const { t } = await fixture();
+    vi.stubEnv("MUX_WEBHOOK_SECRET", SECRET);
+    // 100k three-byte characters: about 300 KiB on the wire, 100k string units.
+    const wide = await webhook(t, { type: "noop", data: { pad: "€".repeat(100_000) } });
+    expect(wide.status).toBe(413);
+    const narrow = await webhook(t, { type: "noop", data: { pad: "€".repeat(1_000) } });
+    expect(narrow.status).toBe(200);
+  });
+});

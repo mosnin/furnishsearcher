@@ -147,6 +147,7 @@ This merges the `docs/auth.md` table with every `process.env` read in `app/`, `l
 3. Settings → Deploy keys: create a production deploy key for Vercel.
 4. After the first deploy:
    - Run `npx convex run auth:rotateKeys` if you want a static `JWKS`.
+   - Run the search backfills once: `npx convex run listings:backfillSearchText` and `npx convex run users:backfillSearchText`. Each reschedules itself page by page. Until each finishes, listing word search and the admin account name search use their slower fallback.
    - Run the operator runbook below.
 5. Point the Mux webhook at `https://<deployment>.convex.site/mux/webhook`. Point the Creem webhook at `https://<deployment>.convex.site/webhooks/creem`.
 

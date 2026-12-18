@@ -12,7 +12,7 @@ import { internal } from "../_generated/api";
 import { requireUser } from "./auth";
 import { conversationKey, requireMessagingAllowed } from "./messageAccess";
 import { userError } from "./errors";
-import { rateLimit } from "./rateLimit";
+import { rateLimitAll } from "./rateLimit";
 import { notify } from "./notify";
 import {
   MESSAGE_LIMITS,
@@ -20,28 +20,39 @@ import {
   MESSAGE_LIMIT_WINDOWS,
 } from "./messageLimits";
 
-/** Per-account send limits; throws a userError when one is reached. */
+/**
+ * Per-account send limits; throws a userError when one is reached. All windows
+ * are checked before any is counted, so a refused send uses up none of them.
+ */
 export async function limitSends(
   ctx: MutationCtx,
   senderId: Id<"users">,
   opensConversation: boolean,
 ) {
-  if (opensConversation)
-    await rateLimit(ctx, `msg:new:${senderId}`, {
-      max: MESSAGE_LIMITS.newConversationsPerDay,
+  await rateLimitAll(ctx, [
+    ...(opensConversation
+      ? [
+          {
+            key: `msg:new:${senderId}`,
+            max: MESSAGE_LIMITS.newConversationsPerDay,
+            windowMs: MESSAGE_LIMIT_WINDOWS.day,
+            message: MESSAGE_LIMIT_TEXT.newConversations,
+          },
+        ]
+      : []),
+    {
+      key: `msg:hour:${senderId}`,
+      max: MESSAGE_LIMITS.perHour,
+      windowMs: MESSAGE_LIMIT_WINDOWS.hour,
+      message: MESSAGE_LIMIT_TEXT.hour,
+    },
+    {
+      key: `msg:day:${senderId}`,
+      max: MESSAGE_LIMITS.perDay,
       windowMs: MESSAGE_LIMIT_WINDOWS.day,
-      message: MESSAGE_LIMIT_TEXT.newConversations,
-    });
-  await rateLimit(ctx, `msg:hour:${senderId}`, {
-    max: MESSAGE_LIMITS.perHour,
-    windowMs: MESSAGE_LIMIT_WINDOWS.hour,
-    message: MESSAGE_LIMIT_TEXT.hour,
-  });
-  await rateLimit(ctx, `msg:day:${senderId}`, {
-    max: MESSAGE_LIMITS.perDay,
-    windowMs: MESSAGE_LIMIT_WINDOWS.day,
-    message: MESSAGE_LIMIT_TEXT.day,
-  });
+      message: MESSAGE_LIMIT_TEXT.day,
+    },
+  ]);
 }
 
 /** Path of a conversation in the inbox, used by notifications and emails. */
