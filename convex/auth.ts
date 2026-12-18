@@ -22,6 +22,7 @@ import { isAccountBlocked, isOffboarded } from "./lib/auth";
 import { legacyLinkMatches } from "./authMigration";
 import { authEmailRoute, type AuthEmail } from "./lib/authEmail";
 import { queueNameSync } from "./lib/inbox";
+import { syncUserSearchText } from "./lib/userSearch";
 import { canonicalEmail } from "../lib/email-contact";
 import { CLIENT_IP_HEADER, trustedAuthRequest } from "../lib/auth-proxy";
 
@@ -96,7 +97,11 @@ export const authComponent = createClient<DataModel>(components.betterAuth, {
           Object.assign(patch, PHONE_REVOKE(user));
         if (newDoc.name !== oldDoc.name && newDoc.name.trim())
           patch.name = newDoc.name.trim();
-        if (Object.keys(patch).length) await ctx.db.patch(user._id, patch);
+        if (Object.keys(patch).length) {
+          await ctx.db.patch(user._id, patch);
+          if (patch.name !== undefined || patch.email !== undefined)
+            await syncUserSearchText(ctx, user._id);
+        }
         if (patch.name !== undefined && patch.name !== user.name)
           await queueNameSync(ctx, user._id);
       },

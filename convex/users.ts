@@ -27,6 +27,11 @@ import { profileView } from "./lib/profileImages";
 import { canReadTraveler } from "./lib/reviews";
 import { userError } from "./lib/errors";
 import { audit } from "./lib/audit";
+import {
+  USER_SEARCH_MIGRATION,
+  syncUserSearchText,
+  userSearchText,
+} from "./lib/userSearch";
 
 const REFERRAL_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -102,12 +107,14 @@ export const ensureCurrent = mutation({
       const legacy = links[0];
       userId = legacy._id;
       await ctx.db.patch(legacy._id, { authUserId: authUser._id, email });
+      await syncUserSearchText(ctx, legacy._id);
     } else {
       userId = await ctx.db.insert("users", {
         authUserId: authUser._id,
         name,
         email,
         avatar: authUser.image ?? undefined,
+        searchText: userSearchText({ name, email }),
         role: "tenant",
         accountTypePending: true,
         createdAt: Date.now(),
@@ -267,6 +274,7 @@ export const updateProfile = mutation({
       }
     }
     await ctx.db.patch(userId, patch);
+    await syncUserSearchText(ctx, userId);
     if (args.displayName !== undefined && args.displayName !== user.displayName)
       await queueNameSync(ctx, userId);
     return await ctx.db.get(userId);
@@ -374,5 +382,46 @@ export const getPublicProfile = query({
       identityTestMode: identityVerified ? billingMode() === "test" : false,
       createdAt: user.createdAt,
     };
+  },
+});
+
+/**
+ * Bounded backfill of `searchText` for accounts created before it existed.
+ * Run once after deploying: `npx convex run users:backfillSearchText`. Each run
+ * patches one page and schedules the next; when it finishes it marks the
+ * `userSearchTextV1` migration complete, which switches the admin name search
+ * to the `search_people` index (lib/adminAccounts.ts).
+ */
+export const backfillSearchText = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    let migration = await ctx.db
+      .query("dataMigrations")
+      .withIndex("by_name", (q) => q.eq("name", USER_SEARCH_MIGRATION))
+      .unique();
+    if (migration?.complete) return null;
+    if (!migration) {
+      const id = await ctx.db.insert("dataMigrations", {
+        name: USER_SEARCH_MIGRATION,
+        cursor: null,
+        complete: false,
+      });
+      migration = (await ctx.db.get(id))!;
+    }
+    const result = await ctx.db
+      .query("users")
+      .paginate({ numItems: 100, cursor: migration.cursor });
+    for (const user of result.page) {
+      const searchText = userSearchText(user);
+      if (user.searchText !== searchText) await ctx.db.patch(user._id, { searchText });
+    }
+    await ctx.db.patch(migration._id, {
+      cursor: result.continueCursor,
+      complete: result.isDone,
+    });
+    if (!result.isDone)
+      await ctx.scheduler.runAfter(0, internal.users.backfillSearchText, {});
+    return null;
   },
 });

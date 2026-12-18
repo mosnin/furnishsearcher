@@ -10,6 +10,7 @@ import { audit } from "./lib/audit";
 import { applyAccountRole } from "./lib/accountRoles";
 import { queueNameSync } from "./lib/inbox";
 import { userError } from "./lib/errors";
+import { syncUserSearchText } from "./lib/userSearch";
 const role = accountRole;
 export const list = query({
   args: {
@@ -47,6 +48,7 @@ export const update = mutation({
     const renamed = name !== (previous.displayName ?? previous.name);
     if (renamed) {
       await ctx.db.patch(args.userId, { displayName: name });
+      await syncUserSearchText(ctx, args.userId);
       await queueNameSync(ctx, args.userId);
     }
     if (previous.role !== args.role)

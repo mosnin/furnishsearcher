@@ -27,8 +27,14 @@ export function legacyModeSetting(kind: "contact" | "email") {
 
 /** Strips legacy identity fields from a user document before it leaves the server. */
 export function withoutLegacyFields<T extends Partial<Doc<"users">>>(user: T) {
-  const { clerkId: _id, clerkDeletedAt: _deleted, legacyVerifiedEmail: _email, ...rest } =
-    user;
+  const {
+    clerkId: _id,
+    clerkDeletedAt: _deleted,
+    legacyVerifiedEmail: _email,
+    // Server-side index text (lib/userSearch.ts); never part of a client view.
+    searchText: _search,
+    ...rest
+  } = user;
   return rest;
 }
 

@@ -549,12 +549,20 @@ export default defineSchema({
     linkedinVerified: v.optional(v.boolean()),
     // Referral system
     referralCode: v.optional(v.string()),
+    // Lowercased names and sign-in email for the admin account search
+    // (convex/lib/userSearch.ts). Absent on rows the backfill has not reached.
+    searchText: v.optional(v.string()),
   })
     .index("by_auth_user_id", ["authUserId"])
     .index("by_clerk_id", ["clerkId"])
     .index("by_legacy_verified_email", ["legacyVerifiedEmail"])
     .index("by_role_created", ["role", "createdAt"])
-    .index("by_referral_code", ["referralCode"]),
+    .index("by_referral_code", ["referralCode"])
+    .index("by_suspended", ["suspendedAt"])
+    .searchIndex("search_people", {
+      searchField: "searchText",
+      filterFields: ["role"],
+    }),
 
   listingLocations: defineTable({
     listingId: v.id("listings"),
@@ -1301,6 +1309,7 @@ export default defineSchema({
   auditLog: defineTable(auditLogFields)
     .index("by_created", ["createdAt"])
     .index("by_target", ["targetType", "targetId", "createdAt"])
+    .index("by_target_type", ["targetType", "createdAt"])
     .index("by_actor", ["actorId", "createdAt"]),
   // In-app notifications written by convex/lib/notify.ts (area D reads them).
   notifications: defineTable(notificationFields)

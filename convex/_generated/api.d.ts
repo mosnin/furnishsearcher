@@ -93,6 +93,7 @@ import type * as lib_threadContext from "../lib/threadContext.js";
 import type * as lib_turnstile from "../lib/turnstile.js";
 import type * as lib_unitSetup from "../lib/unitSetup.js";
 import type * as lib_units from "../lib/units.js";
+import type * as lib_userSearch from "../lib/userSearch.js";
 import type * as listingPerformance from "../listingPerformance.js";
 import type * as listings from "../listings.js";
 import type * as maintenance from "../maintenance.js";
@@ -258,6 +259,7 @@ declare const fullApi: ApiFromModules<{
   "lib/turnstile": typeof lib_turnstile;
   "lib/unitSetup": typeof lib_unitSetup;
   "lib/units": typeof lib_units;
+  "lib/userSearch": typeof lib_userSearch;
   listingPerformance: typeof listingPerformance;
   listings: typeof listings;
   maintenance: typeof maintenance;

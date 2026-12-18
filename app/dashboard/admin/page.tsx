@@ -106,7 +106,11 @@ export default function AdminHome() {
         />
         <Metric
           label="Suspended accounts"
-          value={overview?.suspendedUsers ?? "—"}
+          value={
+            overview
+              ? capped(overview.suspended.count, overview.suspended.capped)
+              : "—"
+          }
           detail="Accounts blocked by staff"
           loading={!overview}
         />
