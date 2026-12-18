@@ -15,6 +15,7 @@ import type * as auth from "../auth.js";
 import type * as authDevCodes from "../authDevCodes.js";
 import type * as authEmails from "../authEmails.js";
 import type * as authMigration from "../authMigration.js";
+import type * as authThrottle from "../authThrottle.js";
 import type * as availability from "../availability.js";
 import type * as billingWebhook from "../billingWebhook.js";
 import type * as bookingEmails from "../bookingEmails.js";
@@ -160,6 +161,7 @@ declare const fullApi: ApiFromModules<{
   authDevCodes: typeof authDevCodes;
   authEmails: typeof authEmails;
   authMigration: typeof authMigration;
+  authThrottle: typeof authThrottle;
   availability: typeof availability;
   billingWebhook: typeof billingWebhook;
   bookingEmails: typeof bookingEmails;

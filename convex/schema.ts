@@ -1262,4 +1262,12 @@ export default defineSchema({
     expiresAt: v.number(),
     createdAt: v.number(),
   }).index("by_email", ["email"]),
+  // Per-address throttle on emailed sign-in codes (convex/authThrottle.ts).
+  authEmailSends: defineTable({
+    email: v.string(),
+    windowStart: v.number(),
+    count: v.number(),
+  })
+    .index("by_email", ["email"])
+    .index("by_window_start", ["windowStart"]),
 });

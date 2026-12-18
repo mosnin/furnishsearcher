@@ -6,6 +6,7 @@ import { OtpInput } from "@/components/auth/otp-input";
 import { authErrorMessage } from "@/components/auth/auth-errors";
 import { signOutTo, useAuthState } from "@/components/auth/use-account";
 import { authClient } from "@/lib/auth-client";
+import { Turnstile, captchaHeaders, turnstileEnabled } from "@/components/turnstile";
 import {
   AccountLoading,
   AccountSignIn,
@@ -312,15 +313,20 @@ function ChangeEmail({ current, onDone }: { current: string; onDone: () => void 
   const [step, setStep] = useState<"start" | "current" | "new" | "done">("start");
   const [newEmail, setNewEmail] = useState("");
   const [code, setCode] = useState("");
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
   const { busy, run, stale, errorNode } = useAction();
 
   async function start(event: FormEvent) {
     event.preventDefault();
     const ok = await run(async () => {
-      const result = await authClient.emailOtp.sendVerificationOtp({
-        email: current,
-        type: "email-verification",
-      });
+      // The code endpoint is behind the captcha check when Turnstile is on.
+      const result = await authClient.emailOtp.sendVerificationOtp(
+        { email: current, type: "email-verification" },
+        captchaHeaders(captcha),
+      );
+      // A Turnstile token is single use.
+      if (turnstileEnabled) setCaptchaReset((n) => n + 1);
       return result.error;
     });
     if (ok) {
@@ -384,10 +390,11 @@ function ChangeEmail({ current, onDone }: { current: string; onDone: () => void 
         </label>
         {errorNode}
         {stale ? <ReauthNote /> : null}
+        <Turnstile onToken={setCaptcha} resetKey={captchaReset} className="w-auth-captcha" />
         <Button
           type="submit"
           className="w-full"
-          disabled={busy || !newEmail.trim()}
+          disabled={busy || !newEmail.trim() || (turnstileEnabled && !captcha)}
         >
           {busy ? "Sending…" : "Send code"}
         </Button>

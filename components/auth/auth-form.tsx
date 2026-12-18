@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation";
 import { useConvexAuth, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Button, Input } from "@/components/ui-system/primitives";
-import { Turnstile, turnstileEnabled } from "@/components/turnstile";
+import {
+  Turnstile,
+  captchaHeaders as captchaOptions,
+  turnstileEnabled,
+} from "@/components/turnstile";
 import { authClient, googleSignInEnabled } from "@/lib/auth-client";
 import { safeReturnTo } from "@/lib/auth-redirect";
 import { dashboardHome } from "@/lib/dashboard-access";
@@ -89,13 +93,7 @@ export function AuthForm({
     if (session.data?.user && step.kind === "email") setStep({ kind: "finishing" });
   }, [session.data?.user, step.kind]);
 
-  const captchaHeaders = useCallback(
-    () =>
-      turnstileEnabled && captcha
-        ? { headers: { "x-captcha-response": captcha } }
-        : {},
-    [captcha],
-  );
+  const captchaHeaders = useCallback(() => captchaOptions(captcha), [captcha]);
   // A Turnstile token is single use.
   const spendCaptcha = () => {
     if (turnstileEnabled) setCaptchaReset((n) => n + 1);

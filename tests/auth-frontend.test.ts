@@ -75,3 +75,127 @@ describe("lazy Next.js auth helpers (00-plan A2)", () => {
     );
   });
 });
+
+describe("auth proxy headers (rate limiting per visitor)", () => {
+  it("forwards the platform IP with the proxy secret and drops forged copies", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://happy-otter-1.convex.cloud");
+    vi.stubEnv("NEXT_PUBLIC_CONVEX_SITE_URL", undefined);
+    vi.stubEnv("AUTH_PROXY_SECRET", "synthetic-proxy-secret");
+    vi.stubEnv("AUTH_CLIENT_IP_HEADER", undefined);
+    vi.resetModules();
+    const server = await import("../lib/auth-server");
+    const sent = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response("{}", { status: 200 }));
+    try {
+      await server.handler.POST(
+        new Request("https://globe.example.test/api/auth/email-otp/send-verification-otp", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-real-ip": "203.0.113.5",
+            "x-forwarded-for": "6.6.6.6, 203.0.113.5",
+            "x-globe-client-ip": "6.6.6.6",
+            "x-globe-auth-proxy": "forged",
+          },
+          body: JSON.stringify({ email: "a@example.test", type: "sign-in" }),
+        }),
+      );
+      const [url, init] = sent.mock.calls[0] as [string, RequestInit];
+      expect(url).toBe(
+        "https://happy-otter-1.convex.site/api/auth/email-otp/send-verification-otp",
+      );
+      const headers = new Headers(init.headers);
+      expect(headers.get("x-globe-client-ip")).toBe("203.0.113.5");
+      expect(headers.get("x-globe-auth-proxy")).toBe("synthetic-proxy-secret");
+      expect(new TextDecoder().decode(init.body as ArrayBuffer)).toContain(
+        "a@example.test",
+      );
+    } finally {
+      sent.mockRestore();
+    }
+  });
+
+  it("trusts only a single, plain address from the configured platform header", async () => {
+    const { platformClientIp, proxiedAuthHeaders } = await import("../lib/auth-proxy");
+    const h = (init: Record<string, string>) => new Headers(init);
+    expect(platformClientIp(h({ "x-real-ip": "2001:db8::1" }), {})).toBe("2001:db8::1");
+    for (const value of ["1.2.3.4, 5.6.7.8", "999.1.1.1", "evil", "1.2.3.4:80", ""])
+      expect(platformClientIp(h({ "x-real-ip": value }), {})).toBeNull();
+    // Hosts other than Vercel name their own header.
+    expect(
+      platformClientIp(h({ "cf-connecting-ip": "198.51.100.7", "x-real-ip": "1.1.1.1" }), {
+        AUTH_CLIENT_IP_HEADER: "CF-Connecting-IP",
+      }),
+    ).toBe("198.51.100.7");
+    // Without a secret nothing is vouched for, and forged copies are still dropped.
+    const plain = proxiedAuthHeaders(
+      h({ "x-real-ip": "1.1.1.1", "x-globe-client-ip": "6.6.6.6" }),
+      {},
+    );
+    expect(plain.has("x-globe-client-ip")).toBe(false);
+    expect(plain.has("x-globe-auth-proxy")).toBe(false);
+  });
+
+  it("refuses to forward in production without the proxy secret", async () => {
+    const { forwardedAuthRequest } = await import("../lib/auth-server");
+    const request = new Request("https://globe.example.test/api/auth/get-session");
+    expect(() => forwardedAuthRequest(request, { NODE_ENV: "production" })).toThrow(
+      "AUTH_PROXY_SECRET",
+    );
+    expect(() => forwardedAuthRequest(request, { NODE_ENV: "development" })).not.toThrow();
+  });
+
+  it("keeps the client IP on the Convex side only when the secret matches", async () => {
+    const { trustedAuthRequest } = await import("../lib/auth-proxy");
+    const env = { AUTH_PROXY_SECRET: "s3cret" };
+    const make = (secret?: string) =>
+      new Request("https://x.convex.site/api/auth/sign-in/email", {
+        method: "POST",
+        headers: {
+          "x-globe-client-ip": "203.0.113.5",
+          ...(secret ? { "x-globe-auth-proxy": secret } : {}),
+        },
+        body: "{}",
+      });
+    const trusted = trustedAuthRequest(make("s3cret"), env);
+    expect(trusted.headers.get("x-globe-client-ip")).toBe("203.0.113.5");
+    expect(trusted.headers.has("x-globe-auth-proxy")).toBe(false);
+    expect(await trusted.text()).toBe("{}");
+    for (const forged of [make("s3cre"), make("wrong!"), make()])
+      expect(trustedAuthRequest(forged, env).headers.has("x-globe-client-ip")).toBe(false);
+    // No secret configured: nothing is trusted.
+    expect(trustedAuthRequest(make("s3cret"), {}).headers.has("x-globe-client-ip")).toBe(
+      false,
+    );
+  });
+});
+
+describe("captcha headers on every captcha endpoint call", () => {
+  it("passes the Turnstile token wherever the client calls a captcha-checked endpoint", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { captchaHeaders } = await import("../components/turnstile");
+    expect(captchaHeaders("t", true)).toEqual({ headers: { "x-captcha-response": "t" } });
+    expect(captchaHeaders(null, true)).toEqual({});
+    expect(captchaHeaders("t", false)).toEqual({});
+    // convex/auth.ts lists these endpoints for the captcha plugin; a call site that
+    // forgets the token fails for everyone once TURNSTILE_SECRET_KEY is set.
+    const files = [
+      "components/auth/auth-form.tsx",
+      "app/account/security/page.tsx",
+      "components/message-email-settings.tsx",
+    ];
+    let calls = 0;
+    for (const file of files) {
+      const source = readFileSync(file, "utf8");
+      for (const match of source.matchAll(
+        /authClient\.(?:emailOtp\.sendVerificationOtp|signUp\.email|signIn\.email)\(/g,
+      )) {
+        calls++;
+        const call = source.slice(match.index, source.indexOf(");", match.index));
+        expect(call, `${file}: ${call}`).toMatch(/captcha/i);
+      }
+    }
+    expect(calls).toBeGreaterThanOrEqual(5);
+  });
+});

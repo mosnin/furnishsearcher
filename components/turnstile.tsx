@@ -21,6 +21,15 @@ const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 export const turnstileEnabled = Boolean(SITE_KEY);
 
 /**
+ * Fetch options carrying a Turnstile token for Better Auth's captcha check. Every
+ * client call to a captcha endpoint (`/sign-up/email`, `/sign-in/email`,
+ * `/email-otp/send-verification-otp`; see convex/auth.ts) must pass these.
+ */
+export function captchaHeaders(token: string | null, enabled = turnstileEnabled) {
+  return enabled && token ? { headers: { "x-captcha-response": token } } : {};
+}
+
+/**
  * Cloudflare Turnstile, loaded only when NEXT_PUBLIC_TURNSTILE_SITE_KEY is set
  * (the matching TURNSTILE_SECRET_KEY turns on Better Auth's captcha check).
  * Renders nothing otherwise. A token is single use: change `resetKey` after each

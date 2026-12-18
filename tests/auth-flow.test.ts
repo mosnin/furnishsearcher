@@ -5,9 +5,17 @@ import schema from "../convex/schema";
 import { api, components, internal } from "../convex/_generated/api";
 import { authEmailRoute, renderAuthEmail } from "../convex/lib/authEmail";
 import { registerAuth, readAuthUser } from "./helpers/auth";
+import {
+  CLIENT_IP_HEADER,
+  PROXY_SECRET_HEADER,
+  proxiedAuthHeaders,
+} from "../lib/auth-proxy";
+import { CODE_SENDS_PER_WINDOW } from "../convex/authThrottle";
+import { captchaHeaders } from "../components/turnstile";
 
 const modules = import.meta.glob("../convex/**/*.ts");
 const SITE = "http://localhost:3000";
+const PROXY_SECRET = "synthetic-proxy-secret-0123456789";
 
 /** A local backend with dev code capture: the only setup that stores codes. */
 function localEnv(extra: Record<string, string> = {}) {
@@ -20,6 +28,7 @@ function localEnv(extra: Record<string, string> = {}) {
     AUTH_CONTACT_MODE: "test",
     AUTH_EMAIL_MODE: "test",
     NODE_ENV: "test",
+    AUTH_PROXY_SECRET: PROXY_SECRET,
     ...extra,
   }))
     vi.stubEnv(key, value);
@@ -36,20 +45,40 @@ function setup() {
 
 let client = 0;
 // Rate limits are per client IP and path; each request here acts as its own client
-// unless a test passes the same address on purpose.
+// unless a test passes the same address on purpose. Requests arrive the way the Next
+// `/api/auth` route forwards them: the visitor IP vouched for by the proxy secret.
 const post = (
   t: ReturnType<typeof setup>,
   path: string,
   body: unknown,
   ip = `198.51.100.${++client % 250}`,
+  extraHeaders: Record<string, string> = {},
 ) =>
   t.fetch(`/api/auth${path}`, {
     method: "POST",
     headers: {
+      ...Object.fromEntries(
+        proxiedAuthHeaders(new Headers({ "x-real-ip": ip }), {
+          AUTH_PROXY_SECRET: PROXY_SECRET,
+        }),
+      ),
       "content-type": "application/json",
       origin: SITE,
-      "x-forwarded-for": ip,
+      ...extraHeaders,
     },
+    body: JSON.stringify(body),
+  });
+
+/** A request sent straight to `.convex.site`, with whatever headers the caller chose. */
+const direct = (
+  t: ReturnType<typeof setup>,
+  path: string,
+  body: unknown,
+  headers: Record<string, string>,
+) =>
+  t.fetch(`/api/auth${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: SITE, ...headers },
     body: JSON.stringify(body),
   });
 
@@ -218,6 +247,187 @@ describe("email code sign-in over the real Better Auth routes", () => {
       );
     expect(statuses).toContain(429);
     expect(statuses[0]).toBe(200);
+  });
+
+  it("sends a code whenever the password form moves to its code step", async () => {
+    const t = setup();
+    const email = "pw@example.test";
+    const latest = () => t.query(internal.authDevCodes.latest, { email });
+    const signUp = await post(t, "/sign-up/email", {
+      email,
+      password: "correct horse battery",
+      name: "",
+    });
+    expect(signUp.status).toBe(200);
+    const first = await latest();
+    expect(first).toMatchObject({ type: "email-verification" });
+    // Password sign-in before confirming: refused, and a fresh code goes out.
+    await t.run(async (ctx) => {
+      for (const row of await ctx.db.query("devAuthCodes").collect())
+        await ctx.db.delete(row._id);
+    });
+    const signIn = await post(t, "/sign-in/email", {
+      email,
+      password: "correct horse battery",
+    });
+    expect(signIn.status).toBe(403);
+    expect(((await signIn.json()) as { code: string }).code).toBe(
+      "EMAIL_NOT_VERIFIED",
+    );
+    const resent = await latest();
+    expect(resent).toMatchObject({ type: "email-verification" });
+    // A wrong password sends nothing.
+    await t.run(async (ctx) => {
+      for (const row of await ctx.db.query("devAuthCodes").collect())
+        await ctx.db.delete(row._id);
+    });
+    expect(
+      (await post(t, "/sign-in/email", { email, password: "wrong password!!" }))
+        .status,
+    ).toBe(401);
+    expect(await latest()).toBeNull();
+    // Signing up again with the same address gets the same answer and a code too.
+    const again = await post(t, "/sign-up/email", {
+      email,
+      password: "another long password",
+      name: "",
+    });
+    expect(again.status).toBe(200);
+    const code = await latest();
+    expect(code).toMatchObject({ type: "email-verification" });
+    const verified = await post(t, "/email-otp/verify-email", {
+      email,
+      otp: code!.code,
+    });
+    expect(verified.status).toBe(200);
+    expect(verified.headers.get("set-cookie")).toContain(
+      "better-auth.session_token",
+    );
+  });
+
+  it("sends a code to an existing code-only account when someone signs up with its email", async () => {
+    const t = setup();
+    await signInByCode(t, "member@example.test");
+    await t.run(async (ctx) => {
+      for (const row of await ctx.db.query("devAuthCodes").collect())
+        await ctx.db.delete(row._id);
+    });
+    const response = await post(t, "/sign-up/email", {
+      email: "member@example.test",
+      password: "a long new password",
+      name: "",
+    });
+    expect(response.status).toBe(200);
+    expect(
+      ((await response.json()) as { token: string | null }).token,
+    ).toBeNull();
+    expect(
+      await t.query(internal.authDevCodes.latest, {
+        email: "member@example.test",
+      }),
+    ).toMatchObject({ type: "email-verification" });
+  });
+
+  it("with Turnstile on, the signed-in code send (change email, message emails) passes with the token the UI now sends", async () => {
+    const t = setup();
+    const member = await signInByCode(t, "change@example.test");
+    localEnv({ TURNSTILE_SECRET_KEY: "synthetic-turnstile-secret" });
+    const realFetch = globalThis.fetch;
+    const verify = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (input, init) =>
+        String(input).startsWith("https://challenges.cloudflare.com/")
+          ? Response.json({ success: true })
+          : realFetch(input as RequestInfo, init),
+      );
+    try {
+      const body = { email: "change@example.test", type: "email-verification" };
+      const cookie = { cookie: member.cookie.split(";")[0] };
+      // What the security page sent before: refused by the captcha plugin.
+      const bare = await post(t, "/email-otp/send-verification-otp", body, undefined, cookie);
+      expect(bare.status).toBe(400);
+      expect(((await bare.json()) as { code: string }).code).toBe("MISSING_RESPONSE");
+      // What ChangeEmail and MessageEmailSettings send now.
+      const { headers } = captchaHeaders("turnstile-token", true) as {
+        headers: Record<string, string>;
+      };
+      const sent = await post(t, "/email-otp/send-verification-otp", body, undefined, {
+        ...cookie,
+        ...headers,
+      });
+      expect(sent.status).toBe(200);
+      expect(verify.mock.calls.some(([url]) => String(url).includes("turnstile"))).toBe(
+        true,
+      );
+      expect(
+        await t.query(internal.authDevCodes.latest, { email: "change@example.test" }),
+      ).toMatchObject({ type: "email-verification" });
+    } finally {
+      verify.mockRestore();
+    }
+  });
+
+  it("ignores a caller-chosen IP on direct requests, so rotating it does not reset the limit", async () => {
+    const t = setup();
+    const statuses = [];
+    for (let i = 0; i < 6; i++)
+      statuses.push(
+        (
+          await direct(
+            t,
+            "/email-otp/send-verification-otp",
+            { email: `rotate${i}@example.test`, type: "sign-in" },
+            // A fresh forwarded address and a forged proxy IP header every time,
+            // with a wrong secret on half of them.
+            {
+              "x-forwarded-for": `192.0.2.${i + 1}`,
+              [CLIENT_IP_HEADER]: `192.0.2.${i + 101}`,
+              ...(i % 2 ? { [PROXY_SECRET_HEADER]: "guessed-secret" } : {}),
+            },
+          )
+        ).status,
+      );
+    expect(statuses[0]).toBe(200);
+    expect(statuses).toContain(429);
+    // Visitors that come through the Next route keep their own buckets.
+    for (let i = 0; i < 6; i++)
+      expect(
+        (
+          await post(t, "/email-otp/send-verification-otp", {
+            email: `visitor${i}@example.test`,
+            type: "sign-in",
+          })
+        ).status,
+      ).toBe(200);
+  });
+
+  it("caps code emails per address across many IPs, without telling the caller", async () => {
+    const t = setup();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const email = "inbox@example.test";
+      const codes = [];
+      for (let i = 0; i < CODE_SENDS_PER_WINDOW; i++) codes.push(await sendCode(t, email));
+      const before = await t.query(internal.authDevCodes.latest, { email });
+      const extra = await post(t, "/email-otp/send-verification-otp", {
+        email,
+        type: "sign-in",
+      });
+      // Same answer as a delivered code, but no email and no new code.
+      expect(extra.status).toBe(200);
+      expect(await t.query(internal.authDevCodes.latest, { email })).toEqual(before);
+      expect(error.mock.calls.flat().map(String).join(" ")).toContain(
+        "Too many codes",
+      );
+      // Another address is unaffected, and the window reopens after an hour.
+      await sendCode(t, "other-inbox@example.test");
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(Date.now() + 61 * 60 * 1000);
+      await sendCode(t, email);
+    } finally {
+      vi.useRealTimers();
+      error.mockRestore();
+    }
   });
 
   it("prints the code to the local backend log only when capture is off", async () => {

@@ -1,4 +1,5 @@
 import { convexBetterAuthNextJs } from "@convex-dev/better-auth/nextjs";
+import { proxiedAuthHeaders } from "./auth-proxy";
 
 /**
  * Server-side Better Auth helpers for Next.js. Created on first use, not at import,
@@ -29,10 +30,25 @@ function auth(): Helpers {
   return helpers;
 }
 
+/**
+ * The request Convex receives: the visitor's platform IP and the shared proxy secret
+ * are added so Better Auth rate-limits per visitor (lib/auth-proxy.ts). Production
+ * refuses to forward without the secret, because every visitor would then share one
+ * rate-limit bucket.
+ */
+export function forwardedAuthRequest(
+  request: Request,
+  env: Record<string, string | undefined> = process.env,
+) {
+  if (env.NODE_ENV === "production" && !env.AUTH_PROXY_SECRET)
+    throw new Error("Sign-in is not configured: set AUTH_PROXY_SECRET.");
+  return new Request(request, { headers: proxiedAuthHeaders(request.headers, env) });
+}
+
 /** Forwards `/api/auth/*` to the Convex deployment. */
 export const handler = {
-  GET: (request: Request) => auth().handler.GET(request),
-  POST: (request: Request) => auth().handler.POST(request),
+  GET: (request: Request) => auth().handler.GET(forwardedAuthRequest(request)),
+  POST: (request: Request) => auth().handler.POST(forwardedAuthRequest(request)),
 };
 
 export const getToken = () => auth().getToken();

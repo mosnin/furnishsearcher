@@ -23,6 +23,7 @@ import { legacyLinkMatches } from "./authMigration";
 import { authEmailRoute, type AuthEmail } from "./lib/authEmail";
 import { queueNameSync } from "./lib/inbox";
 import { canonicalEmail } from "../lib/email-contact";
+import { CLIENT_IP_HEADER, trustedAuthRequest } from "../lib/auth-proxy";
 
 /**
  * Better Auth on Convex. Everything here is read lazily: `createAuth` is only called
@@ -114,6 +115,17 @@ type AnyCtx = GenericCtx<DataModel>;
 
 /** Delivers a sign-in email, or fails with a message the form can show. */
 async function sendAuthEmail(ctx: AnyCtx, message: AuthEmail) {
+  // Per-address cap on code emails (convex/authThrottle.ts). Better Auth logs a failed
+  // send and still answers 200, so a throttled request reveals nothing either.
+  if (message.kind === "otp" && "runMutation" in ctx) {
+    const allowed = await ctx.runMutation(internal.authThrottle.allowCodeSend, {
+      email: message.email,
+    });
+    if (!allowed)
+      throw new APIError("TOO_MANY_REQUESTS", {
+        message: "Too many codes were sent to this address. Try again later.",
+      });
+  }
   const route = authEmailRoute(process.env);
   if (route === "resend") {
     if ("runAction" in ctx) {
@@ -187,14 +199,41 @@ export function authOptions(ctx: AnyCtx) {
     secret: env.BETTER_AUTH_SECRET,
     database: authComponent.adapter(ctx),
     // Memory storage would not persist across Convex isolates.
-    rateLimit: { enabled: true, storage: "database" },
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      // Fetched by Convex itself to check tokens, without a client IP; a shared
+      // bucket there would let anyone starve token checks.
+      customRules: {
+        "/convex/jwks": false,
+        "/convex/.well-known/openid-configuration": false,
+      },
+    },
+    // The only IP Better Auth trusts is the one the Next route vouches for with the
+    // proxy secret (lib/auth-proxy.ts, applied in createAuth). x-forwarded-for is
+    // ignored: a direct caller to .convex.site chooses it freely.
+    advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
       minPasswordLength: 10,
       revokeSessionsOnPasswordReset: true,
+      // A sign-up with an address that already has an account gets the same generic
+      // answer as a new one (no enumeration), so it must also get the same email: a
+      // confirmation code for that account. Otherwise the form waits for a code that
+      // never comes.
+      onExistingUserSignUp: async ({ user }) => {
+        await createAuth(ctx).api.sendVerificationOTP({
+          body: { email: user.email, type: "email-verification" },
+        });
+      },
     },
-    emailVerification: { autoSignInAfterVerification: true },
+    emailVerification: {
+      autoSignInAfterVerification: true,
+      // A password sign-in to an unconfirmed account sends a fresh code (the emailOTP
+      // plugin turns this into a code email), so the form's code step has one.
+      sendOnSignIn: true,
+    },
     account: {
       accountLinking: {
         enabled: true,
@@ -249,7 +288,13 @@ export function authOptions(ctx: AnyCtx) {
   } satisfies BetterAuthOptions;
 }
 
-export const createAuth = (ctx: AnyCtx) => betterAuth(authOptions(ctx));
+export const createAuth = (ctx: AnyCtx) => {
+  const auth = betterAuth(authOptions(ctx));
+  const handle = auth.handler;
+  // Every HTTP request passes the proxy check before Better Auth reads its IP.
+  const handler = (request: Request) => handle(trustedAuthRequest(request));
+  return { ...auth, handler, fetch: handler };
+};
 
 export const signInBlocked = internalQuery({
   args: { authUserId: v.string() },

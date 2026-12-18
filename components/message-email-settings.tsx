@@ -7,6 +7,7 @@ import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { useAuthState } from "@/components/auth/use-account";
 import { authClient } from "@/lib/auth-client";
+import { Turnstile, captchaHeaders, turnstileEnabled } from "@/components/turnstile";
 
 export function MessageEmailSettings() {
   const { authUserId } = useAuthState();
@@ -24,7 +25,11 @@ function AccountEmailSettings() {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [codeSent, setCodeSent] = useState(false),
-    [code, setCode] = useState("");
+    [code, setCode] = useState(""),
+    [captcha, setCaptcha] = useState<string | null>(null),
+    [captchaReset, setCaptchaReset] = useState(0);
+  // Sending a code goes through the captcha check when Turnstile is on.
+  const needsCode = Boolean(user && !user.emailVerified);
   async function run(action: () => Promise<void>, failure: string) {
     setBusy(true);
     setError("");
@@ -40,10 +45,12 @@ function AccountEmailSettings() {
     run(async () => {
       if (!user) throw new Error("Please sign in again.");
       if (!user.emailVerified) {
-        const sent = await authClient.emailOtp.sendVerificationOtp({
-          email: user.email,
-          type: "email-verification",
-        });
+        const sent = await authClient.emailOtp.sendVerificationOtp(
+          { email: user.email, type: "email-verification" },
+          captchaHeaders(captcha),
+        );
+        // A Turnstile token is single use.
+        if (turnstileEnabled) setCaptchaReset((n) => n + 1);
         if (sent.error) throw new Error("Could not send a code. Try again.");
         setCodeSent(true);
         return;
@@ -105,8 +112,15 @@ function AccountEmailSettings() {
             cannot be recalled. Only notifications that explicitly offer email
             replies can accept one. You can always reply in your inbox.
           </p>
+          {needsCode && (
+            <Turnstile onToken={setCaptcha} resetKey={captchaReset} />
+          )}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" disabled={busy} onClick={enable}>
+            <Button
+              type="button"
+              disabled={busy || (needsCode && turnstileEnabled && !captcha)}
+              onClick={enable}
+            >
               {busy
                 ? "Saving…"
                 : settings.enabled
