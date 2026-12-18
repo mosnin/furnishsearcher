@@ -15,6 +15,7 @@ import {
   SquaresFour,
   FileText,
   ShieldCheck,
+  LockSimple,
   SignOut,
 } from "@phosphor-icons/react";
 import { Modal } from "@/components/ui-system/primitives";
@@ -118,6 +119,11 @@ export default function AccountPage() {
                 ? "See all properties on your wishlist."
                 : "Manage your account details and preferences."}
             </p>
+          </Link>
+          <Link className="w-account-card" href="/account/security">
+            <LockSimple />
+            <h3>Sign-in and security</h3>
+            <p>Your email, password and devices.</p>
           </Link>
           <Link className="w-account-card" href="/dashboard/support">
             <ChatCircle />
