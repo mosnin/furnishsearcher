@@ -17,7 +17,7 @@ const modules = import.meta.glob("../convex/**/*.ts"),
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(now);
-  vi.stubEnv("CLERK_CONTACT_MODE", "test");
+  vi.stubEnv("AUTH_CONTACT_MODE", "test");
 });
 afterEach(() => {
   vi.clearAllTimers();
@@ -29,21 +29,21 @@ async function fixture() {
   await geospatial.register(t);
   const ids = await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", {
-      clerkId: "owner",
+      authUserId: "owner",
       role: "landlord",
       name: "Synthetic owner",
       email: "owner@example.test",
       createdAt: now,
       phone,
       phoneVerified: true,
-      phoneVerificationSource: "clerk",
+      phoneVerificationSource: "betterAuth",
       phoneVerificationMode: "test",
       phoneVerifiedAt: now,
       phoneVerificationExpiresAt: now + DAY,
       phoneRevision: 2,
     });
     const viewer = await ctx.db.insert("users", {
-      clerkId: "viewer",
+      authUserId: "viewer",
       role: "tenant",
       name: "Synthetic traveler",
       email: "viewer@example.test",
@@ -192,7 +192,7 @@ it("changing or revoking a phone removes listing consent; reconfirmation cannot 
   await f.t.run((ctx) =>
     ctx.db.patch(f.ids.owner, {
       phoneVerified: true,
-      phoneVerificationSource: "clerk",
+      phoneVerificationSource: "betterAuth",
       phoneVerificationMode: "test",
       phoneVerifiedAt: now,
       phoneVerificationExpiresAt: now + DAY,
@@ -227,7 +227,7 @@ it("expires consent independently of a refreshed phone proof and isolates provid
   expect((await f.owner.query(api.phoneContacts.settings, {})).enabled).toBe(
     true,
   );
-  vi.stubEnv("CLERK_CONTACT_MODE", "prod");
+  vi.stubEnv("AUTH_CONTACT_MODE", "prod");
   await expect(
     f.viewer.mutation(api.phoneContacts.reveal, args),
   ).rejects.toThrow(/unavailable/);
@@ -391,7 +391,7 @@ it("keeps account/day counts independent and never exposes reveals through anoth
   ).phoneStartedAt;
   await f.t.run((ctx) =>
     ctx.db.insert("users", {
-      clerkId: "second",
+      authUserId: "second",
       name: "Second synthetic viewer",
       email: "second@example.test",
       role: "tenant",

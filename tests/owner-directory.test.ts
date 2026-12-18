@@ -19,12 +19,12 @@ afterEach(() => {
 async function fixture(count = 1) {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
-    const user = async (clerkId: string, role: "landlord" | "tenant") =>
+    const user = async (authUserId: string, role: "landlord" | "tenant") =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId,
         role,
         name: "Synthetic",
-        email: `${clerkId}@example.test`,
+        email: `${authUserId}@example.test`,
         createdAt: now,
       });
     const owner = await user("directory-owner", "landlord"),
@@ -108,7 +108,7 @@ it("requires an active landlord, binds ownership and never leaks private search 
   expect(
     (await owner.query(api.ownerDirectory.list, first)).page[0].address,
   ).toBe("123 Juniper Lane");
-  await t.run((ctx) => ctx.db.patch(ids.owner, { clerkDeletedAt: now }));
+  await t.run((ctx) => ctx.db.patch(ids.owner, { offboardedAt: now }));
   await expect(owner.query(api.ownerDirectory.list, first)).rejects.toThrow(
     "no longer available",
   );

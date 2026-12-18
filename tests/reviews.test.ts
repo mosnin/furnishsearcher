@@ -26,11 +26,11 @@ afterEach(() => {
 async function setup() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
-    const make = (clerkId: string, role: "tenant" | "landlord" | "admin") =>
+    const make = (authUserId: string, role: "tenant" | "landlord" | "admin") =>
       ctx.db.insert("users", {
-        clerkId,
-        name: `${clerkId} PRIVATE_SURNAME`,
-        email: `${clerkId}@example.test`,
+        authUserId,
+        name: `${authUserId} PRIVATE_SURNAME`,
+        email: `${authUserId}@example.test`,
         role,
         createdAt: now,
       });
@@ -284,7 +284,7 @@ describe("moderated two-way reviews", () => {
       (await f.tenant.query(api.reviews.mine, { paginationOpts })).page[0]
         .canResubmit,
     ).toBe(true);
-    await f.t.run((ctx) => ctx.db.patch(f.ids.owner, { clerkDeletedAt: now }));
+    await f.t.run((ctx) => ctx.db.patch(f.ids.owner, { offboardedAt: now }));
     expect(
       (await f.tenant.query(api.reviews.context, { listingId: f.ids.listing }))
         .canSubmit,
@@ -296,7 +296,7 @@ describe("moderated two-way reviews", () => {
       }),
     ).rejects.toThrow("subject is unavailable");
     await f.t.run(async (ctx) => {
-      await ctx.db.patch(f.ids.owner, { clerkDeletedAt: undefined });
+      await ctx.db.patch(f.ids.owner, { offboardedAt: undefined });
       await ctx.db.delete(f.ids.listing);
     });
     expect(
@@ -712,7 +712,7 @@ describe("moderated two-way reviews", () => {
     await f.t.run(async (ctx) => {
       for (let n = 0; n < 25; n++) {
         const author = await ctx.db.insert("users", {
-          clerkId: `synthetic-${n}`,
+          authUserId: `synthetic-${n}`,
           name: "Synthetic",
           email: `synthetic-${n}@example.test`,
           role: "tenant",

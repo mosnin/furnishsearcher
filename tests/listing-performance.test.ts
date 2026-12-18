@@ -34,28 +34,28 @@ async function fixture() {
   await geospatial.register(t);
   const ids = await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", {
-      clerkId: "owner",
+      authUserId: "owner",
       role: "landlord",
       name: "Owner",
       email: "owner@example.test",
       createdAt: now,
     });
     const other = await ctx.db.insert("users", {
-      clerkId: "other",
+      authUserId: "other",
       role: "landlord",
       name: "Other",
       email: "other@example.test",
       createdAt: now,
     });
     const tenant = await ctx.db.insert("users", {
-      clerkId: "tenant",
+      authUserId: "tenant",
       role: "tenant",
       name: "Tenant",
       email: "tenant@example.test",
       createdAt: now,
     });
     const staff = await ctx.db.insert("users", {
-      clerkId: "staff",
+      authUserId: "staff",
       role: "admin",
       name: "Staff",
       email: "staff@example.test",

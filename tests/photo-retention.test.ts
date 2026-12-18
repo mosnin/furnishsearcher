@@ -26,7 +26,7 @@ async function fixture() {
   const t = convexTest(schema, modules);
   const userId = await t.run((ctx) =>
     ctx.db.insert("users", {
-      clerkId: "photo-retention-owner",
+      authUserId: "photo-retention-owner",
       name: "Synthetic owner",
       email: "photo@example.test",
       role: "landlord",

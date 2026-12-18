@@ -2,14 +2,15 @@ import { convexTest } from "convex-test";
 import { beforeEach, afterEach, it, expect, vi } from "vitest";
 import schema from "../convex/schema";
 import { api, internal } from "../convex/_generated/api";
-import type { UserIdentity } from "convex/server";
+import { authUser, registerAuth } from "./helpers/auth";
+import { revokeAuthSessions } from "../convex/lib/auth";
 import { canonicalEmail, EMAIL_PROOF_LIFETIME } from "../lib/email-contact";
 const modules = import.meta.glob("../convex/**/*.ts");
 const now = Date.UTC(2026, 9, 24);
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(now);
-  vi.stubEnv("CLERK_EMAIL_MODE", "test");
+  vi.stubEnv("AUTH_EMAIL_MODE", "test");
 });
 afterEach(() => {
   vi.clearAllTimers();
@@ -19,16 +20,18 @@ afterEach(() => {
 
 async function fixture() {
   const t = convexTest(schema, modules);
+  // The owner's sign-in email is verified in Better Auth; the app row's email is not proof.
+  const signedIn = await authUser(t, { email: "Verified@Example.Test" });
   const ids = await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", {
-      clerkId: "owner",
+      authUserId: signedIn.authUserId,
       name: "Owner",
       role: "landlord",
       email: "untrusted-profile@example.test",
       createdAt: now,
     });
     const tenant = await ctx.db.insert("users", {
-      clerkId: "tenant",
+      authUserId: "tenant",
       name: "Tenant",
       role: "tenant",
       email: "tenant@example.test",
@@ -79,17 +82,20 @@ async function fixture() {
     });
     return { owner, tenant, listing, conv, message };
   });
-  const owner = t.withIdentity({ subject: "owner" });
-  const claims = {
-    subject: "owner",
-    email: "Verified@Example.Test",
-    emailVerified: true,
-    iat: now / 1000,
-  };
-  const verified = t.withIdentity(claims);
+  // Same account, but without a live session: no server-side proof is possible.
+  const owner = t.withIdentity({ subject: signedIn.authUserId });
+  const verified = signedIn.as;
+  const setAuthUser = (update: { email?: string; emailVerified?: boolean }) =>
+    t.mutation(registerAuth(t).adapter.updateOne, {
+      input: {
+        model: "user",
+        where: [{ field: "_id", value: signedIn.authUserId }],
+        update,
+      },
+    });
   const details = () =>
     t.query(internal.messages.notificationDetails, { messageId: ids.message });
-  return { t, ids, owner, verified, claims, details };
+  return { t, ids, owner, verified, signedIn, setAuthUser, details };
 }
 
 it("accepts only one plain mailbox and rejects header injection", () => {
@@ -109,75 +115,75 @@ it("accepts only one plain mailbox and rejects header injection", () => {
     expect(() => canonicalEmail(s)).toThrow();
 });
 it("keeps legacy profile email and arbitrary client email outside notification authority", async () => {
-  const { t, owner, verified, claims, details } = await fixture();
+  const { t, ids, owner, verified, setAuthUser, details } = await fixture();
   expect(await owner.query(api.emailContacts.settings, {})).toMatchObject({
     enabled: false,
     confirmed: false,
     email: null,
   });
   expect(await details()).toMatchObject({ suppressed: true, email: "" });
+  // Without a live session the server cannot read a verified email.
+  await expect(
+    owner.mutation(api.emailContacts.setMessageEmails, { enabled: true }),
+  ).rejects.toThrow("Confirm your account email");
+  // An unverified sign-in email is not proof either.
+  await setAuthUser({ emailVerified: false });
+  await expect(
+    verified.mutation(api.emailContacts.setMessageEmails, { enabled: true }),
+  ).rejects.toThrow("Confirm your account email");
+  await setAuthUser({ emailVerified: true });
   await verified.mutation(api.emailContacts.setMessageEmails, {
-    clerkId: "owner",
     enabled: true,
   });
-  await owner.mutation(api.users.getOrCreate, {
-    clerkId: "owner",
-    name: "Owner",
-    email: "forged@example.test",
+  // A self-edited profile email changes nothing about the proven address.
+  await t.run((ctx) =>
+    ctx.db.patch(ids.owner, { email: "forged@example.test" }),
+  );
+  expect(await details()).toMatchObject({
+    suppressed: false,
+    email: "verified@example.test",
+  });
+  // A different signed-in account can only ever act on its own row.
+  const stranger = await authUser(t, { email: "stranger@example.test" });
+  await t.run((ctx) =>
+    ctx.db.insert("users", {
+      authUserId: stranger.authUserId,
+      name: "Stranger",
+      role: "tenant",
+      email: "stranger@example.test",
+      createdAt: now,
+    }),
+  );
+  await stranger.as.mutation(api.emailContacts.setMessageEmails, {
+    enabled: false,
   });
   expect(await details()).toMatchObject({
     suppressed: false,
     email: "verified@example.test",
   });
-  for (const proof of [
-    { ...claims, emailVerified: false },
-    { ...claims, emailVerified: "true" },
-    { ...claims, email: undefined },
-    { ...claims, iat: now / 1000 - 121 },
-    { ...claims, iat: now / 1000 + 1 },
-    { ...claims, iat: undefined },
-  ])
-    await expect(
-      t
-        .withIdentity(proof as unknown as Partial<UserIdentity>)
-        .mutation(api.emailContacts.setMessageEmails, {
-          clerkId: "owner",
-          enabled: true,
-        }),
-    ).rejects.toThrow();
 });
 it("isolates settings, suppresses disabled and expired bindings, and fences old expiry jobs", async () => {
-  const { t, ids, owner, verified, details } = await fixture();
+  const { t, ids, owner, verified, setAuthUser, details } = await fixture();
   await expect(t.query(api.emailContacts.settings, {})).rejects.toThrow(
     "sign in",
   );
   await verified.mutation(api.emailContacts.setMessageEmails, {
-    clerkId: "owner",
     enabled: true,
   });
   const tenant = t.withIdentity({ subject: "tenant" });
-  await expect(
-    tenant.mutation(api.emailContacts.setMessageEmails, {
-      clerkId: "owner",
-      enabled: false,
-    }),
-  ).rejects.toThrow("account changed");
+  await tenant.mutation(api.emailContacts.setMessageEmails, {
+    enabled: false,
+  });
   expect(await tenant.query(api.emailContacts.settings, {})).toMatchObject({
     email: null,
     enabled: false,
   });
+  expect(await details()).toMatchObject({ suppressed: false });
   vi.setSystemTime(now + 10000);
-  await t
-    .withIdentity({
-      subject: "owner",
-      email: "new@example.test",
-      emailVerified: true,
-      iat: (now + 10000) / 1000,
-    })
-    .mutation(api.emailContacts.setMessageEmails, {
-      clerkId: "owner",
-      enabled: true,
-    });
+  await setAuthUser({ email: "new@example.test" });
+  await verified.mutation(api.emailContacts.setMessageEmails, {
+    enabled: true,
+  });
   vi.setSystemTime(now + EMAIL_PROOF_LIFETIME);
   await t.mutation(internal.emailContacts.expire, {
     userId: ids.owner,
@@ -197,10 +203,9 @@ it("isolates settings, suppresses disabled and expired bindings, and fences old 
     false,
   );
 });
-it("honors opt-out for pending and legacy jobs and rejects pre-revocation tokens", async () => {
-  const { t, ids, owner, verified, details } = await fixture();
+it("honors opt-out for pending and legacy jobs and refuses re-enabling from a revoked session", async () => {
+  const { t, ids, owner, verified, signedIn, details } = await fixture();
   await verified.mutation(api.emailContacts.setMessageEmails, {
-    clerkId: "owner",
     enabled: true,
   });
   expect(
@@ -216,7 +221,6 @@ it("honors opt-out for pending and legacy jobs and rejects pre-revocation tokens
     }),
   ).toBeNull();
   await owner.mutation(api.emailContacts.setMessageEmails, {
-    clerkId: "owner",
     enabled: false,
   });
   expect(await details()).toMatchObject({ suppressed: true, email: "" });
@@ -226,57 +230,47 @@ it("honors opt-out for pending and legacy jobs and rejects pre-revocation tokens
       email: "verified@example.test",
     }),
   ).toBeNull();
+  // Once every session is revoked, the old token's identity proves nothing.
+  await t.run((ctx) => revokeAuthSessions(ctx, { authUserId: signedIn.authUserId }));
   await expect(
-    verified.mutation(api.emailContacts.setMessageEmails, {
-      clerkId: "owner",
-      enabled: true,
-    }),
-  ).rejects.toThrow();
-  vi.setSystemTime(now + 1000);
+    verified.mutation(api.emailContacts.setMessageEmails, { enabled: true }),
+  ).rejects.toThrow("Confirm your account email");
+  expect(await details()).toMatchObject({ suppressed: true });
+  // A fresh sign-in can turn it back on.
+  const again = await t.mutation(registerAuth(t).adapter.create, {
+    input: {
+      model: "session",
+      data: {
+        token: "fresh-session",
+        userId: signedIn.authUserId,
+        expiresAt: now + 3_600_000,
+        createdAt: now,
+        updatedAt: now,
+      },
+    },
+  });
   await t
-    .withIdentity({
-      subject: "owner",
-      email: "verified@example.test",
-      emailVerified: true,
-      iat: now / 1000 + 1,
-    })
-    .mutation(api.emailContacts.setMessageEmails, {
-      clerkId: "owner",
-      enabled: true,
-    });
+    .withIdentity({ subject: signedIn.authUserId, sessionId: again._id })
+    .mutation(api.emailContacts.setMessageEmails, { enabled: true });
   expect(await details()).toMatchObject({ suppressed: false });
 });
-it("separates production claims from development confirmations", async () => {
-  const { t, verified, claims, details } = await fixture();
+it("separates test confirmations from production mode", async () => {
+  const { verified, details } = await fixture();
   await verified.mutation(api.emailContacts.setMessageEmails, {
-    clerkId: "owner",
     enabled: true,
   });
-  vi.stubEnv("CLERK_EMAIL_MODE", "prod");
+  vi.stubEnv("AUTH_EMAIL_MODE", "prod");
   expect(await details()).toMatchObject({ suppressed: true });
-  await expect(
-    t
-      .withIdentity({
-        ...claims,
-        issuer: "https://synthetic.clerk.accounts.dev",
-      })
-      .mutation(api.emailContacts.setMessageEmails, {
-        clerkId: "owner",
-        enabled: true,
-      }),
-  ).rejects.toThrow("Development");
-  await t
-    .withIdentity({ ...claims, issuer: "https://auth.example.test" })
-    .mutation(api.emailContacts.setMessageEmails, {
-      clerkId: "owner",
-      enabled: true,
-    });
+  await verified.mutation(api.emailContacts.setMessageEmails, {
+    enabled: true,
+  });
   expect(await details()).toMatchObject({ suppressed: false });
+  vi.stubEnv("AUTH_EMAIL_MODE", "test");
+  expect(await details()).toMatchObject({ suppressed: true });
 });
 it("still enforces block and participant guards after email confirmation", async () => {
   const { t, ids, owner, verified, details } = await fixture();
   await verified.mutation(api.emailContacts.setMessageEmails, {
-    clerkId: "owner",
     enabled: true,
   });
   await owner.mutation(api.messages.setBlocked, {

@@ -25,16 +25,16 @@ async function fixture() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
     const make = (
-      clerkId: string,
+      authUserId: string,
       role: "tenant" | "landlord" | "admin",
       displayName?: string,
     ) =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId,
         role,
-        name: clerkId === "other" ? "HiddenRawName" : clerkId,
+        name: authUserId === "other" ? "HiddenRawName" : authUserId,
         displayName,
-        email: `PRIVATE_${clerkId}@example.test`,
+        email: `PRIVATE_${authUserId}@example.test`,
         createdAt: now,
       });
     const user = await make("owner", "landlord"),

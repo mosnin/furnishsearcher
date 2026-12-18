@@ -20,14 +20,14 @@ async function fixture(count = 1) {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
     const user = async (
-      clerkId: string,
+      authUserId: string,
       role: "landlord" | "admin" | "tenant",
     ) =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId,
         role,
-        name: clerkId,
-        email: `${clerkId}@example.test`,
+        name: authUserId,
+        email: `${authUserId}@example.test`,
         createdAt: now,
       });
     const owner = await user("public-owner", "landlord"),
@@ -190,7 +190,7 @@ it("honors owner offboarding before paging and current creation order rather tha
   expect((await t.query(api.publicOwnerListings.list, args)).page[0]._id).toBe(
     ids.listings[0],
   );
-  await t.run((ctx) => ctx.db.patch(ids.owner, { clerkDeletedAt: now }));
+  await t.run((ctx) => ctx.db.patch(ids.owner, { offboardedAt: now }));
   expect(await t.query(api.publicOwnerListings.list, args)).toEqual({
     page: [],
     isDone: true,

@@ -2,18 +2,19 @@ import type { FunctionReturnType } from "convex/server";
 import { convexTest } from "convex-test";
 import { describe, it, expect } from "vitest";
 import schema from "../convex/schema";
+import { authUser } from "./helpers/auth";
 import { api } from "../convex/_generated/api";
 import { dashboardHome, dashboardRouteAllowed } from "../lib/dashboard-access";
 const modules = import.meta.glob("../convex/**/*.ts");
 async function fixture() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
-    const add = (clerkId: string, role: "tenant" | "landlord" | "admin") =>
+    const add = (authUserId: string, role: "tenant" | "landlord" | "admin") =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId,
         role,
-        name: clerkId,
-        email: `${clerkId}@example.test`,
+        name: authUserId,
+        email: `${authUserId}@example.test`,
         phone: "PRIVATE CONTACT",
         createdAt: 0,
       });
@@ -35,12 +36,9 @@ async function fixture() {
 describe("separate account types", () => {
   it("allows one nonadmin account choice on normal signup and no repeated switching or elevation", async () => {
     const f = await fixture();
-    const signup = f.t.withIdentity({ subject: "new-traveler" });
-    const user = await signup.mutation(api.users.getOrCreate, {
-      clerkId: "new-traveler",
-      name: "New traveler",
-      email: "new@example.test",
-    });
+    const { as: signup } = await authUser(f.t, { email: "new@example.test" });
+    const { status, user } = await signup.mutation(api.users.ensureCurrent, {});
+    expect(status).toBe("pending_type");
     expect(user?.accountTypePending).toBe(true);
     await expect(
       signup.mutation(api.users.updateRole, {
@@ -105,7 +103,7 @@ describe("separate account types", () => {
         role: "tenant",
       }),
     ).rejects.toThrow("Another platform admin");
-    await f.t.run((ctx) => ctx.db.patch(f.ids.removed, { clerkDeletedAt: 1 }));
+    await f.t.run((ctx) => ctx.db.patch(f.ids.removed, { offboardedAt: 1 }));
     await expect(
       f.admin.mutation(api.adminAccounts.update, {
         userId: f.ids.removed,
@@ -119,7 +117,7 @@ describe("separate account types", () => {
     await f.t.run(async (ctx) => {
       for (let n = 0; n < 26; n++)
         await ctx.db.insert("users", {
-          clerkId: `person-${n}`,
+          authUserId: `person-${n}`,
           name: `Person ${n}`,
           email: `person-${n}@example.test`,
           role: "tenant",

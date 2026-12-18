@@ -51,11 +51,11 @@ async function setup() {
   const t = convexTest(schema, modules);
   await geospatial.register(t);
   const ids = await t.run(async (ctx) => {
-    const make = (clerkId: string, role: "landlord" | "tenant" | "admin") =>
+    const make = (authUserId: string, role: "landlord" | "tenant" | "admin") =>
       ctx.db.insert("users", {
-        clerkId,
-        name: clerkId,
-        email: `${clerkId}@example.test`,
+        authUserId,
+        name: authUserId,
+        email: `${authUserId}@example.test`,
         role,
         createdAt: now,
       });

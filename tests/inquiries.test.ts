@@ -2,6 +2,7 @@ import { seedPublishedFixtures } from "./helpers/publication";
 import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
 import schema from "../convex/schema";
+import { authUser } from "./helpers/auth";
 import { api } from "../convex/_generated/api";
 import { DAY } from "../lib/stays";
 
@@ -11,12 +12,12 @@ const start = Date.UTC(2027, 2, 1);
 async function fixture() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
-    const user = (clerkId: string, role: "tenant" | "landlord") =>
+    const user = (authUserId: string, role: "tenant" | "landlord") =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId,
         role,
-        name: clerkId,
-        email: `${clerkId}@example.test`,
+        name: authUserId,
+        email: `${authUserId}@example.test`,
         createdAt: 0,
       });
     const owner = await user("owner", "landlord"),
@@ -204,26 +205,16 @@ describe("search and account behavior", () => {
 
   it("prevents account spoofing while allowing self-service landlord onboarding", async () => {
     const { t, ids, tenant } = await fixture();
-    await expect(
-      t.mutation(api.users.getOrCreate, {
-        clerkId: "tenant",
-        name: "Hijacked",
-        email: "x@example.test",
-      }),
-    ).rejects.toThrow();
-    await expect(
-      tenant.mutation(api.users.getOrCreate, {
-        clerkId: "owner",
-        name: "Hijacked",
-        email: "x@example.test",
-      }),
-    ).rejects.toThrow();
+    // ensureCurrent takes no client identity data: signed out it refuses, and a
+    // signed-in tenant only ever gets their own row back.
+    await expect(t.mutation(api.users.ensureCurrent, {})).rejects.toThrow();
     await expect(tenant.mutation(api.users.updateRole, {
       userId: ids.tenant,
       role: "landlord",
     })).rejects.toThrow("platform admin");
-    const signup = t.withIdentity({subject:"new-owner"});
-    const newUser = await signup.mutation(api.users.getOrCreate,{clerkId:"new-owner",name:"New owner",email:"new-owner@example.test"});
+    const signup = (await authUser(t, { email: "new-owner@example.test" })).as;
+    const { user: newUser } = await signup.mutation(api.users.ensureCurrent, {});
+    expect(newUser?.accountTypePending).toBe(true);
     await signup.mutation(api.users.updateRole,{userId:newUser!._id,role:"landlord"});
     await expect(signup.mutation(api.users.updateRole,{userId:newUser!._id,role:"tenant"})).rejects.toThrow("platform admin");
     await expect(
@@ -233,7 +224,7 @@ describe("search and account behavior", () => {
       }),
     ).rejects.toThrow();
     expect(
-      await t.query(api.users.getByClerkId, { clerkId: "tenant" }),
+      await t.query(api.users.current, {}),
     ).toBeNull();
   });
 });
@@ -343,7 +334,7 @@ describe("inquiry retry acknowledgement", () => {
       "traveler account",
     );
     await t.run((ctx) =>
-      ctx.db.patch(ids.tenant, { clerkDeletedAt: Date.now() }),
+      ctx.db.patch(ids.tenant, { offboardedAt: Date.now() }),
     );
     await expect(tenant.mutation(api.inquiries.create, args)).rejects.toThrow(
       "no longer available",

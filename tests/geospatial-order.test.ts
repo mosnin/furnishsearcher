@@ -40,7 +40,7 @@ it("migrates existing spatial rows in bounded pages, gates new queries and prese
       .unique();
     await ctx.db.patch(ready!._id, { complete: false });
     const owner = await ctx.db.insert("users", {
-      clerkId: "migration-owner",
+      authUserId: "migration-owner",
       name: "Synthetic owner",
       email: "migration@example.test",
       role: "landlord",

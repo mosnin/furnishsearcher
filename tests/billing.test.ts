@@ -27,7 +27,7 @@ async function fixture() {
   const t = convexTest(schema, modules);
   const userId = await t.run((ctx) =>
     ctx.db.insert("users", {
-      clerkId: "billing-owner",
+      authUserId: "billing-owner",
       role: "landlord",
       name: "Owner",
       email: "owner@example.test",
@@ -36,7 +36,7 @@ async function fixture() {
   );
   const otherId = await t.run((ctx) =>
     ctx.db.insert("users", {
-      clerkId: "billing-other",
+      authUserId: "billing-other",
       role: "landlord",
       name: "Other",
       email: "other@example.test",
@@ -151,16 +151,9 @@ describe("trusted billing", () => {
         currency: "USD",
       }),
     ).rejects.toThrow("authenticated billing action");
-    expect(
-      await f.other.query(api.payments.resolveUserId, {
-        clerkId: "billing-owner",
-      }),
-    ).toBeNull();
-    expect(
-      await f.owner.query(api.payments.resolveUserId, {
-        clerkId: "billing-owner",
-      }),
-    ).toBe(f.userId);
+    // Self lookup is the no-argument users.current; another caller never resolves the owner.
+    expect((await f.other.query(api.users.current, {}))?._id).not.toBe(f.userId);
+    expect((await f.owner.query(api.users.current, {}))?._id).toBe(f.userId);
     expect(fetch).not.toHaveBeenCalled();
   });
   it("reuses checkout request IDs, persists before the provider call and uses the account email", async () => {

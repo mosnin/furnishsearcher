@@ -22,12 +22,12 @@ async function fixture() {
   const t = convexTest(schema, modules);
   await geospatial.register(t);
   const ids = await t.run(async (ctx) => {
-    const make = (clerkId: string, role: "landlord" | "admin" | "tenant") =>
+    const make = (authUserId: string, role: "landlord" | "admin" | "tenant") =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId,
         role,
-        name: clerkId,
-        email: clerkId + "@example.test",
+        name: authUserId,
+        email: authUserId + "@example.test",
         createdAt: now,
       });
     return {

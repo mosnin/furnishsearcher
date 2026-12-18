@@ -2,6 +2,7 @@ import { convexTest } from "convex-test";
 import type { FunctionReturnType } from "convex/server";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import schema from "../convex/schema";
+import { authUser } from "./helpers/auth";
 import { api, internal } from "../convex/_generated/api";
 import {
   decryptDocument,
@@ -33,18 +34,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 async function fixture() {
-  const t = convexTest(schema, modules),
-    ids = await t.run(async (ctx) => {
-      const make = (clerkId: string, role: "landlord" | "tenant" | "admin") =>
+  const t = convexTest(schema, modules);
+  // Owner and tenant are real auth users: e-sign reads their verified email server-side.
+  const ownerAuth = await authUser(t, { email: "owner@example.test" }),
+    tenantAuth = await authUser(t, { email: "tenant@example.test" });
+  const ids = await t.run(async (ctx) => {
+      const make = (authUserId: string, role: "landlord" | "tenant" | "admin") =>
         ctx.db.insert("users", {
-          clerkId,
-          name: clerkId,
-          email: clerkId + "@example.test",
+          authUserId,
+          name: authUserId,
+          email: authUserId + "@example.test",
           role,
           createdAt: clock,
         });
-      const owner = await make("owner", "landlord"),
-        tenant = await make("tenant", "tenant"),
+      const owner = await make(ownerAuth.authUserId, "landlord"),
+        tenant = await make(tenantAuth.authUserId, "tenant"),
         other = await make("other", "tenant"),
         staff = await make("staff", "admin");
       const listing = await ctx.db.insert("listings", {
@@ -83,18 +87,18 @@ async function fixture() {
         createdAt: clock,
         updatedAt: clock,
       });
-      return { owner, tenant, other, staff, listing, inquiry };
+      return {
+        owner,
+        tenant,
+        other,
+        staff,
+        listing,
+        inquiry,
+        tenantAuthId: tenantAuth.authUserId,
+      };
     });
-  const owner = t.withIdentity({
-      subject: "owner",
-      email: "owner@example.test",
-      emailVerified: true,
-    }),
-    tenant = t.withIdentity({
-      subject: "tenant",
-      email: "tenant@example.test",
-      emailVerified: true,
-    }),
+  const owner = ownerAuth.as,
+    tenant = tenantAuth.as,
     other = t.withIdentity({ subject: "other" }),
     staff = t.withIdentity({ subject: "staff" });
   const reserve = (overrides = {}) =>
@@ -823,7 +827,8 @@ describe("Rocket Lawyer document authority", () => {
     ).rejects.toThrow("Both stay participants");
     await expect(
       f.t
-        .withIdentity({ subject: "tenant" })
+        // Same account without a live sign-in session: no server-side email proof.
+        .withIdentity({ subject: f.ids.tenantAuthId })
         .mutation(api.rocketSignData.consent, {
           documentId: f.d.documentId,
           versionId: f.d.versionId,

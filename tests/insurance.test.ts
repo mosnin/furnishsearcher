@@ -27,14 +27,14 @@ async function fixture() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", {
-      clerkId: "insurance-owner",
+      authUserId: "insurance-owner",
       role: "landlord",
       name: "Owner",
       email: "owner@example.test",
       createdAt: 0,
     });
     const tenant = await ctx.db.insert("users", {
-      clerkId: "insurance-tenant",
+      authUserId: "insurance-tenant",
       role: "tenant",
       name: "Traveler",
       email: "tenant@example.test",
@@ -117,7 +117,7 @@ it("requires active owner, exact reviewed address, consent and an approved conne
   await expect(owner.action(api.insurance.estimate, args)).rejects.toThrow(
     "approved",
   );
-  await t.run((ctx) => ctx.db.patch(ids.owner, { clerkDeletedAt: Date.now() }));
+  await t.run((ctx) => ctx.db.patch(ids.owner, { offboardedAt: Date.now() }));
   await expect(owner.action(api.insurance.estimate, args)).rejects.toThrow(
     "no longer available",
   );
@@ -168,7 +168,7 @@ it("bounds owner property pages and never returns another account's private addr
   const other = t.withIdentity({ subject: "other-owner" });
   await t.run((ctx) =>
     ctx.db.insert("users", {
-      clerkId: "other-owner",
+      authUserId: "other-owner",
       role: "landlord",
       name: "Other",
       email: "other@example.test",

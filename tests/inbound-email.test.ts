@@ -23,7 +23,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(now);
   for (const [name, value] of Object.entries({
-    CLERK_EMAIL_MODE: "test",
+    AUTH_EMAIL_MODE: "test",
     RESEND_API_KEY: "synthetic",
     EMAIL_FROM: "notice@example.test",
     NEXT_PUBLIC_APP_URL: "https://app.example.test",
@@ -59,7 +59,7 @@ async function fixture() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", {
-      clerkId: "owner",
+      authUserId: "owner",
       name: "Owner",
       role: "landlord",
       email: "untrusted@example.test",
@@ -72,14 +72,14 @@ async function fixture() {
       messageEmailsEnabled: true,
     });
     const tenant = await ctx.db.insert("users", {
-      clerkId: "tenant",
+      authUserId: "tenant",
       name: "Tenant",
       role: "tenant",
       email: "tenant@example.test",
       createdAt: now,
     });
     const other = await ctx.db.insert("users", {
-      clerkId: "other",
+      authUserId: "other",
       name: "Other",
       role: "tenant",
       email: "other@example.test",
@@ -381,7 +381,6 @@ it("revalidates blocking, confirmation revocation, recipient changes, expiry and
       });
     if (change === "revoke")
       await f.owner.mutation(api.emailContacts.setMessageEmails, {
-        clerkId: "owner",
         enabled: false,
       });
     if (change === "change_email")

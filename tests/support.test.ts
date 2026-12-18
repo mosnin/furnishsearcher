@@ -20,12 +20,12 @@ afterEach(() => {
 async function setup() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
-    const create = (clerkId: string, role: "tenant" | "landlord" | "admin") =>
+    const create = (authUserId: string, role: "tenant" | "landlord" | "admin") =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId,
         role,
-        name: clerkId,
-        email: `${clerkId}@example.test`,
+        name: authUserId,
+        email: `${authUserId}@example.test`,
         createdAt: 0,
       });
     const owner = await create("owner", "landlord"),
@@ -469,7 +469,7 @@ describe("support notification delivery", () => {
 async function contactFixture() {
   const f = await setup();
   vi.stubEnv("RESEND_API_KEY", "");
-  vi.stubEnv("CLERK_CONTACT_MODE", "test");
+  vi.stubEnv("AUTH_CONTACT_MODE", "test");
   const now = Date.now(),
     DAY = 86400000,
     moveInDate = (Math.floor(now / DAY) + 60) * DAY;
@@ -478,7 +478,7 @@ async function contactFixture() {
       await ctx.db.patch(id, {
         phone: "+12025550123",
         phoneVerified: true,
-        phoneVerificationSource: "clerk",
+        phoneVerificationSource: "betterAuth",
         phoneVerificationMode: "test",
         phoneVerifiedAt: now,
         phoneVerificationExpiresAt: now + 30 * DAY,
@@ -805,7 +805,7 @@ describe("case-bound account contact reviews", () => {
       await f.t.run(async (ctx) => {
         await ctx.db.patch(f.caseId, { reportedUserId: target });
         if (target === f.ids.tenant)
-          await ctx.db.patch(target, { clerkDeletedAt: Date.now() });
+          await ctx.db.patch(target, { offboardedAt: Date.now() });
       });
       await expect(
         f.staff.mutation(api.support.review, {

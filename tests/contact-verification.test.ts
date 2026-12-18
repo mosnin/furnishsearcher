@@ -3,7 +3,8 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import schema from "../convex/schema";
 import { api, internal } from "../convex/_generated/api";
-import type { UserIdentity } from "convex/server";
+import { authUser, registerAuth } from "./helpers/auth";
+import { revokeAuthSessions } from "../convex/lib/auth";
 import {
   canonicalPhone,
   phoneIsConfirmed,
@@ -25,9 +26,15 @@ afterEach(() => {
 });
 async function fixture() {
   const t = convexTest(schema, modules);
+  // The tenant's Better Auth user has verified this number by SMS code.
+  const signedIn = await authUser(t, {
+    email: "qa@example.test",
+    phoneNumber: phone,
+    phoneNumberVerified: true,
+  });
   const ids = await t.run(async (ctx) => {
     const user = await ctx.db.insert("users", {
-      clerkId: "tenant",
+      authUserId: signedIn.authUserId,
       role: "tenant",
       name: "Synthetic tenant",
       email: "qa@example.test",
@@ -36,7 +43,7 @@ async function fixture() {
       phoneVerified: true,
     });
     const owner = await ctx.db.insert("users", {
-      clerkId: "owner",
+      authUserId: "owner",
       role: "landlord",
       name: "Synthetic owner",
       email: "owner@example.test",
@@ -96,14 +103,19 @@ async function fixture() {
     return { user, owner, request, listing };
   });
   await seedPublishedFixtures(t);
-  const claims = {
-    subject: "tenant",
-    phoneNumber: phone,
-    phoneNumberVerified: true,
-    iat: now / 1000,
-  };
-  const tenant = t.withIdentity(claims),
+  const tenant = signedIn.as,
     owner = t.withIdentity({ subject: "owner" });
+  const setAuthUser = (update: {
+    phoneNumber?: string | null;
+    phoneNumberVerified?: boolean;
+  }) =>
+    t.mutation(registerAuth(t).adapter.updateOne, {
+      input: {
+        model: "user",
+        where: [{ field: "_id", value: signedIn.authUserId }],
+        update,
+      },
+    });
   const shared = async () =>
     (
       await owner.query(api.housingRequests.leadContact, {
@@ -111,7 +123,7 @@ async function fixture() {
         listingId: ids.listing,
       })
     ).phone;
-  return { t, ids, claims, tenant, owner, shared };
+  return { t, ids, signedIn, tenant, owner, setAuthUser, shared };
 }
 it("normalizes formatting while requiring an explicit valid country code", () => {
   expect(canonicalPhone(" +1 (415) 555-2671 ")).toBe(phone);
@@ -128,89 +140,82 @@ it("normalizes formatting while requiring an explicit valid country code", () =>
 it("ignores legacy flags and accepts only an exact signed verified number", async () => {
   const { tenant, shared } = await fixture();
   expect(
-    (await tenant.query(api.users.getByClerkId, { clerkId: "tenant" }))
-      ?.phoneVerified,
+    (await tenant.query(api.users.current, {}))?.phoneVerified,
   ).toBe(false);
   expect(await shared()).toBeNull();
   const result = await tenant.mutation(api.users.confirmPhone, { phone });
   expect(result.phone).toBe(phone);
-  const saved = (await tenant.query(api.users.getByClerkId, {
-    clerkId: "tenant",
-  }))!;
+  const saved = (await tenant.query(api.users.current, {}))!;
   expect(result.expiresAt - saved.phoneVerifiedAt!).toBe(PHONE_PROOF_LIFETIME);
   expect(saved.phoneVerificationExpiresAt).toBe(result.expiresAt);
   expect(await shared()).toBe(phone);
 });
-it("rejects missing, false, string, mismatched and stale claims", async () => {
-  const { t, claims } = await fixture();
-  for (const proof of [
-    { subject: "tenant" },
-    { ...claims, phoneNumberVerified: false },
-    { ...claims, phoneNumberVerified: "true" },
-    { ...claims, phoneNumber: otherPhone },
-    { ...claims, iat: now / 1000 - 121 },
-    { ...claims, iat: now / 1000 + 6 },
-    { ...claims, iat: "123" },
-    { ...claims, phoneNumber: null },
-  ])
+it("refuses an unverified, different or missing auth phone, and a revoked session", async () => {
+  const { t, signedIn, tenant, setAuthUser } = await fixture();
+  // Same account with no live session: nothing server-side to read.
+  await expect(
+    t
+      .withIdentity({ subject: signedIn.authUserId })
+      .mutation(api.users.confirmPhone, { phone }),
+  ).rejects.toThrow("not confirmed");
+  for (const update of [
+    { phoneNumberVerified: false },
+    { phoneNumber: otherPhone, phoneNumberVerified: true },
+    { phoneNumber: null, phoneNumberVerified: true },
+  ]) {
+    await setAuthUser(update);
     await expect(
-      t
-        .withIdentity(proof as unknown as Partial<UserIdentity>)
-        .mutation(api.users.confirmPhone, { phone }),
+      tenant.mutation(api.users.confirmPhone, { phone }),
     ).rejects.toThrow("not confirmed");
+  }
+  await setAuthUser({ phoneNumber: phone, phoneNumberVerified: true });
+  await t.run((ctx) => revokeAuthSessions(ctx, signedIn));
+  await expect(
+    tenant.mutation(api.users.confirmPhone, { phone }),
+  ).rejects.toThrow("not confirmed");
   await expect(t.mutation(api.users.confirmPhone, { phone })).rejects.toThrow(
     "sign in",
   );
+  // A signed-in auth user with no app account yet.
+  const stranger = await authUser(t, { email: "unknown@example.test" });
   await expect(
-    t
-      .withIdentity({ ...claims, subject: "unknown" })
-      .mutation(api.users.confirmPhone, { phone }),
+    stranger.as.mutation(api.users.confirmPhone, { phone }),
   ).rejects.toThrow("profile");
 });
 it("does not let a new number inherit contact permission on an old request", async () => {
-  const { t, ids, tenant, claims, shared } = await fixture();
+  const { ids, tenant, setAuthUser, shared } = await fixture();
   await tenant.mutation(api.users.confirmPhone, { phone });
   await tenant.mutation(api.users.updateProfile, {
     userId: ids.user,
     phone: otherPhone,
   });
   expect(await shared()).toBeNull();
+  // The auth account still holds the old number: the new one is not proven.
   await expect(
-    tenant.mutation(api.users.confirmPhone, { phone }),
+    tenant.mutation(api.users.confirmPhone, { phone: otherPhone }),
   ).rejects.toThrow("not confirmed");
-  vi.advanceTimersByTime(1000);
-  await t
-    .withIdentity({ ...claims, phoneNumber: otherPhone, iat: now / 1000 + 1 })
-    .mutation(api.users.confirmPhone, { phone: otherPhone });
+  await setAuthUser({ phoneNumber: otherPhone, phoneNumberVerified: true });
+  await tenant.mutation(api.users.confirmPhone, { phone: otherPhone });
   expect(await shared()).toBeNull();
-  const profile = await tenant.query(api.users.getByClerkId, {
-    clerkId: "tenant",
-  });
+  const profile = await tenant.query(api.users.current, {});
   expect(profile?.phone).toBe(otherPhone);
   expect(profile?.phoneVerified).toBe(true);
 });
-it("revokes existing consent and prevents immediate replay of an older signed token", async () => {
-  const { t, ids, tenant, claims, shared } = await fixture();
+it("revokes existing consent; re-confirming does not restore an old request's permission", async () => {
+  const { t, ids, tenant, shared } = await fixture();
   await tenant.mutation(api.users.confirmPhone, { phone });
+  expect(await shared()).toBe(phone);
   await tenant.mutation(api.users.revokePhone, {});
   expect(await shared()).toBeNull();
-  await expect(
-    tenant.mutation(api.users.confirmPhone, { phone }),
-  ).rejects.toThrow("not confirmed");
-  vi.advanceTimersByTime(1000);
-  await t
-    .withIdentity({ ...claims, iat: now / 1000 + 1 })
-    .mutation(api.users.confirmPhone, { phone });
+  await tenant.mutation(api.users.confirmPhone, { phone });
   expect(await shared()).toBeNull();
   expect((await t.run((ctx) => ctx.db.get(ids.user)))?.phoneRevision).toBe(1);
 });
 it("expires proof reactively and stale expiry jobs cannot revoke refreshed proof", async () => {
-  const { t, ids, tenant, claims, shared } = await fixture();
+  const { t, ids, tenant, shared } = await fixture();
   const first = await tenant.mutation(api.users.confirmPhone, { phone });
   vi.advanceTimersByTime(60000);
-  const second = await t
-    .withIdentity({ ...claims, iat: (now + 60000) / 1000 })
-    .mutation(api.users.confirmPhone, { phone });
+  const second = await tenant.mutation(api.users.confirmPhone, { phone });
   vi.setSystemTime(first.expiresAt);
   await t.mutation(internal.users.expirePhone, {
     userId: ids.user,
@@ -278,13 +283,17 @@ it("rejects impossible stored proof windows", () => {
   const user = {
     phone,
     phoneVerified: true,
-    phoneVerificationSource: "clerk",
+    phoneVerificationSource: "betterAuth",
     phoneVerificationMode: "test",
     phoneVerifiedAt: now,
     phoneVerificationExpiresAt: now + PHONE_PROOF_LIFETIME,
   };
   expect(phoneIsConfirmed(user)).toBe(true);
   expect(phoneIsConfirmed({ ...user, phoneVerifiedAt: now + 1 })).toBe(false);
+  expect(
+    phoneIsConfirmed({ ...user, phoneVerificationSource: undefined }),
+  ).toBe(false);
+  expect(phoneIsConfirmed({ ...user, offboardedAt: now })).toBe(false);
   expect(
     phoneIsConfirmed({
       ...user,
@@ -293,22 +302,15 @@ it("rejects impossible stored proof windows", () => {
   ).toBe(false);
 });
 
-it("separates test confirmation from production and rejects development issuers in production mode", async () => {
-  const { t, claims, tenant, shared } = await fixture();
+it("separates test confirmation from production mode", async () => {
+  const { tenant, shared } = await fixture();
   await tenant.mutation(api.users.confirmPhone, { phone });
   expect(await shared()).toBe(phone);
-  vi.stubEnv("CLERK_CONTACT_MODE", "prod");
+  vi.stubEnv("AUTH_CONTACT_MODE", "prod");
   expect(await shared()).toBeNull();
-  await expect(
-    t
-      .withIdentity({ ...claims, issuer: "https://qa.clerk.accounts.dev" })
-      .mutation(api.users.confirmPhone, { phone }),
-  ).rejects.toThrow("Development");
-  await t
-    .withIdentity({ ...claims, issuer: "https://auth.example.test" })
-    .mutation(api.users.confirmPhone, { phone });
+  await tenant.mutation(api.users.confirmPhone, { phone });
   expect(await shared()).toBe(phone);
-  vi.stubEnv("CLERK_CONTACT_MODE", "invalid");
+  vi.stubEnv("AUTH_CONTACT_MODE", "invalid");
   await expect(
     tenant.mutation(api.users.confirmPhone, { phone }),
   ).rejects.toThrow("not configured");

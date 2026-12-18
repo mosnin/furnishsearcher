@@ -22,12 +22,12 @@ afterEach(() => {
 async function fixture() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
-    const make = (clerkId: string, role: "landlord" | "tenant") =>
+    const make = (authUserId: string, role: "landlord" | "tenant") =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId,
         role,
-        name: clerkId,
-        email: clerkId + "@example.test",
+        name: authUserId,
+        email: authUserId + "@example.test",
         createdAt: now,
         avatar: "https://example.test/account-avatar.png",
       });
@@ -169,7 +169,7 @@ it("persists canonical profile and pet sources across fresh reads and contact pr
   const image = await state();
   expect(image.profile.url).toBe(saved.url);
   expect(image.pet.url).toBeTruthy();
-  const self = await owner.query(api.users.getByClerkId, { clerkId: "owner" });
+  const self = await owner.query(api.users.current, {});
   expect(self?.profilePhoto).toBe(saved.url);
   expect(self?.petPhoto).toBe(image.pet.url);
   const publicProfile = await tenant.query(api.users.getPublicProfile, {
@@ -331,12 +331,12 @@ it("retains only safe legacy image links until replaced and suppresses account-a
     expectedRevision: 0,
   });
   expect((await state()).profile.url).toBeNull();
-  await owner.mutation(api.users.getOrCreate, {
-    clerkId: "owner",
-    name: "Owner",
-    email: "owner@example.test",
-    avatar: "https://example.test/new-account-photo.png",
-  });
+  // A later sign-in account avatar must not bring the removed photo back.
+  await t.run((ctx) =>
+    ctx.db.patch(ids.owner, {
+      avatar: "https://example.test/new-account-photo.png",
+    }),
+  );
   expect((await state()).profile.url).toBeNull();
   expect((await upload(owner, "profile", 1)).status).toBe(200);
   expect((await state()).profile.url).not.toContain("example.test");

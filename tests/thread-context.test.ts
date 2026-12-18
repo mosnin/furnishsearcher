@@ -22,12 +22,12 @@ afterEach(() => {
 async function fixture() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
-    const make = (clerkId: string, role: "landlord" | "tenant" | "admin") =>
+    const make = (authUserId: string, role: "landlord" | "tenant" | "admin") =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId,
         role,
-        name: clerkId,
-        email: `PRIVATE_${clerkId}@example.test`,
+        name: authUserId,
+        email: `PRIVATE_${authUserId}@example.test`,
         phone: "PRIVATE_PHONE",
         createdAt: now,
       });

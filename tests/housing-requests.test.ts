@@ -22,21 +22,21 @@ const paginationOpts = { cursor: null, numItems: 20 };
 async function fixture() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
-    const makeUser = (clerkId: string, role: "tenant" | "landlord") =>
+    const makeUser = (authUserId: string, role: "tenant" | "landlord") =>
       ctx.db.insert("users", {
-        clerkId,
+        authUserId,
         role,
         housingLeadEmailsEnabled: role === "landlord",
-        notificationEmail: `${clerkId}@example.test`,
+        notificationEmail: `${authUserId}@example.test`,
         notificationEmailVerifiedAt: Date.now(),
         notificationEmailExpiresAt: Date.now() + 30 * DAY,
         notificationEmailMode: "test",
-        name: clerkId,
-        email: `${clerkId}@example.test`,
+        name: authUserId,
+        email: `${authUserId}@example.test`,
         createdAt: 0,
         phone: "+15555550123",
         phoneVerified: true,
-        phoneVerificationSource: "clerk",
+        phoneVerificationSource: "betterAuth",
         phoneVerificationMode: "test",
         phoneVerifiedAt: Date.now(),
         phoneVerificationExpiresAt: Date.now() + 30 * DAY,
@@ -582,7 +582,7 @@ describe("unmatched lead intake and proposals", () => {
     const f = await fixture();
     const freshId = await f.t.run((ctx) =>
       ctx.db.insert("users", {
-        clerkId: "fresh-owner",
+        authUserId: "fresh-owner",
         role: "landlord",
         name: "Synthetic new owner",
         email: "unconfirmed@example.test",
