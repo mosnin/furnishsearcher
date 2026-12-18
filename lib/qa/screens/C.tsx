@@ -2,7 +2,7 @@ import DashboardLayout from "@/app/dashboard/layout";
 import MessagesPage from "@/app/dashboard/messages/page";
 import MessagesLoading from "@/app/dashboard/messages/loading";
 import ListingLayout from "@/app/listings/layout";
-import ListingDetailPage from "@/app/listings/[id]/page";
+import ListingClient from "@/app/listings/[id]/listing-client";
 import { ContactModal } from "@/components/contact-modal";
 import landlord from "@/tests/fixtures/qa/QA/account-landlord.json";
 import tenant from "@/tests/fixtures/qa/QA/account-tenant.json";
@@ -16,7 +16,6 @@ import type { QaScreen } from "./types";
 
 const conv = threadLandlord.conversationId;
 const listingId = detail.listingId;
-const listingParams = Promise.resolve({ id: listingId });
 const owner = detail.results["listings:getById"] as {
   landlordId: string;
   landlord?: { name?: string } | null;
@@ -90,7 +89,7 @@ export const screens: QaScreen[] = [
     fixtures: [tenant, detail],
     render: () => (
       <ListingLayout>
-        <ListingDetailPage params={listingParams} />
+        <ListingClient id={listingId} />
         <ContactModal
           listingId={listingId as Id<"listings">}
           landlordId={owner.landlordId as Id<"users">}

@@ -8,7 +8,7 @@ import AvailabilityPage from "@/app/dashboard/landlord/listings/[id]/availabilit
 import LandlordRequestsPage from "@/app/dashboard/landlord/requests/page";
 import StaysPage from "@/app/account/stays/page";
 import StayRequestPage from "@/app/listings/[id]/request/page";
-import ListingDetailPage from "@/app/listings/[id]/page";
+import ListingClient from "@/app/listings/[id]/listing-client";
 import listingDetail from "@/tests/fixtures/qa/F2/listing-detail.json";
 import tenant from "@/tests/fixtures/qa/QA/account-tenant.json";
 import landlord from "@/tests/fixtures/qa/QA/account-landlord.json";
@@ -271,7 +271,7 @@ export const screens: QaScreen[] = [
       pinClock(availability.clock);
       return (
         <ListingLayout>
-          <ListingDetailPage params={params(listingDetail.listingId)} />
+          <ListingClient id={listingDetail.listingId} />
         </ListingLayout>
       );
     },

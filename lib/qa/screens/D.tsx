@@ -5,7 +5,7 @@ import SettingsPage from "@/app/dashboard/settings/page";
 import DashboardError from "@/app/dashboard/error";
 import HomePage from "@/app/page";
 import ListingLayout from "@/app/listings/layout";
-import ListingDetailPage from "@/app/listings/[id]/page";
+import ListingClient from "@/app/listings/[id]/listing-client";
 import landlord from "@/tests/fixtures/qa/QA/account-landlord.json";
 import tenant from "@/tests/fixtures/qa/QA/account-tenant.json";
 import admin from "@/tests/fixtures/qa/QA/account-admin.json";
@@ -20,7 +20,6 @@ import type { QaScreen } from "./types";
 
 const listingId = detail.listingId;
 // One promise for the screen's lifetime: React's `use()` needs a stable thenable.
-const listingParams = Promise.resolve({ id: listingId });
 // What a render bug looks like to the boundary; its text must not be shown.
 const renderBug = new TypeError("Cannot read properties of undefined (reading 'title')");
 // A `userError` from Convex: its text is person-facing and is shown.
@@ -103,7 +102,7 @@ export const screens: QaScreen[] = [
     fixtures: [tenant, detail, tenantNotes],
     render: () => (
       <ListingLayout>
-        <ListingDetailPage params={listingParams} />
+        <ListingClient id={listingId} />
       </ListingLayout>
     ),
   },
