@@ -195,6 +195,10 @@ export const markRead = mutation({
         ? "tenantReadGeneration"
         : "landlordReadGeneration";
     const generation = (conv[field] ?? 0) + 1;
+    // The inbox calls markRead on every focus change; only a real change of
+    // read state is worth an Ably ping (and an action run).
+    const wasUnread =
+      conv.tenantId === user._id ? !conv.tenantRead : !conv.landlordRead;
     await ctx.db.patch(conv._id, { [field]: generation });
     await readBatch(
       ctx,
@@ -203,7 +207,8 @@ export const markRead = mutation({
       latest?._creationTime ?? Date.now(),
       generation,
     );
-    await pingConversation(ctx, conv._id, "read", { readerId: user._id });
+    if (wasUnread)
+      await pingConversation(ctx, conv._id, "read", { readerId: user._id });
     return null;
   },
 });

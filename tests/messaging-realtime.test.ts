@@ -245,6 +245,26 @@ describe("Ably publish", () => {
     ]);
   });
 
+  it("sends no read ping when the reader had nothing unread", async () => {
+    vi.stubEnv("ABLY_API_KEY", "app.key:secret");
+    const { t, send, owner, ids } = await setup();
+    const messageId = await send();
+    const message = (await t.run((ctx) => ctx.db.get(messageId)))!;
+    const read = () =>
+      owner.mutation(api.messages.markRead, {
+        conversationId: message.conversationId,
+        userId: ids.owner,
+      });
+    await read();
+    // A focus change re-runs markRead on an already read thread.
+    await read();
+    await read();
+    const reads = (await scheduled(t)).filter(
+      (s) => s.name.startsWith("realtime") && s.args[0].event === "read",
+    );
+    expect(reads).toHaveLength(1);
+  });
+
   it("publishes to the conversation channel with the key, and never throws", async () => {
     const { t, send } = await setup();
     const messageId = await send();
