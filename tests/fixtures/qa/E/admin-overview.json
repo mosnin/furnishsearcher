@@ -1,0 +1,277 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010006user",
+      "name": "Sam Rivera",
+      "email": "sam.rivera@example.test"
+    }
+  },
+  "results": {
+    "listings:getAll": [
+      {
+        "_creationTime": 1796914800001.0068,
+        "_id": "000000000000000000010008listings",
+        "address": "2209 E Cesar Chavez St",
+        "amenities": [
+          "WiFi",
+          "Washer",
+          "Dryer",
+          "Air conditioning",
+          "Workspace",
+          "Pet Friendly",
+          "Parking",
+          "Utilities Included"
+        ],
+        "availableFrom": 1797724800000,
+        "bathrooms": 2.5,
+        "bedrooms": 3,
+        "city": "Austin",
+        "createdAt": 1795273200000,
+        "description": "Three-bedroom townhouse with a rooftop deck, ready for a team or a family on a corporate stay.",
+        "featured": false,
+        "landlordId": "000000000000000000000010001users",
+        "minStay": 1,
+        "parkingIncluded": true,
+        "petFriendly": true,
+        "photoCaptions": [
+          "",
+          ""
+        ],
+        "photoDrafts": [
+          {
+            "caption": "",
+            "url": "/media/globe-hero-poster.jpg"
+          },
+          {
+            "caption": "",
+            "url": "/brand/globe-concept.png"
+          }
+        ],
+        "photos": [
+          "/media/globe-hero-poster.jpg",
+          "/brand/globe-concept.png"
+        ],
+        "price": 4200,
+        "propertyType": "Townhouse",
+        "publicId": "FS-204814",
+        "state": "TX",
+        "status": "inactive",
+        "title": "East Cesar Chavez townhouse",
+        "utilitiesIncluded": true,
+        "views": 0,
+        "zip": "78704"
+      },
+      {
+        "_creationTime": 1796914800001.0059,
+        "_id": "000000000000000000010007listings",
+        "address": "4600 Mueller Blvd",
+        "amenities": [
+          "WiFi",
+          "Washer",
+          "Dryer",
+          "Air conditioning",
+          "Workspace",
+          "Pet Friendly",
+          "Parking",
+          "Utilities Included"
+        ],
+        "approvalStatus": "approved",
+        "approvedRevision": 1,
+        "availableFrom": 1797724800000,
+        "bathrooms": 1,
+        "bedrooms": 0,
+        "city": "Austin",
+        "createdAt": 1794668400000,
+        "description": "Furnished studio by Mueller Lake Park with a queen bed, kitchenette and bike storage. Utilities and fast Wi-Fi included.",
+        "featured": false,
+        "landlordId": "000000000000000000000010001users",
+        "minStay": 1,
+        "parkingIncluded": true,
+        "petFriendly": true,
+        "photoCaptions": [
+          "",
+          ""
+        ],
+        "photoDrafts": [
+          {
+            "caption": "",
+            "url": "/media/globe-hero-poster.jpg"
+          },
+          {
+            "caption": "",
+            "url": "/brand/globe-concept.png"
+          }
+        ],
+        "photos": [
+          "/media/globe-hero-poster.jpg",
+          "/brand/globe-concept.png"
+        ],
+        "price": 1890,
+        "propertyType": "Studio",
+        "publicId": "FS-204813",
+        "publicationRequested": true,
+        "revision": 1,
+        "state": "TX",
+        "status": "active",
+        "title": "Mueller garden studio",
+        "utilitiesIncluded": true,
+        "views": 0,
+        "zip": "78704"
+      },
+      {
+        "_creationTime": 1796914800001.005,
+        "_id": "000000000000000000010006listings",
+        "address": "915 Kenwood Ave",
+        "amenities": [
+          "WiFi",
+          "Washer",
+          "Dryer",
+          "Air conditioning",
+          "Workspace",
+          "Pet Friendly",
+          "Parking",
+          "Utilities Included"
+        ],
+        "approvalStatus": "approved",
+        "approvedRevision": 1,
+        "availableFrom": 1797724800000,
+        "bathrooms": 1,
+        "bedrooms": 2,
+        "city": "Austin",
+        "createdAt": 1794063600000,
+        "description": "Two-bedroom bungalow under live oaks with a fenced yard, in-unit laundry and a ten-minute drive to downtown hospitals.",
+        "featured": false,
+        "landlordId": "000000000000000000000010001users",
+        "minStay": 1,
+        "parkingIncluded": true,
+        "petFriendly": true,
+        "photoCaptions": [
+          "",
+          ""
+        ],
+        "photoDrafts": [
+          {
+            "caption": "",
+            "url": "/media/globe-hero-poster.jpg"
+          },
+          {
+            "caption": "",
+            "url": "/brand/globe-concept.png"
+          }
+        ],
+        "photos": [
+          "/media/globe-hero-poster.jpg",
+          "/brand/globe-concept.png"
+        ],
+        "price": 3400,
+        "propertyType": "House",
+        "publicId": "FS-204812",
+        "publicationRequested": true,
+        "revision": 1,
+        "state": "TX",
+        "status": "active",
+        "title": "Quiet Travis Heights bungalow",
+        "utilitiesIncluded": true,
+        "views": 0,
+        "zip": "78704"
+      },
+      {
+        "_creationTime": 1796914800001.004,
+        "_id": "000000000000000000010005listings",
+        "address": "1402 S Congress Ave",
+        "amenities": [
+          "WiFi",
+          "Washer",
+          "Dryer",
+          "Air conditioning",
+          "Workspace",
+          "Pet Friendly",
+          "Parking",
+          "Utilities Included"
+        ],
+        "approvalStatus": "approved",
+        "approvedRevision": 1,
+        "availableFrom": 1797724800000,
+        "bathrooms": 1,
+        "bedrooms": 1,
+        "city": "Austin",
+        "createdAt": 1793458800000,
+        "description": "A bright one-bedroom loft two blocks from South Congress, with a full kitchen, a dedicated desk and covered parking. Ideal for travel nurses at St. David's South.",
+        "featured": false,
+        "landlordId": "000000000000000000000010001users",
+        "minStay": 1,
+        "parkingIncluded": true,
+        "petFriendly": true,
+        "photoCaptions": [
+          "",
+          ""
+        ],
+        "photoDrafts": [
+          {
+            "caption": "",
+            "url": "/media/globe-hero-poster.jpg"
+          },
+          {
+            "caption": "",
+            "url": "/brand/globe-concept.png"
+          }
+        ],
+        "photos": [
+          "/media/globe-hero-poster.jpg",
+          "/brand/globe-concept.png"
+        ],
+        "price": 2650,
+        "propertyType": "Apartment",
+        "publicId": "FS-204811",
+        "publicationRequested": true,
+        "revision": 1,
+        "state": "TX",
+        "status": "active",
+        "title": "Sunlit South Congress loft",
+        "utilitiesIncluded": true,
+        "views": 0,
+        "zip": "78704"
+      }
+    ],
+    "adminAccounts:list": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "createdAt": 1786546800000,
+          "email": "sam.rivera@example.test",
+          "id": "000000000000000000000010004users",
+          "name": "Sam Rivera",
+          "offboarded": false,
+          "role": "admin"
+        },
+        {
+          "createdAt": 1786546800000,
+          "email": "priya.shah@example.test",
+          "id": "000000000000000000000010003users",
+          "name": "Priya Shah",
+          "offboarded": false,
+          "role": "tenant"
+        },
+        {
+          "createdAt": 1786546800000,
+          "email": "jordan.lee@example.test",
+          "id": "000000000000000000000010002users",
+          "name": "Jordan Lee",
+          "offboarded": false,
+          "role": "tenant"
+        },
+        {
+          "createdAt": 1786546800000,
+          "email": "maya.chen@example.test",
+          "id": "000000000000000000000010001users",
+          "name": "Maya Chen",
+          "offboarded": false,
+          "role": "landlord"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

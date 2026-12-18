@@ -1,0 +1,67 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010002user",
+      "name": "Jordan Lee",
+      "email": "jordan.lee@example.test"
+    }
+  },
+  "results": {
+    "users:current": {
+      "_creationTime": 1796914800001.001,
+      "_id": "000000000000000000000010002users",
+      "authUserId": "0000000000000000000000010002user",
+      "createdAt": 1786546800000,
+      "email": "jordan.lee@example.test",
+      "name": "Jordan Lee",
+      "phoneVerified": false,
+      "role": "tenant"
+    },
+    "inbox:summary": {
+      "archived": 0,
+      "blocked": 0,
+      "inbox": 1,
+      "ready": true,
+      "recent": [
+        {
+          "_creationTime": 1796914800001.0107,
+          "_id": "0000000000000010012conversations",
+          "archived": false,
+          "blockedByMe": false,
+          "cannotMessage": false,
+          "contactRestricted": false,
+          "key": "000000000000000000000010001users_000000000000000000000010002users_000000000000000000010005listings",
+          "landlordArchived": false,
+          "landlordId": "000000000000000000000010001users",
+          "landlordRead": false,
+          "lastMessage": "Travel nurse, 13-week contract. Non-smoker, quiet hours.",
+          "lastMessageAt": 1796914800001,
+          "listing": {
+            "_id": "000000000000000000010005listings",
+            "photos": [
+              "/media/globe-hero-poster.jpg"
+            ],
+            "title": "Sunlit South Congress loft"
+          },
+          "listingId": "000000000000000000010005listings",
+          "otherUser": {
+            "_id": "000000000000000000000010001users",
+            "name": "Maya Chen"
+          },
+          "tenantArchived": false,
+          "tenantId": "000000000000000000000010002users",
+          "tenantRead": false,
+          "termsAtStart": {
+            "capturedAt": 1796914800001,
+            "city": "Austin",
+            "currency": "USD",
+            "monthlyRateCents": 265000,
+            "state": "TX",
+            "title": "Sunlit South Congress loft"
+          }
+        }
+      ],
+      "unread": 1
+    }
+  }
+}

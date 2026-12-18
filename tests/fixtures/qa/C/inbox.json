@@ -1,0 +1,93 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "inbox:list": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_creationTime": 1796914800001.0312,
+          "_id": "0000000000000010033conversations",
+          "archived": false,
+          "blockedByMe": false,
+          "cannotMessage": false,
+          "contactRestricted": false,
+          "key": "000000000000000000000010001users_000000000000000000000010003users_000000000000000000010006listings",
+          "landlordArchived": false,
+          "landlordId": "000000000000000000000010001users",
+          "landlordRead": false,
+          "lastMessage": "Is the yard fenced on all sides? I travel with a small dog.",
+          "lastMessageAt": 1796914800001,
+          "listing": {
+            "_id": "000000000000000000010006listings",
+            "photos": [
+              "/media/globe-hero-poster.jpg"
+            ],
+            "title": "Quiet Travis Heights bungalow"
+          },
+          "listingId": "000000000000000000010006listings",
+          "otherUser": {
+            "_id": "000000000000000000000010003users",
+            "name": "Priya Shah"
+          },
+          "tenantArchived": false,
+          "tenantId": "000000000000000000000010003users",
+          "tenantRead": true,
+          "termsAtStart": {
+            "capturedAt": 1796914800001,
+            "city": "Austin",
+            "currency": "USD",
+            "monthlyRateCents": 340000,
+            "state": "TX",
+            "title": "Quiet Travis Heights bungalow"
+          }
+        },
+        {
+          "_creationTime": 1796914800001.0107,
+          "_id": "0000000000000010012conversations",
+          "archived": false,
+          "blockedByMe": false,
+          "cannotMessage": false,
+          "contactRestricted": false,
+          "key": "000000000000000000000010001users_000000000000000000000010002users_000000000000000000010005listings",
+          "landlordArchived": false,
+          "landlordId": "000000000000000000000010001users",
+          "landlordRead": false,
+          "lastMessage": "Travel nurse, 13-week contract. Non-smoker, quiet hours.",
+          "lastMessageAt": 1796914800001,
+          "listing": {
+            "_id": "000000000000000000010005listings",
+            "photos": [
+              "/media/globe-hero-poster.jpg"
+            ],
+            "title": "Sunlit South Congress loft"
+          },
+          "listingId": "000000000000000000010005listings",
+          "otherUser": {
+            "_id": "000000000000000000000010002users",
+            "name": "Jordan Lee"
+          },
+          "tenantArchived": false,
+          "tenantId": "000000000000000000000010002users",
+          "tenantRead": false,
+          "termsAtStart": {
+            "capturedAt": 1796914800001,
+            "city": "Austin",
+            "currency": "USD",
+            "monthlyRateCents": 265000,
+            "state": "TX",
+            "title": "Sunlit South Congress loft"
+          }
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

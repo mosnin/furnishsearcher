@@ -1,0 +1,198 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "ownerDirectory:list": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_id": "000000000000000000010008listings",
+          "address": "2209 E Cesar Chavez St",
+          "bathrooms": 2.5,
+          "bedrooms": 3,
+          "city": "Austin",
+          "createdAt": 1795273200000,
+          "featured": false,
+          "hiddenUnit": false,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 4200,
+          "publicId": "FS-204814",
+          "publication": {
+            "approval": "pending",
+            "eligible": false,
+            "issues": [
+              "Await approval of this listing revision."
+            ],
+            "live": false,
+            "requested": false,
+            "revision": 0
+          },
+          "state": "TX",
+          "status": "pending",
+          "title": "East Cesar Chavez townhouse",
+          "views": 0,
+          "zip": "78704"
+        },
+        {
+          "_id": "000000000000000000010007listings",
+          "address": "4600 Mueller Blvd",
+          "bathrooms": 1,
+          "bedrooms": 0,
+          "city": "Austin",
+          "createdAt": 1794668400000,
+          "featured": false,
+          "hiddenUnit": false,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 1890,
+          "publicId": "FS-204813",
+          "publication": {
+            "approval": "approved",
+            "eligible": true,
+            "issues": [],
+            "live": true,
+            "requested": true,
+            "revision": 1
+          },
+          "state": "TX",
+          "status": "active",
+          "title": "Mueller garden studio",
+          "views": 0,
+          "zip": "78704"
+        },
+        {
+          "_id": "000000000000000000010006listings",
+          "address": "915 Kenwood Ave",
+          "bathrooms": 1,
+          "bedrooms": 2,
+          "city": "Austin",
+          "createdAt": 1794063600000,
+          "featured": false,
+          "hiddenUnit": false,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 3400,
+          "publicId": "FS-204812",
+          "publication": {
+            "approval": "approved",
+            "eligible": true,
+            "issues": [],
+            "live": true,
+            "requested": true,
+            "revision": 1
+          },
+          "state": "TX",
+          "status": "active",
+          "title": "Quiet Travis Heights bungalow",
+          "views": 0,
+          "zip": "78704"
+        },
+        {
+          "_id": "000000000000000000010005listings",
+          "address": "1402 S Congress Ave",
+          "bathrooms": 1,
+          "bedrooms": 1,
+          "city": "Austin",
+          "createdAt": 1793458800000,
+          "featured": false,
+          "hiddenUnit": false,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 2650,
+          "publicId": "FS-204811",
+          "publication": {
+            "approval": "approved",
+            "eligible": true,
+            "issues": [],
+            "live": true,
+            "requested": true,
+            "revision": 1
+          },
+          "state": "TX",
+          "status": "active",
+          "title": "Sunlit South Congress loft",
+          "views": 0,
+          "zip": "78704"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "listingPerformance:report": {
+      "end": 1796947200000,
+      "generatedAt": 1796914800001,
+      "legacyViews": null,
+      "listingId": null,
+      "mode": "test",
+      "phoneStartedAt": null,
+      "price": null,
+      "rows": [
+        {
+          "bookingRequests": 1,
+          "day": 1796860800000,
+          "impressions": 0,
+          "matchedLeads": 0,
+          "phoneReveals": 0,
+          "saves": 2,
+          "shares": 0,
+          "threads": 2,
+          "unmatchedLeads": 0,
+          "unsaves": 0,
+          "views": 0
+        }
+      ],
+      "start": 1794355200000,
+      "startedAt": 1796914800001,
+      "status": null,
+      "title": "All my rental spaces",
+      "unmatchedStartedAt": null
+    },
+    "ownerTasks:account": {
+      "checkedAt": 1796914800001,
+      "tasks": [
+        {
+          "detail": "Add an optional short introduction to your owner profile. This does not affect publication eligibility.",
+          "href": "/dashboard/profile",
+          "id": "introduction",
+          "issues": [],
+          "priority": "optional",
+          "title": "Introduce yourself to travelers"
+        }
+      ]
+    },
+    "ownerTasks:listings": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "detail": "This rental is not public. Resolve the current requirements below; changes update this task automatically.",
+          "href": "/dashboard/landlord/listings",
+          "id": "000000000000000000010008listings",
+          "issues": [
+            "Await approval of this listing revision.",
+            "You have not requested publication of this listing."
+          ],
+          "priority": "setup",
+          "title": "Await staff review: East Cesar Chavez townhouse"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

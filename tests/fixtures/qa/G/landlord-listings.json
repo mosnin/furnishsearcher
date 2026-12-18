@@ -1,0 +1,145 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "ownerDirectory:list": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_id": "000000000000000000010008listings",
+          "address": "2209 E Cesar Chavez St",
+          "bathrooms": 2.5,
+          "bedrooms": 3,
+          "city": "Austin",
+          "createdAt": 1795273200000,
+          "featured": false,
+          "hiddenUnit": false,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 4200,
+          "publicId": "FS-204814",
+          "publication": {
+            "approval": "pending",
+            "eligible": false,
+            "issues": [
+              "Await approval of this listing revision."
+            ],
+            "live": false,
+            "requested": false,
+            "revision": 0
+          },
+          "state": "TX",
+          "status": "pending",
+          "title": "East Cesar Chavez townhouse",
+          "views": 0,
+          "zip": "78704"
+        },
+        {
+          "_id": "000000000000000000010007listings",
+          "address": "4600 Mueller Blvd",
+          "bathrooms": 1,
+          "bedrooms": 0,
+          "city": "Austin",
+          "createdAt": 1794668400000,
+          "featured": false,
+          "hiddenUnit": false,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 1890,
+          "publicId": "FS-204813",
+          "publication": {
+            "approval": "approved",
+            "eligible": true,
+            "issues": [],
+            "live": true,
+            "requested": true,
+            "revision": 1
+          },
+          "state": "TX",
+          "status": "active",
+          "title": "Mueller garden studio",
+          "views": 0,
+          "zip": "78704"
+        },
+        {
+          "_id": "000000000000000000010006listings",
+          "address": "915 Kenwood Ave",
+          "bathrooms": 1,
+          "bedrooms": 2,
+          "city": "Austin",
+          "createdAt": 1794063600000,
+          "featured": false,
+          "hiddenUnit": false,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 3400,
+          "publicId": "FS-204812",
+          "publication": {
+            "approval": "approved",
+            "eligible": true,
+            "issues": [],
+            "live": true,
+            "requested": true,
+            "revision": 1
+          },
+          "state": "TX",
+          "status": "active",
+          "title": "Quiet Travis Heights bungalow",
+          "views": 0,
+          "zip": "78704"
+        },
+        {
+          "_id": "000000000000000000010005listings",
+          "address": "1402 S Congress Ave",
+          "bathrooms": 1,
+          "bedrooms": 1,
+          "city": "Austin",
+          "createdAt": 1793458800000,
+          "featured": false,
+          "hiddenUnit": false,
+          "photos": [
+            "/media/globe-hero-poster.jpg",
+            "/brand/globe-concept.png"
+          ],
+          "price": 2650,
+          "publicId": "FS-204811",
+          "publication": {
+            "approval": "approved",
+            "eligible": true,
+            "issues": [],
+            "live": true,
+            "requested": true,
+            "revision": 1
+          },
+          "state": "TX",
+          "status": "active",
+          "title": "Sunlit South Congress loft",
+          "views": 0,
+          "zip": "78704"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "identity:mine": {
+      "configured": false,
+      "mode": "test",
+      "reference": "000000000000010010identityChecks",
+      "sessionExpired": false,
+      "status": "passed",
+      "verifiedAt": 1796914800001
+    }
+  }
+}
