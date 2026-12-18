@@ -6,3 +6,8 @@ node_modules/
 .vercel
 .DS_Store
 dist/
+.env*.local
+coverage/
+.vercel
+.open-next
+.wrangler

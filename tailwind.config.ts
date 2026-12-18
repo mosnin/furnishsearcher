@@ -41,6 +41,14 @@ const config: Config = {
           DEFAULT: "hsl(var(--accent))",
           foreground: "hsl(var(--accent-foreground))",
         },
+        success: {
+          DEFAULT: "hsl(var(--success))",
+          foreground: "hsl(var(--success-foreground))",
+        },
+        warning: {
+          DEFAULT: "hsl(var(--warning))",
+          foreground: "hsl(var(--warning-foreground))",
+        },
         card: {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
@@ -55,6 +63,18 @@ const config: Config = {
           900: "#0f1e42",
           950: "#0a1428",
         },
+      },
+      transitionTimingFunction: {
+        DEFAULT: "var(--ease-standard)",
+        standard: "var(--ease-standard)",
+        "out-expo": "var(--ease-out-expo)",
+        spring: "var(--ease-spring)",
+      },
+      transitionDuration: {
+        DEFAULT: "150ms",
+        fast: "150ms",
+        base: "240ms",
+        slow: "600ms",
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -82,8 +102,8 @@ const config: Config = {
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
-        "fade-up": "fade-up 0.6s ease-out",
-        "fade-in": "fade-in 0.4s ease-out",
+        "fade-up": "fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both",
+        "fade-in": "fade-in 0.24s cubic-bezier(0.2, 0, 0, 1) both",
       },
     },
   },

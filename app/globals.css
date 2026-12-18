@@ -38,6 +38,23 @@
     /* App-specific tokens */
     --success: 142 71% 45%;
     --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 222 47% 11%;
+
+    /* Motion system. One vocabulary for the whole app:
+       fast  = color / opacity feedback (hover, focus)
+       base  = component state (open, select, press release)
+       slow  = entrances and reveals
+       ease-standard  = UI state changes
+       ease-out-expo  = entrances, reveals, lifts (decelerates hard, feels physical)
+       ease-spring    = playful pops (save heart, chips) with slight overshoot */
+    --dur-fast: 150ms;
+    --dur-base: 240ms;
+    --dur-slow: 600ms;
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
   }
 }
 
@@ -51,4 +68,148 @@
     font-size: 15px;
     line-height: 1.5;
   }
+}
+
+@layer components {
+  /* Scroll / mount reveal. Driven by components/motion/reveal.tsx. */
+  .reveal {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+    transition:
+      opacity var(--dur-slow) var(--ease-out-expo),
+      transform var(--dur-slow) var(--ease-out-expo);
+    transition-delay: var(--reveal-delay, 0ms);
+    will-change: opacity, transform;
+  }
+  .reveal[data-shown="true"] {
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+  .reveal-scale { transform: scale(0.96); }
+  .reveal-blur { filter: blur(8px); transition-property: opacity, transform, filter; }
+  .reveal-blur[data-shown="true"] { filter: none; }
+
+  /* Press feedback for anything clickable. */
+  .press {
+    transition: transform var(--dur-fast) var(--ease-standard);
+  }
+  .press:active { transform: scale(0.97); }
+
+  /* Card lift on hover (pointer devices only). */
+  .lift {
+    transition:
+      transform var(--dur-base) var(--ease-out-expo),
+      box-shadow var(--dur-base) var(--ease-out-expo),
+      border-color var(--dur-fast) var(--ease-standard);
+  }
+  @media (hover: hover) {
+    .lift:hover {
+      transform: translate3d(0, -3px, 0);
+      box-shadow: 0 12px 32px -12px hsl(var(--primary) / 0.22), 0 2px 6px -2px hsl(var(--primary) / 0.08);
+    }
+  }
+
+  /* Image zoom inside a .group card. */
+  .zoom-media {
+    transition: transform 700ms var(--ease-out-expo);
+  }
+  @media (hover: hover) {
+    .group:hover .zoom-media { transform: scale(1.04); }
+  }
+
+  /* Word-by-word headline reveal. Driven by components/motion/word-reveal.tsx. */
+  .word-reveal > span {
+    display: inline-block;
+    opacity: 0;
+    filter: blur(6px);
+    transform: translate3d(0, 0.35em, 0);
+    animation: word-in var(--dur-slow) var(--ease-out-expo) forwards;
+    animation-delay: calc(var(--i, 0) * 45ms + var(--base-delay, 0ms));
+  }
+
+  /* Pop for toggles such as the save heart. */
+  .pop[data-active="true"] { animation: pop 420ms var(--ease-spring); }
+
+  /* Shimmer skeleton (replaces flat pulse). */
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+    background-color: hsl(var(--muted));
+  }
+  .shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, hsl(0 0% 100% / 0.6), transparent);
+    animation: shimmer 1.4s var(--ease-standard) infinite;
+  }
+
+  /* Text shimmer for "thinking" / loading labels. */
+  .text-shimmer {
+    background: linear-gradient(90deg, hsl(var(--muted-foreground)) 0%, hsl(var(--foreground)) 50%, hsl(var(--muted-foreground)) 100%);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: text-shimmer 1.8s linear infinite;
+  }
+
+  /* Typing indicator dots. */
+  .typing-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: hsl(var(--muted-foreground));
+    animation: typing 1.2s var(--ease-standard) infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 150ms; }
+  .typing-dot:nth-child(3) { animation-delay: 300ms; }
+
+  /* Chip / badge entrance with spring overshoot, staggered by --i. */
+  .chip-in {
+    animation: chip-in 360ms var(--ease-spring) both;
+    animation-delay: calc(var(--i, 0) * 40ms);
+  }
+
+  /* Page content entrance (app/template.tsx). */
+  .page-in { animation: page-in 360ms var(--ease-out-expo) both; }
+
+  /* Underline that grows from the left on hover (nav / footer links). */
+  .link-underline {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition: background-size var(--dur-base) var(--ease-out-expo), color var(--dur-fast) var(--ease-standard);
+  }
+  .link-underline:hover, .link-underline:focus-visible { background-size: 100% 1px; }
+
+  /* Magnetic element: transform set from JS, eased release. */
+  .magnetic {
+    transition: transform 500ms var(--ease-out-expo);
+    will-change: transform;
+  }
+  .magnetic[data-active="true"] { transition-duration: 120ms; }
+}
+
+@keyframes word-in { to { opacity: 1; filter: blur(0); transform: none; } }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+@keyframes text-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes typing { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-4px); opacity: 1; } }
+@keyframes chip-in { from { opacity: 0; transform: scale(0.85) translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes page-in { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
+@keyframes scroll-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal, .word-reveal > span { opacity: 1 !important; transform: none !important; filter: none !important; }
+  .shimmer::after, .typing-dot, .text-shimmer { animation: none !important; }
 }
