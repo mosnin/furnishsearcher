@@ -70,8 +70,9 @@ export const searchDeliveryStatus = v.union(
   v.literal("suppressed"),
 );
 
-// Listing search fields owned by area A. Optional on `listings`; `searchText` is
-// maintained by listings.create/update and backs the `search_text` index.
+// Listing search fields owned by area A. Optional on `listings`; `searchText`
+// backs the `search_text` index. Nothing writes either field yet: area A makes
+// listings.create/update maintain `searchText` and backfills existing rows.
 export const listingSearchFields = {
   tags: v.optional(v.array(v.string())),
   searchText: v.optional(v.string()),

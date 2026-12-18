@@ -520,3 +520,10 @@ Stubs that keep their final signatures and wait for their owner (`grep -rn "notA
 - `media.*` (G);
 - `realtime.*` (C);
 - `inquiries.expireStale` and `calendarFeeds.exportIcal` (B).
+
+Phase 1B review (2026-12-18), checked against "Acceptance 1B". Gates after the fixes: `npx tsc --noEmit` clean (root and `convex/`); `npx vitest run` 585 passed in 57 files (578 + 7 regression tests, none deleted); `next build` passes with only `NEXT_PUBLIC_CONVEX_URL` set. Found and fixed:
+- `CalendarImportError` extended plain `Error`, so a bad link in `calendarFeeds.link` would have reached owners as "Server Error". It is now a `ConvexError`. The static gate in `tests/errors.test.ts` now follows `lib/` imports transitively and also flags custom plain-`Error` subclasses.
+- Nine user errors echoed document ids ("Listing <id> not found"). They no longer do, and a test forbids it.
+- The photo and profile-image HTTP actions forwarded any caught `error.message`. They now forward only `userError` data (`userErrorText`).
+- The user-scoped stubs `notifications.markRead`, `notifications.markAllRead`, `media.createVideoUpload` and `media.deleteVideo` accepted signed-out callers. They now refuse them, so areas D and G start from the guard.
+Checked with no change needed: the status union adds no client-writable path (no public argument takes `inquiryStatus` except the admin-only filter); every new field on an existing table is optional; `_generated/api.d.ts` lists exactly the modules on disk; the crons and http routes resolve to existing internal functions and handlers; no UI call site reads a raw `e.message`.
