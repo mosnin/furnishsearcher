@@ -55,7 +55,7 @@ Result values:
 | 05 item | Sev | Screenshot | Result |
 |---|---|---|---|
 | Section at x=160 vs hero at x=152; mobile gutters 12 vs 16 | M | `public-fix/desktop-cities.png`, `public-fix/mobile-cities.png` | FIXED. Everything sits on x=152. The mobile search field is full width. |
-| "All States" select has a different size and Title Case | M | same | FIXED. 40px pills for search, sort and state. "All states", "Sort", "By state". Neutral stars instead of amber. |
+| "All States" select has a different size and Title Case | M | same | FIXED in 994d42c. The first fix set pill classes, but the global `.furnish-ui select` rule outranked them, so the state filter still rendered as an 8px rectangle with 16px text. It now renders as a 40px pill (`critic/qa-fix/desktop-cities.png`). "All states", "Sort", "By state". Neutral stars instead of amber. |
 
 ### `/list-your-property` and `/pricing`
 
@@ -163,6 +163,60 @@ Result values:
 - **25567f5:** `/cities` aligned to the public look; one market-insights empty state; the legal table peeks on mobile.
 - **3e9f982:** the QA harness was broken by the integration. `/qa` returned 500 because the B, C and D screens imported `app/listings/[id]/page.tsx`, which is now a server page with `generateMetadata`. Those screens now render `ListingClient`. Added the `qa-account-security` screen.
 - **c1f522f:** the mobile stay-request order; the dashboard select-chevron gap.
+
+## Final critic pass
+
+An independent pass over every image above, plus click-throughs in Playwright.
+- **Images:** under `shots/final/critic/`:
+  - `public/`: production build;
+  - `qa/` and `qa-fix/`: dev harness;
+  - `flows/`: the click-throughs.
+- **Mocked requests:** the sign-in code step mocked the two Better Auth email-code requests, because the sandbox cannot reach the auth backend.
+
+### Flows
+
+| Flow | Images | Result |
+|---|---|---|
+| Intent search "rustic winter cabin in Arizona" on `/search/guided` | `flows/intent-preview-*.png`, `flows/intent-results-*.png` | PASS. The quick reading shows Arizona, Cabin, Rustic and Winter chips. Search goes to `/search?state=AZ&propertyType=Cabin&tags=rustic%2Cwinter`, with the same four removable chips and "Filters 3". |
+| Save a listing while signed out | `flows/save-auth-modal-*.png` | PASS. "Save to wishlist" opens the "Log in or sign up" dialog. |
+| Waitlist validation | `flows/waitlist-empty-*.png`, `flows/waitlist-invalid-*.png` | PASS. Both an empty email and `not-an-email` show the red field and "Enter a valid email address." |
+| Sign-in code step | `flows/signin-email-*.png`, `flows/signin-code-*.png`, `flows/signin-code-wrong-*.png` | PASS. "Check your email" with six boxes, "Change", and a 60s resend countdown. A wrong code turns the boxes red and shows "That code is not right…". |
+| Listing editor (tags, policy, video) | `flows/editor-1..5-*.png`, `flows/editor-tags-*.png`, `flows/editor-policy-*.png`, `flows/editor-video-*.png`, `flows/editor-waiting-5-d.png` | PASS. Five steps. Step 3 holds search tags (16 max), house rules, and cancellation and check-in with its own save. Step 5 shows "Video tour" with Ready and Not finished states. Mux playback is BLOCKED (the player shows a network error). |
+| Inbox thread, booking events, special offer | `flows/thread-*.png`, `flows/thread-offer-*.png` | PASS. The "requested a stay" and "confirmed the stay" event cards both link to "View stay". The offer dialog shows nights and rent, and "Special offer sent" appears after sending. |
+| Admin users, suspend dialog | `flows/admin-users-*.png`, `flows/admin-suspend-*.png` | FIXED in 984c7cd: the row actions mixed a borderless Suspend with bordered Edit and Lift suspension. The dialog asks for a reason, and its danger button is disabled until one is entered. Suspend is disabled for your own account and for admins. |
+| Notifications bell (public header and dashboard) | `flows/bell-*.png` | PASS. Badge "2". The panel has unread dots, "Mark all read", "View all notifications" and "Settings". |
+
+### Fixes in this pass
+
+- **3634f6d:** the cancellation policy summaries in `lib/listing-details.ts` contradicted `/cancellation-policy`. They now match its tiers (7/30/60 days, notice of 15/30/45 days).
+- **6e09afe:** the thread bar showed "$2,650.00/month". Whole-dollar amounts now drop the cents, as everywhere else.
+- **0f98734:** the identity panel showed "Verified (test)" next to "Verification is not available yet". The unavailable notice is now hidden once verification has passed.
+- **79a1a32:** `/account/security` could only be reached through the Personal information dialog. The account hub now has a "Sign-in and security" card.
+- **c7745e8:** on mobile, the lead-preferences checkbox on landlord requests was squeezed to a sliver. The box no longer shrinks and aligns with the first line of its label.
+- **3dc7f48:** the stay preference selects on guided search and in the filter dialog were 32px dashboard inputs with 12px text. They now match the 44px public fields.
+- **994d42c:** `/cities` state filter (see above).
+- **984c7cd:** admin Suspend row action (see above).
+
+### Kept on purpose
+
+- **Sentence headlines with a full stop** ("Ideas for your next chapter.", "Welcome back.") and the **↗ link arrow**: Globe's editorial voice since cbefb37, also used on the home page.
+- **Market insights:** the stat tiles (muted label with a count) and breakdown cards (bold title with bars) are two components with two jobs.
+
+### Still open
+
+- **M:** shared amenity labels are Title Case ("Air Conditioning", "Dedicated Workspace") on guided search, the filter dialog, the listing editor and the housing request form. They come from `AMENITIES`, which is also stored listing data, so changing the labels needs a display map or a data migration.
+- **M:** engineering copy on data screens:
+  - "Environment: development. Uncollected history stays unknown." and "2 loaded" on the landlord home;
+  - "That is everything." / "4 accounts shown. That is everything." list footers;
+  - the market-insights test-environment notice (shown in test mode only).
+- **M:** terminology mixes "Host" and "Property owner":
+  - admin waitlist "Host", "Awaiting host" and "Host calendar";
+  - the listing shows "Hosted by Maya Chen" above "Property owner".
+- **L:** the special offer dialog defaults to the next free dates (12/25 to 03/25), not to the dates the traveler requested in that thread.
+- **L:** native selects remain on landlord requests and settings, on `/housing-request` (with native date inputs and checkboxes), and as the composer's "Insert template". They are styled to the dashboard field, so they are consistent but plain.
+- **L:** admin navigation has both "Reports" and "Support & reports".
+- **L:** the Terms H2s are numbered and the other legal pages are not. The legal H1s are Title Case (document titles).
+- **L:** public pages have no skip link.
 
 ## Reduced-motion pass
 
