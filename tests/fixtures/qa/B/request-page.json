@@ -1,0 +1,70 @@
+{
+  "listingId": "000000000000000000010005listings",
+  "clock": 1798988400000,
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010002user",
+      "name": "Jordan Lee",
+      "email": "jordan.lee@example.test"
+    }
+  },
+  "results": {
+    "listings:getById": {
+      "_id": "000000000000000000010005listings",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Washer",
+        "Dryer",
+        "Air conditioning",
+        "Workspace",
+        "Pet Friendly",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1797724800000,
+      "bathrooms": 1,
+      "bedrooms": 1,
+      "canManage": false,
+      "city": "Austin",
+      "createdAt": 1793458800000,
+      "description": "A bright one-bedroom loft two blocks from South Congress, with a full kitchen, a dedicated desk and covered parking. Ideal for travel nurses at St. David's South.",
+      "details": {
+        "cancellationPolicy": "moderate",
+        "facilities": [],
+        "fees": [],
+        "rooms": [],
+        "rules": "",
+        "smoking": "unspecified"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "000000000000000000000010001users",
+        "createdAt": 1786546800000,
+        "name": "Maya Chen"
+      },
+      "landlordId": "000000000000000000000010001users",
+      "minStay": 1,
+      "parkingIncluded": true,
+      "petFriendly": true,
+      "photoCaptions": [
+        "",
+        ""
+      ],
+      "photos": [
+        "/media/globe-hero-poster.jpg",
+        "/brand/globe-concept.png"
+      ],
+      "price": 2650,
+      "propertyType": "Apartment",
+      "publicId": "FS-204811",
+      "state": "TX",
+      "status": "active",
+      "title": "Sunlit South Congress loft",
+      "utilitiesIncluded": true,
+      "views": 0,
+      "zip": ""
+    }
+  }
+}

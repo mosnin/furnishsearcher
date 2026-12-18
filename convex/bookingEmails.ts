@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { Resend } from "resend";
 import { internalAction } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { bookingEmail } from "../lib/booking-email";
 export const deliver = internalAction({
   args: { id: v.id("bookingEvents") },
   returns: v.null(),
@@ -25,14 +26,25 @@ export const deliver = internalAction({
         );
         if (!["http:", "https:"].includes(url.protocol))
           throw new Error("Invalid app URL");
+        const { subject, text } = bookingEmail({
+          action: claim.action,
+          origin: claim.origin,
+          listingTitle: claim.listingTitle,
+          moveIn: claim.moveIn,
+          moveOut: claim.moveOut,
+          reason: claim.reason,
+          monthlyRateCents: claim.monthlyRateCents,
+          recipientIsOwner: claim.recipientIsOwner,
+          url: url.toString(),
+        });
         const response = await new Resend(
           process.env.RESEND_API_KEY,
         ).emails.send(
           {
             from: process.env.EMAIL_FROM,
             to: claim.email,
-            subject: "Booking update · globe",
-            text: `Your private rental workspace has an update. Review its current stay details, document or setup instruction. Review the current details and private history in your account: ${url}\n\nRental agreements, cancellation terms and payments are arranged directly with your stay partner.`,
+            subject,
+            text,
           },
           { idempotencyKey: `booking-event-${args.id}` },
         );

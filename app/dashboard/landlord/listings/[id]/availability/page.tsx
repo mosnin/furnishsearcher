@@ -1,19 +1,22 @@
 "use client";
 
 import { use } from "react";
-import Link from "next/link";
 import { useQuery, useMutation } from "convex/react";
+import { ArrowLeft } from "@phosphor-icons/react";
+import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { CalendarFeeds } from "@/components/calendar-feeds";
+import { CalendarExport, CalendarFeeds } from "@/components/calendar-feeds";
 import { AvailabilityCalendar } from "@/components/availability-calendar";
-import { toast } from "sonner";
-import { CalendarDays, ChevronLeft } from "lucide-react";
-import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import {
+  ActionLink,
+  Empty,
+  PageHeader,
+  Widget,
+} from "@/components/ui-system/primitives";
+import { useCurrentAccount } from "@/components/auth/use-account";
 import { errorMessage } from "@/lib/errors";
+import styles from "@/components/booking.module.css";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -21,8 +24,6 @@ interface PageProps {
 
 export default function AvailabilityPage({ params }: PageProps) {
   const { id } = use(params);
-  const { authUserId: userId } = useAuthState();
-
   const convexUser = useCurrentAccount();
   const listing = useQuery(
     api.listings.getById,
@@ -62,74 +63,56 @@ export default function AvailabilityPage({ params }: PageProps) {
     }
   };
 
-  if (
-    listing === undefined ||
-    blocks === undefined ||
-    convexUser === undefined
-  ) {
+  if (listing === undefined || blocks === undefined || convexUser === undefined)
     return (
-      <div className="p-6 max-w-2xl mx-auto space-y-6">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-64 w-full" />
+      <div className="ds-page">
+        <Empty title="Loading availability…" />
       </div>
     );
-  }
 
-  if (!listing) {
+  if (!listing)
     return (
-      <div className="p-6 max-w-2xl mx-auto text-center py-16">
-        <p className="text-slate-500 mb-4">Listing not found.</p>
-        <Button asChild variant="outline">
-          <Link href="/dashboard/landlord/listings">Back to Listings</Link>
-        </Button>
+      <div className="ds-page">
+        <Empty
+          title="Listing not found"
+          action={
+            <ActionLink href="/dashboard/landlord/listings">
+              Back to listings
+            </ActionLink>
+          }
+        />
       </div>
     );
-  }
 
   const isOwner =
     convexUser?._id === listing.landlordId || convexUser?.role === "admin";
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Button
-              asChild
-              variant="ghost"
-              size="sm"
-              className="gap-1 -ml-2 text-slate-500"
-            >
-              <Link href="/dashboard/landlord/listings">
-                <ChevronLeft className="h-4 w-4" />
-                My Listings
-              </Link>
-            </Button>
+    <div className="ds-page">
+      <PageHeader
+        eyebrow="Listings"
+        title="Availability"
+        description={listing.title}
+        action={
+          <div className={styles.actions}>
+            <ActionLink variant="ghost" href="/dashboard/landlord/listings">
+              <ArrowLeft size={14} />
+              Listings
+            </ActionLink>
+            <ActionLink href="/dashboard/landlord/calendar">
+              Host calendar
+            </ActionLink>
+            <ActionLink href={`/dashboard/landlord/listings/${id}/edit`}>
+              Edit listing
+            </ActionLink>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <CalendarDays className="h-6 w-6 text-primary" />
-            Manage Availability
-          </h1>
-          <p className="text-slate-500 text-sm mt-1 truncate max-w-md">
-            {listing.title}
-          </p>
-        </div>
-        <Button asChild variant="outline" size="sm">
-          <Link href={`/dashboard/landlord/listings/${id}/edit`}>
-            Edit Listing
-          </Link>
-        </Button>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Availability Calendar</CardTitle>
-          <p className="text-sm text-slate-500">
-            Block dates when your property is unavailable or already booked.
-            Tenants will see these when browsing your listing.
-          </p>
-        </CardHeader>
-        <CardContent>
+        }
+      />
+      <Widget
+        title="Calendar"
+        description="Block dates when the rental is unavailable. Travelers see blocked dates as unavailable; confirmed stays are added automatically."
+      >
+        <div className={styles.body}>
           <AvailabilityCalendar
             blocks={blocks ?? []}
             syncThrough={listing.calendarSyncThrough}
@@ -148,9 +131,10 @@ export default function AvailabilityPage({ params }: PageProps) {
             }
             editable={isOwner}
           />
-        </CardContent>
-      </Card>
+        </div>
+      </Widget>
       {isOwner && <CalendarFeeds listingId={listing._id} />}
+      {isOwner && <CalendarExport listingId={listing._id} />}
     </div>
   );
 }

@@ -2,6 +2,9 @@
 import Link from "next/link";
 import { usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import { MotionText } from "@/components/public-experience/motion";
+import { isPastAnswerBy, statusLabel } from "@/lib/stays";
+import styles from "@/components/booking.module.css";
 import {
   usePublicAccount,
   AccountSignIn,
@@ -53,16 +56,31 @@ export default function StaysPage() {
       </Link>
       <header>
         <h1>Your stays</h1>
-        <p>Stay requests and the dates you’ve agreed with property owners.</p>
+        <p>
+          Stay requests, special offers and the dates you’ve agreed with owners.
+        </p>
       </header>
       <div className="w-stay-list">
         {results.map((stay) => (
           <article className="w-stay-card" key={stay._id}>
             <div>
-              <span className="w-stay-status" data-status={stay.status}>
-                {stay.status === "accepted"
-                  ? "Owner approved"
-                  : stay.status.replaceAll("_", " ")}
+              <span
+                className={`w-stay-status ${styles.sentenceCase}`}
+                data-status={
+                  stay.status === "offered" && !isPastAnswerBy(stay)
+                    ? "pending"
+                    : stay.status
+                }
+              >
+                <MotionText
+                  text={
+                    isPastAnswerBy(stay)
+                      ? stay.origin === "offer"
+                        ? "Offer expired"
+                        : "Expired"
+                      : statusLabel(stay.status, stay.origin)
+                  }
+                />
               </span>
               <h2>{stay.title}</h2>
               <p>
@@ -77,7 +95,9 @@ export default function StaysPage() {
               className="w-account-pill"
               href={`/dashboard/inquiries/${stay._id}`}
             >
-              View stay details
+              {stay.status === "offered" && !isPastAnswerBy(stay)
+                ? "Review offer"
+                : "View stay details"}
             </Link>
           </article>
         ))}
@@ -97,8 +117,8 @@ export default function StaysPage() {
         </button>
       )}
       <p className="w-stay-footnote">
-        Owner approval does not confirm a signed lease or payment. Review the
-        rental arrangements directly with the owner.
+        A confirmed stay reserves the dates; it is not a signed lease or a
+        payment. Agree the rental arrangements directly with the owner.
       </p>
     </main>
   );

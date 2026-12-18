@@ -49,8 +49,8 @@ export function validateListingDetails(
       details.maxVehicles > 30)
   )
     throw userError("Maximum vehicles must be 0–30.");
-  // checkInInstructions and cancellationPolicy are reserved for area B (00-plan
-  // 1B). Until B validates and stores them, the owner editor cannot set them.
+  // The stay policy (check-in instructions, cancellation policy) is saved by
+  // `bookings.setStayPolicy` only; see `withStayPolicy` below.
   const {
     checkInInstructions: _checkInInstructions,
     cancellationPolicy: _cancellationPolicy,
@@ -92,5 +92,81 @@ export function validateListingDetails(
         throw userError("Facility distance must be 0–500 miles.");
       return { ...facility, name: text(facility.name, "Facility name", 160) };
     }),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Stay policy (area B): private check-in instructions and the public
+// cancellation policy. They are saved through `bookings.setStayPolicy`, not
+// through the listing editor's content save, so editing a door code never
+// sends a listing back to staff review.
+
+export type CancellationPolicy = "flexible" | "moderate" | "strict";
+export const CANCELLATION_POLICIES: Record<
+  CancellationPolicy,
+  { label: string; summary: string }
+> = {
+  flexible: {
+    label: "Flexible",
+    summary:
+      "Full refund of anything paid in advance when the traveler cancels at least 7 days before move-in.",
+  },
+  moderate: {
+    label: "Moderate",
+    summary:
+      "Full refund when the traveler cancels at least 30 days before move-in. After that, the first month is non-refundable.",
+  },
+  strict: {
+    label: "Strict",
+    summary:
+      "The first month is non-refundable once the stay is confirmed. Later months are refunded with 30 days’ notice.",
+  },
+};
+export const CANCELLATION_POLICY_NOTE =
+  "This is the owner’s stated policy. Refunds are arranged directly with the owner; globe does not take payment.";
+export const CHECK_IN_MAX = 2000;
+
+export type StayPolicy = {
+  checkInInstructions?: string;
+  cancellationPolicy?: CancellationPolicy;
+};
+/** Trims and bounds the policy fields; empty instructions are removed. */
+export function validateStayPolicy(policy: StayPolicy): StayPolicy {
+  const instructions = policy.checkInInstructions?.trim() ?? "";
+  if (instructions.length > CHECK_IN_MAX)
+    throw userError(
+      `Check-in instructions must be ${CHECK_IN_MAX.toLocaleString("en-US")} characters or fewer.`,
+    );
+  if (
+    policy.cancellationPolicy !== undefined &&
+    !(policy.cancellationPolicy in CANCELLATION_POLICIES)
+  )
+    throw userError("Choose a flexible, moderate or strict cancellation policy.");
+  return {
+    ...(instructions ? { checkInInstructions: instructions } : {}),
+    ...(policy.cancellationPolicy
+      ? { cancellationPolicy: policy.cancellationPolicy }
+      : {}),
+  };
+}
+
+/**
+ * Carries the stored stay policy over a content save. `validateListingDetails`
+ * drops both fields from editor input, so a save that replaces `details` must
+ * re-attach the stored ones or it would erase them (and count as a content
+ * change). Use: `withStayPolicy(validateListingDetails(input), listing.details)`.
+ */
+export function withStayPolicy(
+  details: ListingDetails,
+  stored: Pick<ListingDetails, "checkInInstructions" | "cancellationPolicy"> | undefined,
+): ListingDetails {
+  return {
+    ...details,
+    ...(stored?.checkInInstructions !== undefined
+      ? { checkInInstructions: stored.checkInInstructions }
+      : {}),
+    ...(stored?.cancellationPolicy !== undefined
+      ? { cancellationPolicy: stored.cancellationPolicy }
+      : {}),
   };
 }

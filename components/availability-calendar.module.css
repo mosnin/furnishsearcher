@@ -1,0 +1,226 @@
+/*
+ * Rental availability calendar. Used read-only on the public property page
+ * (Instrument Sans, 16px) and editable in the owner dashboard (13px), so sizes
+ * follow the surrounding font and colors stay in Globe's monochrome palette:
+ * booked matches the host calendar's charcoal bar, blocked its light grey.
+ */
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  user-select: none;
+}
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.filterChecks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.note {
+  margin: 0;
+  font-size: 0.875em;
+  color: #777;
+}
+.nav,
+.weekdays,
+.grid {
+  /* A month stays a compact block; stretched over a wide panel the days drift apart. */
+  max-width: 560px;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.nav strong {
+  font-weight: 600;
+}
+.weekdays,
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.weekdays span {
+  text-align: center;
+  font-size: 0.8125em;
+  color: #777;
+  padding: 2px 0;
+}
+.day {
+  height: 36px;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+.day[data-muted] {
+  color: #a4a4a4;
+}
+.day[data-today] {
+  box-shadow: inset 0 0 0 1px #303030;
+}
+.day[data-block="unavailable"] {
+  background: #e3e3e6;
+  color: #444;
+  text-decoration: line-through;
+  text-decoration-color: #a4a4a4;
+}
+.day[data-block="booked"] {
+  background: #303030;
+  color: #fff;
+}
+.day[data-editable] {
+  cursor: pointer;
+}
+.day[data-selected] {
+  background: #ededed;
+  color: #303030;
+  text-decoration: none;
+  box-shadow: inset 0 0 0 1px #303030;
+}
+.day[data-anchor] {
+  background: #303030;
+  color: #fff;
+  text-decoration: none;
+}
+.day:focus-visible {
+  outline: 2px solid var(--ds-focus, #2563eb);
+  outline-offset: 1px;
+}
+.day:disabled {
+  cursor: default;
+}
+@media (hover: hover) {
+  .day[data-editable]:not([data-block]):not([data-selected]):not([data-anchor]):hover {
+    background: #f4f4f4;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .day {
+    transition: background-color var(--motion-fast, 150ms) var(--motion-ease, ease);
+  }
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 0.875em;
+  color: #777;
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.swatchUnavailable {
+  background: #e3e3e6;
+}
+.swatchBooked {
+  background: #303030;
+}
+.swatchOpen {
+  background: #fff;
+  border: 1px solid #c9c9c9;
+}
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ds-line, #e8e8ed);
+}
+.typeChoice,
+.selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.selection > span {
+  color: var(--ds-muted, #616161);
+  margin-right: 4px;
+}
+.fields,
+.rowEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 520px;
+}
+.rowEditor {
+  flex-basis: 100%;
+  padding-top: 10px;
+  border-top: 1px solid #ebebeb;
+}
+.dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.list h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ds-muted, #616161);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid var(--ds-line, #e8e8ed);
+  border-radius: 8px;
+}
+.rowMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.rowMain strong {
+  font-weight: 550;
+}
+.rowDates {
+  font-variant-numeric: tabular-nums;
+}
+.rowNote {
+  color: var(--ds-muted, #616161);
+}
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+@media (max-width: 540px) {
+  .day {
+    height: 34px;
+  }
+  .dates {
+    grid-template-columns: 1fr;
+  }
+}

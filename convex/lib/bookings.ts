@@ -6,6 +6,8 @@ import { DAY, isAvailable, validateStay } from "../../lib/stays";
 import type { Infer } from "convex/values";
 import { eventAction } from "../validators/bookings";
 import { userError } from "./errors";
+import { notify } from "./notify";
+import { bookingEventTitle, stayRange } from "../../lib/stays";
 export async function requireBooking(
   ctx: QueryCtx | MutationCtx,
   id: Id<"bookingInquiries">,
@@ -123,13 +125,17 @@ export async function recordBookingEvent(
     moveIn?: number;
     moveOut?: number;
     revision?: number;
+    /** false suppresses the email (the row is still recorded). */
     notify?: boolean;
+    /** false suppresses the in-app notification. */
+    inApp?: boolean;
   } = {},
 ) {
+  const recipientId = actorId === i.tenantId ? i.landlordId : i.tenantId;
   const id = await ctx.db.insert("bookingEvents", {
     inquiryId: i._id,
     actorId,
-    recipientId: actorId === i.tenantId ? i.landlordId : i.tenantId,
+    recipientId,
     action,
     reason,
     beforeMoveIn: i.moveIn,
@@ -143,7 +149,32 @@ export async function recordBookingEvent(
   });
   if (extra.notify !== false)
     await ctx.scheduler.runAfter(0, internal.bookingEmails.deliver, { id });
+  if (extra.inApp !== false) await notifyBookingEvent(ctx, i, recipientId, action, extra);
   return id;
+}
+/**
+ * In-app notification for a booking event (00-plan section 5 contract). One
+ * unread row per booking: later events refresh it instead of stacking.
+ */
+export async function notifyBookingEvent(
+  ctx: MutationCtx,
+  i: Doc<"bookingInquiries">,
+  userId: Id<"users">,
+  action: Infer<typeof eventAction>,
+  extra: { moveIn?: number; moveOut?: number; title?: string } = {},
+) {
+  const listing = await ctx.db.get(i.listingId);
+  await notify(ctx, {
+    userId,
+    kind: `booking_${action}`,
+    title: extra.title ?? bookingEventTitle(action, i.origin),
+    body: `${listing?.title ?? "Your stay"} · ${stayRange(
+      extra.moveIn ?? i.moveIn,
+      extra.moveOut ?? i.moveOut,
+    )}`,
+    href: `/dashboard/inquiries/${i._id}`,
+    groupKey: `booking:${i._id}`,
+  });
 }
 export async function supersedePending(
   ctx: MutationCtx,
