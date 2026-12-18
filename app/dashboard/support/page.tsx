@@ -2,7 +2,20 @@
 import Link from "next/link";
 import { useConvexAuth, usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Button } from "@/components/ui/button";
+import {
+  PageHeader,
+  Panel,
+  Empty,
+  ActionLink,
+} from "@/components/ui-system/primitives";
+import {
+  CaseState,
+  DirectoryFoot,
+  caseKinds,
+  formatDateTime,
+  subjectLabel,
+} from "@/components/admin/admin-ui";
+
 export default function SupportCasesPage() {
   const { isAuthenticated } = useConvexAuth();
   const { results, status, loadMore } = usePaginatedQuery(
@@ -11,42 +24,68 @@ export default function SupportCasesPage() {
     { initialNumItems: 20 },
   );
   return (
-    <div className="max-w-4xl mx-auto p-6 space-y-5">
-      <h1 className="text-2xl font-bold">Your support cases</h1>
-      <p className="text-sm text-slate-500">
-        Follow up on cases and reports submitted while signed in. Staff notes
-        and other people’s cases are private.
-      </p>
-      <Link href="/contact" className="inline-block underline">
-        Start a support case
-      </Link>
-      {status === "LoadingFirstPage" ? (
-        <p>Loading cases…</p>
-      ) : results.length === 0 ? (
-        <p>No support cases yet.</p>
-      ) : (
-        <ul className="divide-y rounded-xl border bg-white">
-          {results.map((c) => (
-            <li key={c._id} className="p-4">
-              <Link
-                className="font-medium underline"
-                href={`/dashboard/support/${c._id}`}
-              >
-                {c.subject}
-              </Link>
-              <p className="text-sm text-slate-500 capitalize">
-                {c.status} · {new Date(c.createdAt).toLocaleDateString()}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-      {status === "CanLoadMore" && (
-        <Button variant="outline" onClick={() => loadMore(20)}>
-          Load more cases
-        </Button>
-      )}
-      {status === "LoadingMore" && <p>Loading…</p>}
+    <div className="ds-page">
+      <PageHeader
+        title="Support cases"
+        description="Follow up on cases and reports you sent while signed in. Staff notes stay private."
+        action={
+          <ActionLink variant="primary" href="/contact">
+            Contact support
+          </ActionLink>
+        }
+      />
+      <Panel>
+        {status === "LoadingFirstPage" ? (
+          <Empty title="Loading cases…" />
+        ) : !results.length ? (
+          <Empty
+            title="No support cases yet"
+            action={<ActionLink href="/contact">Contact support</ActionLink>}
+          >
+            Questions you send and listings or messages you report appear here.
+          </Empty>
+        ) : (
+          <div
+            className="ds-table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label="Your support cases"
+          >
+            <table className="ds-table">
+              <thead>
+                <tr>
+                  <th>Case</th>
+                  <th>Type</th>
+                  <th>Status</th>
+                  <th>Updated</th>
+                </tr>
+              </thead>
+              <tbody>
+                {results.map((c) => (
+                  <tr key={c._id}>
+                    <td>
+                      <Link href={`/dashboard/support/${c._id}`}>
+                        <strong>{subjectLabel(c.subject)}</strong>
+                      </Link>
+                    </td>
+                    <td>{caseKinds[c.kind]}</td>
+                    <td>
+                      <CaseState status={c.status} />
+                    </td>
+                    <td>{formatDateTime(c.updatedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <DirectoryFoot
+          status={status}
+          loaded={results.length}
+          noun={results.length === 1 ? "case" : "cases"}
+          onMore={() => loadMore(20)}
+        />
+      </Panel>
     </div>
   );
 }

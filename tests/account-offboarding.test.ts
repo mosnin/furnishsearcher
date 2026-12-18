@@ -360,7 +360,9 @@ it("treats a deletion before onboarding as final and leaves unrelated users avai
 it("revokes a deleted staff account's authority and retains the row for financial history", async () => {
   const f = await fixture();
   await f.remove("user_staff");
-  await expect(f.staff.query(api.users.getAll, {})).resolves.toEqual([]);
+  await expect(
+    f.staff.query(api.admin.users, { paginationOpts: { cursor: null, numItems: 5 } }),
+  ).rejects.toThrow();
   await expect(
     f.staff.mutation(api.users.updateRole, {
       userId: f.ids.tenant,

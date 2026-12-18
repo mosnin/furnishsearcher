@@ -1,16 +1,35 @@
 "use node";
 import { internalAction, action } from "./_generated/server";
-import { api, internal } from "./_generated/api";
+import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { Resend } from "resend";
 import { userError } from "./lib/errors";
+import { verifyTurnstile } from "./lib/turnstile";
 
 const resend = {
   get emails() {
     return new Resend(process.env.RESEND_API_KEY).emails;
   },
 };
-const FROM = process.env.EMAIL_FROM ?? "noreply@furnishfinder.com";
+
+/**
+ * Transactional mail settings. Every sender needs RESEND_API_KEY and EMAIL_FROM,
+ * and every link is built from NEXT_PUBLIC_APP_URL (04 H4). A missing setting
+ * skips the email; it never falls back to another domain.
+ */
+function mailConfig() {
+  const key = process.env.RESEND_API_KEY,
+    from = process.env.EMAIL_FROM,
+    base = process.env.NEXT_PUBLIC_APP_URL;
+  if (!key || !from || !base) return null;
+  try {
+    const url = new URL(base);
+    if (url.protocol !== "https:" && url.hostname !== "localhost") return null;
+  } catch {
+    return null;
+  }
+  return { from, link: (path: string) => new URL(path, base).toString() };
+}
 
 // ---------------------------------------------------------------------------
 // Internal action — not publicly callable. Triggered by the sendMessage
@@ -31,19 +50,19 @@ export const sendNewMessageNotification = internalAction({
       internal.messages.legacyNotificationConversation,
       { conversationId: args.conversationId, email: args.toEmail },
     );
-    if (
-      !conversationId ||
-      !process.env.RESEND_API_KEY ||
-      !process.env.EMAIL_FROM ||
-      !process.env.NEXT_PUBLIC_APP_URL
-    )
-      return null;
+    const config = mailConfig();
+    if (!conversationId || !config) return null;
     try {
       await resend.emails.send({
-        from: process.env.EMAIL_FROM,
+        from: config.from,
         to: args.toEmail,
-        subject: `New message about "${args.listingTitle}" — globe`,
-        html: newMessageEmailHtml({ ...args, conversationId }),
+        subject: `New message about "${args.listingTitle}" on globe`,
+        html: newMessageEmailHtml(
+          { ...args, conversationId },
+          config.link(
+            `/dashboard/messages?conv=${encodeURIComponent(conversationId)}`,
+          ),
+        ),
       });
     } catch {
       /* Legacy jobs predate per-message delivery records. */
@@ -80,7 +99,7 @@ export const sendWelcomeEmail = action({
         {
           from: process.env.EMAIL_FROM,
           to: recipient.email,
-          subject: "Welcome to globe!",
+          subject: "Welcome to globe",
           text: `Hi ${recipient.name},\n\nWelcome! Your account is ready. Sign in to your dashboard to manage your rental search or properties.`,
         },
         { idempotencyKey: `account-welcome-${recipient.userId}` },
@@ -101,13 +120,20 @@ export const sendContactEmail = action({
     email: v.string(),
     subject: v.string(),
     message: v.string(),
+    turnstileToken: v.optional(v.string()),
   },
   returns: v.id("supportCases"),
   handler: async (
     ctx,
     args,
   ): Promise<import("./_generated/dataModel").Id<"supportCases">> => {
-    return ctx.runMutation(api.support.submitContact, args);
+    // Same path as support.submitContactVerified: Turnstile, then the capped insert.
+    const { turnstileToken, ...contact } = args;
+    const verified = await verifyTurnstile(turnstileToken);
+    return ctx.runMutation(internal.support.createContact, {
+      ...contact,
+      verified,
+    });
   },
 });
 
@@ -122,255 +148,113 @@ export const sendListingApprovedEmail = internalAction({
     listingTitle: v.string(),
     listingId: v.string(),
   },
-  handler: async (ctx, args) => {
+  returns: v.null(),
+  handler: async (ctx, args): Promise<null> => {
+    const config = mailConfig();
     const recipient = args.ownerId
       ? await ctx.runQuery(internal.accountOffboarding.activeOwnerRecipient, {
           userId: args.ownerId,
         })
       : null;
-    if (!recipient) return;
+    if (!config || !recipient) return null;
     try {
       await resend.emails.send({
-        from: FROM,
+        from: config.from,
         to: recipient,
-        subject: `Your listing "${args.listingTitle}" is now live!`,
-        html: listingApprovedEmailHtml(args),
+        subject: `Your listing "${args.listingTitle}" is live on globe`,
+        html: noticeHtml({
+          title: "Your listing is live",
+          greeting: args.toName,
+          paragraphs: [
+            `Staff approved <strong>${escapeHtml(args.listingTitle)}</strong>, and it is now visible to travelers on globe.`,
+            "Travelers can message you about it. You get an email for each new message when message emails are on.",
+          ],
+          action: {
+            label: "View listing",
+            href: config.link(`/listings/${encodeURIComponent(args.listingId)}`),
+          },
+        }),
       });
     } catch (e) {
       console.error("Failed to send listing approved email:", e);
     }
+    return null;
   },
 });
 
 // ---------------------------------------------------------------------------
-// HTML template helpers
+// Internal action — waitlist confirmations (waitlist.join) and invites
+// (admin.inviteFromWaitlist).
 // ---------------------------------------------------------------------------
-
-interface NewMessageArgs {
-  toName: string;
-  fromName: string;
-  listingTitle: string;
-  messagePreview: string;
-  conversationId: string;
-}
-
-function newMessageEmailHtml(args: NewMessageArgs): string {
-  const preview = args.messagePreview.slice(0, 200);
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>New Message — globe</title>
-</head>
-<body style="margin:0;padding:0;background:#f4f6f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#f4f6f9;padding:40px 0;">
-    <tr>
-      <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" role="presentation" style="max-width:600px;width:100%;">
-          <!-- Header -->
-          <tr>
-            <td style="background:#0f2044;border-radius:12px 12px 0 0;padding:28px 40px;text-align:center;">
-              <span style="font-size:22px;font-weight:800;color:#ffffff;letter-spacing:-0.5px;">globe</span>
-            </td>
-          </tr>
-          <!-- Body -->
-          <tr>
-            <td style="background:#ffffff;padding:40px 40px 32px;border-left:1px solid #e5e7eb;border-right:1px solid #e5e7eb;">
-              <p style="margin:0 0 8px;font-size:16px;color:#111827;">Hi ${escapeHtml(args.toName)},</p>
-              <p style="margin:0 0 24px;font-size:16px;color:#374151;line-height:1.6;">
-                <strong>${escapeHtml(args.fromName)}</strong> sent you a message about your listing:
-              </p>
-              <!-- Message preview box -->
-              <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-bottom:32px;">
-                <tr>
-                  <td style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:20px 24px;">
-                    <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.5px;">Listing</p>
-                    <p style="margin:0 0 16px;font-size:16px;font-weight:700;color:#111827;">${escapeHtml(args.listingTitle)}</p>
-                    <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.5px;">Message</p>
-                    <p style="margin:0;font-size:15px;color:#374151;line-height:1.6;">${escapeHtml(preview)}${args.messagePreview.length > 200 ? "…" : ""}</p>
-                  </td>
-                </tr>
-              </table>
-              <!-- CTA -->
-              <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-                <tr>
-                  <td align="center">
-                    <a href="${escapeHtml(`${process.env.NEXT_PUBLIC_APP_URL}/dashboard/messages?conv=${encodeURIComponent(args.conversationId)}`)}"
-                       style="display:inline-block;background:#0f2044;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;padding:14px 36px;border-radius:8px;letter-spacing:0.2px;">
-                      View Message
-                    </a>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          <!-- Footer -->
-          <tr>
-            <td style="background:#f9fafb;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px;padding:20px 40px;text-align:center;">
-              <p style="margin:0;font-size:13px;color:#9ca3af;line-height:1.5;">
-                You're receiving this because you're a landlord on globe.<br />
-                &copy; ${new Date().getFullYear()} globe. All rights reserved.
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
-}
-
-interface WelcomeArgs {
-  toName: string;
-  role: "tenant" | "landlord" | "admin";
-}
-
-function welcomeEmailHtml(args: WelcomeArgs): string {
-  const isTenant = args.role === "tenant";
-  const headline = isTenant
-    ? "Welcome! Start searching 300,000+ furnished rentals."
-    : "Welcome! Ready to list your property?";
-  const bodyText = isTenant
-    ? "Find your perfect furnished rental from verified landlords — no booking fees, no hassle. Browse thousands of listings and move in fast."
-    : "Connect directly with quality tenants. List your furnished property in minutes and start receiving enquiries today — with no platform fees.";
-  const ctaText = isTenant ? "Browse Listings" : "Create Your First Listing";
-  const ctaHref = isTenant
-    ? "https://furnishfinder.com/listings"
-    : "https://furnishfinder.com/dashboard/landlord";
-  const accentColor = isTenant ? "#2563eb" : "#059669";
-
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Welcome to globe!</title>
-</head>
-<body style="margin:0;padding:0;background:#f4f6f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#f4f6f9;padding:40px 0;">
-    <tr>
-      <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" role="presentation" style="max-width:600px;width:100%;">
-          <!-- Header -->
-          <tr>
-            <td style="background:#0f2044;border-radius:12px 12px 0 0;padding:28px 40px;text-align:center;">
-              <span style="font-size:22px;font-weight:800;color:#ffffff;letter-spacing:-0.5px;">globe</span>
-            </td>
-          </tr>
-          <!-- Body -->
-          <tr>
-            <td style="background:#ffffff;padding:40px 40px 32px;border-left:1px solid #e5e7eb;border-right:1px solid #e5e7eb;">
-              <p style="margin:0 0 8px;font-size:16px;color:#111827;">Hi ${escapeHtml(args.toName)},</p>
-              <h1 style="margin:0 0 20px;font-size:24px;font-weight:800;color:#0f2044;line-height:1.3;">
-                ${headline}
-              </h1>
-              <p style="margin:0 0 32px;font-size:16px;color:#374151;line-height:1.7;">
-                ${bodyText}
-              </p>
-              <!-- CTA -->
-              <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-                <tr>
-                  <td align="center">
-                    <a href="${ctaHref}"
-                       style="display:inline-block;background:${accentColor};color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;padding:14px 36px;border-radius:8px;letter-spacing:0.2px;">
-                      ${ctaText}
-                    </a>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          <!-- Footer -->
-          <tr>
-            <td style="background:#f9fafb;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px;padding:20px 40px;text-align:center;">
-              <p style="margin:0;font-size:13px;color:#9ca3af;line-height:1.5;">
-                &copy; ${new Date().getFullYear()} globe. All rights reserved.
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
-}
-
-interface ListingApprovedArgs {
-  toName: string;
-  listingTitle: string;
-  listingId: string;
-}
-
-function listingApprovedEmailHtml(args: ListingApprovedArgs): string {
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Your Listing is Live — globe</title>
-</head>
-<body style="margin:0;padding:0;background:#f4f6f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#f4f6f9;padding:40px 0;">
-    <tr>
-      <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" role="presentation" style="max-width:600px;width:100%;">
-          <!-- Header -->
-          <tr>
-            <td style="background:#0f2044;border-radius:12px 12px 0 0;padding:28px 40px;text-align:center;">
-              <span style="font-size:22px;font-weight:800;color:#ffffff;letter-spacing:-0.5px;">globe</span>
-            </td>
-          </tr>
-          <!-- Body -->
-          <tr>
-            <td style="background:#ffffff;padding:40px 40px 32px;border-left:1px solid #e5e7eb;border-right:1px solid #e5e7eb;">
-              <!-- Status badge -->
-              <div style="display:inline-block;background:#d1fae5;color:#065f46;font-size:13px;font-weight:700;padding:6px 14px;border-radius:999px;margin-bottom:20px;letter-spacing:0.3px;">
-                APPROVED &amp; LIVE
-              </div>
-              <h1 style="margin:0 0 8px;font-size:24px;font-weight:800;color:#0f2044;">
-                Your listing is live!
-              </h1>
-              <p style="margin:0 0 20px;font-size:16px;color:#374151;line-height:1.6;">
-                Hi ${escapeHtml(args.toName)}, your property <strong>${escapeHtml(args.listingTitle)}</strong> has been approved by our team and is now publicly visible on globe.
-              </p>
-              <p style="margin:0 0 32px;font-size:16px;color:#374151;line-height:1.6;">
-                Tenants can now find and contact you directly. You'll receive an email notification whenever someone sends you a message.
-              </p>
-              <!-- CTA -->
-              <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-                <tr>
-                  <td align="center">
-                    <a href="https://furnishfinder.com/listings/${escapeHtml(args.listingId)}"
-                       style="display:inline-block;background:#0f2044;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;padding:14px 36px;border-radius:8px;letter-spacing:0.2px;">
-                      View Listing
-                    </a>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          <!-- Footer -->
-          <tr>
-            <td style="background:#f9fafb;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px;padding:20px 40px;text-align:center;">
-              <p style="margin:0;font-size:13px;color:#9ca3af;line-height:1.5;">
-                &copy; ${new Date().getFullYear()} globe. All rights reserved.
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
-}
-
-// ---------------------------------------------------------------------------
-// Utility
-// ---------------------------------------------------------------------------
+export const sendWaitlistEmail = internalAction({
+  args: {
+    kind: v.union(v.literal("joined"), v.literal("already"), v.literal("invite")),
+    email: v.string(),
+    name: v.optional(v.string()),
+    position: v.optional(v.number()),
+    capped: v.optional(v.boolean()),
+    key: v.string(),
+  },
+  returns: v.null(),
+  handler: async (_ctx, args): Promise<null> => {
+    const config = mailConfig();
+    if (!config) return null;
+    const place =
+      args.position === undefined
+        ? ""
+        : `${args.capped ? `${args.position.toLocaleString("en-US")}+` : args.position.toLocaleString("en-US")}`;
+    const content =
+      args.kind === "invite"
+        ? {
+            subject: "Your globe invite is ready",
+            title: "Your invite is ready",
+            paragraphs: [
+              "Thanks for waiting. You can now create your globe account with this email address.",
+              "Sign up to search monthly stays or list a furnished home.",
+            ],
+            action: { label: "Create your account", href: config.link("/sign-up") },
+          }
+        : args.kind === "already"
+          ? {
+              subject: "You are already on the globe waitlist",
+              title: "You are already on the list",
+              paragraphs: [
+                `Someone, probably you, tried to join again with this address. You are still number ${place} on the waitlist, and nothing changed.`,
+                "We will email you when your invite is ready.",
+              ],
+              action: { label: "Visit globe", href: config.link("/") },
+            }
+          : {
+              subject: "You are on the globe waitlist",
+              title: "You are on the list",
+              paragraphs: [
+                `Thanks for joining. You are number ${place} on the waitlist.`,
+                "We will email you when your invite is ready.",
+              ],
+              action: { label: "Visit globe", href: config.link("/") },
+            };
+    try {
+      await resend.emails.send(
+        {
+          from: config.from,
+          to: args.email,
+          subject: content.subject,
+          html: noticeHtml({
+            title: content.title,
+            greeting: args.name ?? "there",
+            paragraphs: content.paragraphs,
+            action: content.action,
+            footer: "You are receiving this because this address joined the globe waitlist.",
+          }),
+        },
+        { idempotencyKey: args.key },
+      );
+    } catch (e) {
+      console.error("Failed to send waitlist email:", e);
+    }
+    return null;
+  },
+});
 
 // ---------------------------------------------------------------------------
 // Internal action — scheduled by rejectListing mutation.
@@ -382,23 +266,37 @@ export const sendListingRejectedEmail = internalAction({
     toName: v.string(),
     listingTitle: v.string(),
   },
-  handler: async (ctx, args) => {
+  returns: v.null(),
+  handler: async (ctx, args): Promise<null> => {
+    const config = mailConfig();
     const recipient = args.ownerId
       ? await ctx.runQuery(internal.accountOffboarding.activeOwnerRecipient, {
           userId: args.ownerId,
         })
       : null;
-    if (!recipient) return;
+    if (!config || !recipient) return null;
     try {
       await resend.emails.send({
-        from: FROM,
+        from: config.from,
         to: recipient,
-        subject: `Update on your listing "${args.listingTitle}" — globe`,
-        html: listingRejectedEmailHtml(args),
+        subject: `Update on your listing "${args.listingTitle}" on globe`,
+        html: noticeHtml({
+          title: "Your listing needs changes",
+          greeting: args.toName,
+          paragraphs: [
+            `Staff reviewed <strong>${escapeHtml(args.listingTitle)}</strong> and did not approve this revision.`,
+            "Open the listing in your dashboard to read the review note, make the changes and request a new review.",
+          ],
+          action: {
+            label: "Open your listings",
+            href: config.link("/dashboard/landlord/listings"),
+          },
+        }),
       });
     } catch (e) {
       console.error("Failed to send listing rejected email:", e);
     }
+    return null;
   },
 });
 
@@ -427,53 +325,89 @@ export const sendSavedSearchAlerts = internalAction({
 });
 
 // ---------------------------------------------------------------------------
-// HTML template helpers
+// HTML templates. Globe's monochrome look: white card, charcoal button, the
+// lowercase wordmark as text. Every interpolated value is escaped or a URL
+// built from NEXT_PUBLIC_APP_URL.
 // ---------------------------------------------------------------------------
 
-interface ListingRejectedArgs {
-  toName: string;
-  listingTitle: string;
-}
+const FONT =
+  "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
-function listingRejectedEmailHtml(args: ListingRejectedArgs): string {
+/** Trusted HTML fragments only in `paragraphs`; callers escape their values. */
+function noticeHtml(args: {
+  title: string;
+  greeting: string;
+  paragraphs: string[];
+  action: { label: string; href: string };
+  footer?: string;
+}): string {
+  const body = args.paragraphs
+    .map(
+      (p) =>
+        `<p style="margin:0 0 16px;font-size:15px;color:#303030;line-height:1.6;">${p}</p>`,
+    )
+    .join("\n              ");
   return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8" /><title>Listing Update — globe</title></head>
-<body style="margin:0;padding:0;background:#f4f6f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#f4f6f9;padding:40px 0;">
-    <tr><td align="center">
-      <table width="600" cellpadding="0" cellspacing="0" role="presentation" style="max-width:600px;width:100%;">
-        <tr><td style="background:#0f2044;border-radius:12px 12px 0 0;padding:28px 40px;text-align:center;">
-          <span style="font-size:22px;font-weight:800;color:#ffffff;">globe</span>
-        </td></tr>
-        <tr><td style="background:#ffffff;padding:40px;border-left:1px solid #e5e7eb;border-right:1px solid #e5e7eb;">
-          <div style="display:inline-block;background:#fee2e2;color:#991b1b;font-size:13px;font-weight:700;padding:6px 14px;border-radius:999px;margin-bottom:20px;">
-            LISTING NOT APPROVED
-          </div>
-          <p style="margin:0 0 16px;font-size:16px;color:#111827;">Hi ${escapeHtml(args.toName)},</p>
-          <p style="margin:0 0 16px;font-size:16px;color:#374151;line-height:1.6;">
-            After review, your listing <strong>${escapeHtml(args.listingTitle)}</strong> did not meet our listing guidelines and has not been approved.
-          </p>
-          <p style="margin:0 0 32px;font-size:16px;color:#374151;line-height:1.6;">
-            Common reasons include incomplete information, photos that don't meet our quality standards, or pricing outside our accepted range. You're welcome to edit and resubmit your listing.
-          </p>
-          <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
-            <tr><td align="center">
-              <a href="https://furnishfinder.com/dashboard/landlord/listings"
-                 style="display:inline-block;background:#0f2044;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;padding:14px 36px;border-radius:8px;">
-                Edit &amp; Resubmit
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(args.title)} | globe</title>
+</head>
+<body style="margin:0;padding:0;background:#f7f7f7;font-family:${FONT};">
+  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#f7f7f7;padding:40px 0;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" role="presentation" style="max-width:600px;width:100%;background:#ffffff;border:1px solid #e8e8ed;border-radius:12px;">
+          <tr>
+            <td style="padding:28px 40px 0;">
+              <span style="font-size:22px;font-weight:600;color:#242424;letter-spacing:-1px;">globe</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 40px 32px;">
+              <h1 style="margin:0 0 16px;font-size:22px;font-weight:600;color:#242424;letter-spacing:-0.5px;">${escapeHtml(args.title)}</h1>
+              <p style="margin:0 0 16px;font-size:15px;color:#303030;">Hi ${escapeHtml(args.greeting)},</p>
+              ${body}
+              <a href="${escapeHtml(args.action.href)}"
+                 style="display:inline-block;margin-top:8px;background:#303030;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 24px;border-radius:8px;">
+                ${escapeHtml(args.action.label)}
               </a>
-            </td></tr>
-          </table>
-        </td></tr>
-        <tr><td style="background:#f9fafb;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px;padding:16px 40px;text-align:center;">
-          <p style="margin:0;font-size:13px;color:#9ca3af;">&copy; ${new Date().getFullYear()} globe. All rights reserved.</p>
-        </td></tr>
-      </table>
-    </td></tr>
+            </td>
+          </tr>
+          <tr>
+            <td style="border-top:1px solid #e8e8ed;padding:18px 40px;">
+              <p style="margin:0;font-size:12px;color:#616161;line-height:1.5;">${escapeHtml(args.footer ?? "You are receiving this because you have an account on globe.")}</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
   </table>
 </body>
 </html>`;
+}
+
+interface NewMessageArgs {
+  toName: string;
+  fromName: string;
+  listingTitle: string;
+  messagePreview: string;
+  conversationId: string;
+}
+
+function newMessageEmailHtml(args: NewMessageArgs, href: string): string {
+  const preview = args.messagePreview.slice(0, 200);
+  return noticeHtml({
+    title: "You have a new message",
+    greeting: args.toName,
+    paragraphs: [
+      `<strong>${escapeHtml(args.fromName)}</strong> sent you a message about <strong>${escapeHtml(args.listingTitle)}</strong>:`,
+      `<span style="display:block;border-left:3px solid #e8e8ed;padding-left:12px;color:#616161;">${escapeHtml(preview)}${args.messagePreview.length > 200 ? "…" : ""}</span>`,
+    ],
+    action: { label: "View message", href },
+    footer: "You are receiving this because you list a property on globe.",
+  });
 }
 
 function escapeHtml(str: string): string {

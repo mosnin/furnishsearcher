@@ -1,17 +1,16 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "convex/react";
 import type { Id } from "@/convex/_generated/dataModel";
 import { api } from "@/convex/_generated/api";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { ArrowSquareOut, MapPin } from "@phosphor-icons/react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+  Button,
+  Input,
+  Modal,
+  Status,
+} from "@/components/ui-system/primitives";
+import { Textarea } from "@/components/admin/admin-ui";
 import { PublicationStatus } from "./publication-status";
 import { toast } from "sonner";
 import { errorMessage } from "@/lib/errors";
@@ -19,6 +18,7 @@ export function StaffListingReview({ id }: { id: Id<"listings"> }) {
   const [open, setOpen] = useState(false),
     [note, setNote] = useState(""),
     [busy, setBusy] = useState(false);
+  const focus = useRef<HTMLElement | null>(null);
   const state = useQuery(api.publication.getReadiness, open ? { id } : "skip"),
     approve = useMutation(api.listings.approveListing),
     reject = useMutation(api.listings.rejectListing);
@@ -31,7 +31,7 @@ export function StaffListingReview({ id }: { id: Id<"listings"> }) {
     [workflowId, setWorkflowId] = useState("");
   async function changeIdentity(action: "hold" | "recheck" | "recover") {
     if (!identity || note.trim().length < 3) {
-      toast.error("Enter a review note first.");
+      toast.error("Enter a review note first");
       return;
     }
     setBusy(true);
@@ -48,9 +48,7 @@ export function StaffListingReview({ id }: { id: Id<"listings"> }) {
           : "Provider recheck requested. Identity is not confirmed until the result returns.",
       );
     } catch (error) {
-      toast.error(
-        errorMessage(error, "Could not update identity review."),
-      );
+      toast.error(errorMessage(error, "Could not update identity review."));
     } finally {
       setBusy(false);
     }
@@ -69,7 +67,7 @@ export function StaffListingReview({ id }: { id: Id<"listings"> }) {
       reviewedRevision === null ||
       note.trim().length < 3
     ) {
-      toast.error("Enter a review note.");
+      toast.error("Enter a review note first");
       return;
     }
     setBusy(true);
@@ -82,109 +80,113 @@ export function StaffListingReview({ id }: { id: Id<"listings"> }) {
         });
         toast.success(
           result.live
-            ? "Approved and live."
-            : "Content approved; other publication requirements remain.",
+            ? "Approved and live"
+            : "Content approved. Other publication requirements remain.",
         );
       } else {
         await reject({ id, expectedRevision: reviewedRevision, note });
-        toast.success("Rejection recorded.");
+        toast.success("Revision rejected");
       }
       setOpen(false);
       setNote("");
     } catch (error) {
-      toast.error(
-        errorMessage(error, "Could not record review."),
-      );
+      toast.error(errorMessage(error, "Could not record review."));
     } finally {
       setBusy(false);
     }
   }
+  const blocked = busy || !state || stale || reviewedRevision === null;
   return (
     <>
       <Button
-        variant="outline"
-        size="sm"
-        onClick={() => {
+        variant="secondary"
+        onClick={(event) => {
+          focus.current = event.currentTarget;
           setReviewedRevision(null);
           setOpen(true);
         }}
       >
         Review
       </Button>
-      <Dialog
+      <Modal
         open={open}
         onOpenChange={(value) => {
           if (!busy) setOpen(value);
         }}
+        title="Review listing content"
+        description="Check this exact revision in the private preview. Approving content does not verify identity or grant paid access, and cannot publish a listing the owner hid."
+        className="ds-dialog--wide"
+        finalFocus={focus}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Review listing content</DialogTitle>
-            <DialogDescription>
-              Review this exact revision in the property preview. Approving
-              content does not grant identity verification or paid access, and
-              cannot override an owner-hidden listing.
-            </DialogDescription>
-          </DialogHeader>
-          <a
-            href={`/listings/${id}`}
-            target="_blank"
-            rel="noreferrer"
-            className="underline text-sm"
-          >
-            Open private property preview
-          </a>
-          <a
-            className="underline text-sm"
-            href={`/dashboard/landlord/listings/${id}/location`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Inspect private address and map location
-          </a>
-          <PublicationStatus state={state} />
+        <div className="ds-dialog-body ds-admin-list">
+          <div className="ds-admin-actions">
+            <a
+              className="ds-button ds-button--secondary"
+              href={`/listings/${id}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <ArrowSquareOut size={14} /> Private preview
+            </a>
+            <a
+              className="ds-button ds-button--ghost"
+              href={`/dashboard/landlord/listings/${id}/location`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <MapPin size={14} /> Private address and map
+            </a>
+          </div>
+          {!state ? (
+            <p className="ds-caption">Loading this revision…</p>
+          ) : (
+            <div className="ds-admin-note">
+              <PublicationStatus state={state} />
+            </div>
+          )}
           {stale && (
-            <p role="alert" className="text-sm text-red-700">
-              The content changed while this review was open. Reopen the review
-              and inspect the new revision.
+            <p role="alert" className="ds-admin-alert">
+              The content changed while this review was open. Close it, reopen
+              the review and check the new revision.
             </p>
           )}
-          <label className="text-sm font-medium">
+          <label className="ds-field">
             Review note
             <Textarea
               value={note}
               onChange={(event) => setNote(event.target.value)}
               maxLength={2000}
               disabled={busy}
+              placeholder="What you checked. The owner sees this note."
             />
           </label>
           {identity && (
-            <section className="space-y-2 rounded-lg border p-3 text-sm">
-              <h3 className="font-medium">Identity review</h3>
-              <p>
-                Status: {identity.status}
-                {identity.onHold ? " · Staff hold" : ""}
+            <section className="ds-admin-history">
+              <h3>
+                Identity review{" "}
+                <Status tone={identity.onHold ? "critical" : "neutral"}>
+                  {identity.onHold
+                    ? `${identity.status}, staff hold`
+                    : identity.status}
+                </Status>
+              </h3>
+              <p className="ds-caption">
+                These controls use the review note above. Staff cannot mark an
+                identity verified; confirmation comes from the provider.
               </p>
-              <p className="text-xs text-slate-500">
-                These controls use the review note above. A staff decision
-                cannot mark an identity verified; confirmation must come from
-                the provider.
-              </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="ds-admin-actions">
                 <Button
-                  variant="outline"
-                  size="sm"
+                  variant="secondary"
                   disabled={busy}
-                  onClick={() => changeIdentity("hold")}
+                  onClick={() => void changeIdentity("hold")}
                 >
                   Hold identity
                 </Button>
                 {identity.hasProviderSession && (
                   <Button
-                    variant="outline"
-                    size="sm"
+                    variant="secondary"
                     disabled={busy}
-                    onClick={() => changeIdentity("recheck")}
+                    onClick={() => void changeIdentity("recheck")}
                   >
                     Request provider recheck
                   </Button>
@@ -192,58 +194,57 @@ export function StaffListingReview({ id }: { id: Id<"listings"> }) {
               </div>
               {!identity.hasProviderSession && (
                 <>
-                  <p className="text-xs text-slate-500">
-                    For an interrupted start, locate this reference in the
+                  <p className="ds-caption">
+                    For an interrupted start, find this reference in the
                     provider dashboard and enter its account and workflow
-                    references. Do not enter ID document details.
+                    references. Never enter ID document details.
                   </p>
-                  <label>
+                  <label className="ds-field">
                     Provider account reference
-                    <input
-                      className="w-full rounded border px-2 py-1"
+                    <Input
                       maxLength={128}
                       value={accountId}
                       onChange={(event) => setAccountId(event.target.value)}
                     />
                   </label>
-                  <label>
+                  <label className="ds-field">
                     Provider workflow reference
-                    <input
-                      className="w-full rounded border px-2 py-1"
+                    <Input
                       maxLength={128}
                       value={workflowId}
                       onChange={(event) => setWorkflowId(event.target.value)}
                     />
                   </label>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={busy || !accountId || !workflowId}
-                    onClick={() => changeIdentity("recover")}
-                  >
-                    Recover and recheck
-                  </Button>
+                  <div className="ds-admin-actions">
+                    <Button
+                      variant="secondary"
+                      disabled={busy || !accountId || !workflowId}
+                      onClick={() => void changeIdentity("recover")}
+                    >
+                      Recover and recheck
+                    </Button>
+                  </div>
                 </>
               )}
             </section>
           )}
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="outline"
-              disabled={busy || !state || stale || reviewedRevision === null}
-              onClick={() => decide(false)}
-            >
-              Reject revision
-            </Button>
-            <Button
-              disabled={busy || !state || stale || reviewedRevision === null}
-              onClick={() => decide(true)}
-            >
-              Approve content
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+        </div>
+        <footer className="ds-dialog-footer">
+          <Button
+            variant="secondary"
+            disabled={blocked || note.trim().length < 3}
+            onClick={() => void decide(false)}
+          >
+            Reject revision
+          </Button>
+          <Button
+            disabled={blocked || note.trim().length < 3}
+            onClick={() => void decide(true)}
+          >
+            Approve content
+          </Button>
+        </footer>
+      </Modal>
     </>
   );
 }

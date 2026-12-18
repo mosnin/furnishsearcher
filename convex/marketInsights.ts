@@ -1,5 +1,9 @@
 import { v } from "convex/values";
 import { mutation, query, internalMutation } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
+import { findActiveUser } from "./lib/auth";
+import { isUserError } from "./lib/errors";
+import { rateLimit } from "./lib/rateLimit";
 import { internal } from "./_generated/api";
 import { demandShapeValidator, bucket } from "./validators/market";
 import {
@@ -7,12 +11,13 @@ import {
   MARKET_DAY,
   MIN_MARKET_CONTRIBUTORS,
   mergeBuckets,
+  shapeBuckets,
   type DemandShape,
 } from "../lib/market-insights";
 import { PROPERTY_TYPES, AMENITIES } from "../lib/search-options";
 import {
-  recordDemand,
   marketHash,
+  marketState,
   currentSupply,
   marketMode,
 } from "./lib/market";
@@ -60,6 +65,74 @@ function validated(shape: DemandShape) {
     amenities: [...new Set(shape.amenities)].sort(),
   };
 }
+/**
+ * Search demand writes to the platform-wide `all` row are spread over this many
+ * shard rows (`<mode>|all#<n>`), so concurrent searches do not contend on one
+ * document; `overview` sums them (04 M3).
+ */
+const DEMAND_SHARDS = 8;
+/** Anonymous searches recorded per UTC day, across all browsers, per shard. */
+const ANON_SEARCHES_PER_SHARD = 250;
+
+async function recordSearchDemand(
+  ctx: MutationCtx,
+  actor: string,
+  shape: DemandShape,
+  shard: number,
+) {
+  await marketState(ctx);
+  const day = Math.floor(Date.now() / MARKET_DAY) * MARKET_DAY;
+  let cityScope: string | undefined;
+  if (shape.city && shape.state) {
+    try {
+      cityScope = marketScope(shape.city, shape.state);
+    } catch {
+      /* Legacy location data does not block recording. */
+    }
+  }
+  const mode = marketMode(),
+    hashed = await marketHash(`${mode}:${actor}`),
+    buckets = shapeBuckets(shape);
+  for (const rawScope of ["all", ...(cityScope ? [cityScope] : [])]) {
+    const scope = `${mode}|${rawScope}`;
+    const rowScope = rawScope === "all" ? `${scope}#${shard}` : scope;
+    const row = await ctx.db
+      .query("marketDemandDays")
+      .withIndex("by_scope", (q) =>
+        q.eq("scope", rowScope).eq("kind", "search").eq("day", day),
+      )
+      .unique();
+    if (row)
+      await ctx.db.patch(row._id, {
+        count: row.count + 1,
+        buckets: mergeBuckets(row.buckets, buckets),
+      });
+    else
+      await ctx.db.insert("marketDemandDays", {
+        scope: rowScope,
+        kind: "search",
+        day,
+        count: 1,
+        buckets,
+      });
+    // Contributors are one row per actor, so they stay on the unsharded scope.
+    const member = await ctx.db
+      .query("marketContributors")
+      .withIndex("by_actor", (q) =>
+        q.eq("scope", scope).eq("kind", "search").eq("actor", hashed),
+      )
+      .unique();
+    if (member) await ctx.db.patch(member._id, { lastSeen: day });
+    else
+      await ctx.db.insert("marketContributors", {
+        scope,
+        kind: "search",
+        actor: hashed,
+        lastSeen: day,
+      });
+  }
+}
+
 export const recordSearch = mutation({
   args: { clientId: v.string(), shape: demandShapeValidator },
   returns: v.boolean(),
@@ -70,12 +143,18 @@ export const recordSearch = mutation({
       )
     )
       throw new Error("Invalid observation reference");
+    const identity = await ctx.auth.getUserIdentity();
+    const user = identity ? await findActiveUser(ctx, identity.subject) : null;
+    // A signed-in person counts once however many browsers they use; a
+    // signed-out browser id is client-chosen, so it also shares a global budget.
+    const actorKey = user ? `account:${user._id}` : `browser:${args.clientId}`;
     const shape = validated(args.shape),
-      actor = await marketHash(`${marketMode()}:browser:${args.clientId}`),
+      actor = await marketHash(`${marketMode()}:${actorKey}`),
       day = Math.floor(Date.now() / MARKET_DAY) * MARKET_DAY;
     const fingerprint = await marketHash(
       JSON.stringify({ ...shape, city: shape.city?.toLowerCase() }),
     );
+    const shard = parseInt(actor.slice(0, 4), 16) % DEMAND_SHARDS;
     const limit = await ctx.db
       .query("marketSearchLimits")
       .withIndex("by_actor", (q) => q.eq("actor", actor).eq("day", day))
@@ -86,6 +165,17 @@ export const recordSearch = mutation({
         limit.fingerprints.length >= 20)
     )
       return false;
+    if (!user) {
+      try {
+        await rateLimit(ctx, `market:search:anon:${shard}`, {
+          max: ANON_SEARCHES_PER_SHARD,
+          windowMs: MARKET_DAY,
+        });
+      } catch (error) {
+        if (isUserError(error)) return false;
+        throw error;
+      }
+    }
     if (limit)
       await ctx.db.patch(limit._id, {
         fingerprints: [...limit.fingerprints, fingerprint],
@@ -96,7 +186,7 @@ export const recordSearch = mutation({
         day,
         fingerprints: [fingerprint],
       });
-    await recordDemand(ctx, "search", `browser:${args.clientId}`, shape);
+    await recordSearchDemand(ctx, actorKey, shape, shard);
     return true;
   },
 });
@@ -159,17 +249,28 @@ export const overview = query({
         demand.push({ kind, visible: false, count: null, buckets: [] });
         continue;
       }
-      const days = await ctx.db
-        .query("marketDemandDays")
-        .withIndex("by_scope", (q) =>
-          q
-            .eq("scope", demandScope)
-            .eq("kind", kind)
-            .gte("day", from)
-            .lt("day", through),
-        )
-        .take(31);
-      if (days.length > 30) {
+      const days = [];
+      let overflow = false;
+      for (const rowScope of [
+        demandScope,
+        ...(scope === "all"
+          ? Array.from({ length: DEMAND_SHARDS }, (_, n) => `${demandScope}#${n}`)
+          : []),
+      ]) {
+        const rows = await ctx.db
+          .query("marketDemandDays")
+          .withIndex("by_scope", (q) =>
+            q
+              .eq("scope", rowScope)
+              .eq("kind", kind)
+              .gte("day", from)
+              .lt("day", through),
+          )
+          .take(31);
+        if (rows.length > 30) overflow = true;
+        days.push(...rows);
+      }
+      if (overflow) {
         demand.push({ kind, visible: false, count: null, buckets: [] });
         continue;
       }

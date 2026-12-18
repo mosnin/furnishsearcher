@@ -78,22 +78,26 @@ export function ReviewCard({
         {/* Star rating */}
         <StarRating rating={rating} size="sm" showNumeric={false} />
 
-        {title && <h3 className="font-semibold text-slate-900">{title}</h3>}
+        {title && <h3 className="font-semibold text-foreground">{title}</h3>}
         {/* Comment */}
         <p className="text-sm text-muted-foreground leading-relaxed">
           {comment}
         </p>
 
         {response && (
-          <div className="rounded-lg border-l-2 border-slate-300 bg-slate-50 p-3">
-            <p className="text-xs font-medium text-slate-600">
+          <div className="rounded-lg border-l-2 border-border bg-muted p-3">
+            <p className="text-xs font-medium text-muted-foreground">
               Response from the reviewed party ·{" "}
               {formatReviewDate(response.createdAt)}
             </p>
             <p className="whitespace-pre-wrap text-sm mt-1">{response.body}</p>
           </div>
         )}
-        {reviewId && <ReviewActions id={reviewId} />}
+        {reviewId && (
+          <div className="flex flex-wrap items-center gap-2">
+            <ReviewActions id={reviewId} />
+          </div>
+        )}
         {/* Optional listing badge */}
         {listingTitle && (
           <Badge

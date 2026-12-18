@@ -34,6 +34,7 @@ import {
   leadResponse,
 } from "./validators/housing";
 import { isAccountBlocked, requireUser } from "./lib/auth";
+import { rateLimit } from "./lib/rateLimit";
 import {
   listingFits,
   classifyLead,
@@ -124,12 +125,50 @@ async function insertRequest(
   return requestId;
 }
 
+/**
+ * Abuse limits (04 H3). Each request scans every active listing in its area and
+ * can notify every matching host, so volume is capped per account:
+ * - a traveler keeps at most 5 open requests of their own;
+ * - an agency submits at most 3 batches a day and keeps at most 30 open.
+ */
+const MAX_OPEN_REQUESTS = 5;
+const MAX_OPEN_AGENCY_REQUESTS = 30;
+const AGENCY_BATCHES_PER_DAY = 3;
+
+async function openRequests(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  agency: boolean,
+  limit: number,
+) {
+  // Newest first; closed requests are skipped by the filter, and the read stops
+  // as soon as the limit is reached.
+  const rows = await ctx.db
+    .query("housingRequests")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .order("desc")
+    .filter((q) =>
+      q.and(
+        q.eq(q.field("status"), "open"),
+        agency
+          ? q.eq(q.field("requesterType"), "agency")
+          : q.neq(q.field("requesterType"), "agency"),
+      ),
+    )
+    .take(limit);
+  return rows.length;
+}
+
 export const create = mutation({
   args: { userId: v.id("users"), ...housingCriteria },
   returns: v.id("housingRequests"),
   handler: async (ctx, { userId, ...criteria }) => {
     const user = await requireUser(ctx);
     if (user._id !== userId) throw userError("Not authorized");
+    if ((await openRequests(ctx, userId, false, MAX_OPEN_REQUESTS)) >= MAX_OPEN_REQUESTS)
+      throw userError(
+        `You can have up to ${MAX_OPEN_REQUESTS} open housing requests. Close one you no longer need first.`,
+      );
     return insertRequest(ctx, userId, criteria);
   },
 });
@@ -160,6 +199,16 @@ export const createAgency = mutation({
     ) {
       throw userError("Enter an agency name and 1–10 travelers.");
     }
+    const open = await openRequests(ctx, userId, true, MAX_OPEN_AGENCY_REQUESTS);
+    if (open + travelers.length > MAX_OPEN_AGENCY_REQUESTS)
+      throw userError(
+        `Agencies can have up to ${MAX_OPEN_AGENCY_REQUESTS} open housing requests. Close fulfilled ones first.`,
+      );
+    await rateLimit(ctx, `housing:agency:${userId}`, {
+      max: AGENCY_BATCHES_PER_DAY,
+      windowMs: 24 * 60 * 60 * 1000,
+      message: `Agencies can submit up to ${AGENCY_BATCHES_PER_DAY} batches of requests a day. Try again tomorrow.`,
+    });
     const ids: Id<"housingRequests">[] = [];
     for (const traveler of travelers) {
       if (!traveler.name.trim() || traveler.name.length > 100)

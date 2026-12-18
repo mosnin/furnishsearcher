@@ -11,18 +11,61 @@ import {
 } from "@/components/ui-system/primitives";
 import { StaffListingReview } from "@/components/staff-listing-review";
 import { ListingStatus } from "@/components/dashboard/home-widgets";
+import { AccountState, roleLabels } from "@/components/admin/admin-ui";
 import { formatDate } from "@/lib/utils";
+
+const consoles = [
+  {
+    title: "User accounts",
+    detail: "Change account types, suspend accounts and lift suspensions.",
+    href: "/dashboard/admin/users",
+  },
+  {
+    title: "Support & reports",
+    detail: "Answer private cases and place or release holds.",
+    href: "/dashboard/admin/support",
+  },
+  {
+    title: "Review moderation",
+    detail: "Publish, decline or remove submitted reviews and responses.",
+    href: "/dashboard/admin/reviews",
+  },
+  {
+    title: "Stay requests",
+    detail: "Follow stay requests and offers across the platform.",
+    href: "/dashboard/admin/bookings",
+  },
+  {
+    title: "Waitlist",
+    detail: "Invite people from the waitlist and export it as CSV.",
+    href: "/dashboard/admin/waitlist",
+  },
+  {
+    title: "Audit log",
+    detail:
+      "Every suspension, role change, hold, invite and moderation decision.",
+    href: "/dashboard/admin/audit",
+  },
+];
+
+/** "1,000+" when a bounded count reached its cap. */
+const capped = (count: number, cap: boolean) =>
+  `${count.toLocaleString("en-US")}${cap ? "+" : ""}`;
+
 export default function AdminHome() {
-  const listings = useQuery(api.listings.getAll, {});
-  const accounts = useQuery(api.adminAccounts.list, {
+  const overview = useQuery(api.admin.overview, {});
+  const pending = useQuery(api.admin.listings, {
+    status: "pending",
+    paginationOpts: { cursor: null, numItems: 10 },
+  });
+  const accounts = useQuery(api.admin.users, {
     paginationOpts: { cursor: null, numItems: 5 },
   });
-  const pending = listings?.filter((row) => row.status === "pending") ?? [];
   return (
     <div className="ds-page">
       <PageHeader
         title="Platform overview"
-        description="Account administration, listing review and platform support."
+        description="Listing review, accounts, trust and safety, and support."
         action={
           <ActionLink variant="primary" href="/dashboard/admin/users">
             Manage accounts
@@ -31,59 +74,74 @@ export default function AdminHome() {
       />
       <div className="ds-metrics">
         <Metric
-          label="Listings"
-          value={listings?.length ?? "—"}
-          detail="Platform listing records"
-          loading={!listings}
-        />
-        <Metric
           label="Awaiting review"
-          value={pending.length}
-          detail="Current review queue"
-          loading={!listings}
-        />
-        <Metric
-          label="Active records"
           value={
-            listings?.filter((row) => row.status === "active").length ?? "—"
+            overview
+              ? capped(
+                  overview.pendingListings,
+                  overview.listings.pending.capped,
+                )
+              : "—"
           }
-          detail="Stored listing status"
-          loading={!listings}
+          detail="Listings with a pending revision"
+          loading={!overview}
         />
         <Metric
-          label="Recent accounts"
-          value={accounts?.page.length ?? "—"}
-          detail="Up to 5 newest records"
-          loading={!accounts}
+          label="Open cases"
+          value={
+            overview ? capped(overview.cases.count, overview.cases.capped) : "—"
+          }
+          detail="Support cases and reports not yet picked up"
+          loading={!overview}
+        />
+        <Metric
+          label="Waitlist"
+          value={
+            overview
+              ? capped(overview.waiting.count, overview.waiting.capped)
+              : "—"
+          }
+          detail="People waiting for an invite"
+          loading={!overview}
+        />
+        <Metric
+          label="Suspended accounts"
+          value={overview?.suspendedUsers ?? "—"}
+          detail="Accounts blocked by staff"
+          loading={!overview}
         />
       </div>
       <div className="ds-home-grid">
         <Widget
           title="Listing review queue"
+          description="Newest pending revisions first"
           action={
             <ActionLink variant="ghost" href="/dashboard/admin/listings">
               All listings
             </ActionLink>
           }
         >
-          {!listings ? (
+          {!pending ? (
             <Empty title="Loading review queue…" />
-          ) : !pending.length ? (
+          ) : !pending.page.length ? (
             <Empty title="No listings awaiting review">
-              New listing submissions appear here.
+              New listing submissions and edits appear here.
             </Empty>
           ) : (
             <div className="ds-table-wrap">
-              <table className="ds-table">
+              <table className="ds-table ds-admin-compact">
                 <thead>
                   <tr>
                     <th>Listing</th>
+                    <th>Owner</th>
                     <th>Status</th>
-                    <th>Review</th>
+                    <th>
+                      <span className="sr-only">Review</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {pending.slice(0, 10).map((listing) => (
+                  {pending.page.map((listing) => (
                     <tr key={listing._id}>
                       <td>
                         <strong>{listing.title}</strong>
@@ -91,11 +149,14 @@ export default function AdminHome() {
                           {listing.city}, {listing.state}
                         </small>
                       </td>
+                      <td>{listing.landlordName}</td>
                       <td>
                         <ListingStatus status={listing.status} />
                       </td>
                       <td>
-                        <StaffListingReview id={listing._id} />
+                        <div className="ds-row-actions">
+                          <StaffListingReview id={listing._id} />
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -104,35 +165,13 @@ export default function AdminHome() {
             </div>
           )}
           <footer className="ds-widget-footer">
-            Showing up to 10 pending records. Review current content and
-            revision before approving.
+            Up to 10 pending revisions. Check the current revision before
+            approving.
           </footer>
         </Widget>
         <Widget title="Administration">
           <div className="ds-task-list">
-            {[
-              {
-                title: "User accounts",
-                detail:
-                  "Manage traveler, property owner and platform admin profiles.",
-                href: "/dashboard/admin/users",
-              },
-              {
-                title: "Support & reports",
-                detail: "Review private cases, reports and current holds.",
-                href: "/dashboard/admin/support",
-              },
-              {
-                title: "Review moderation",
-                detail: "Review submitted property and traveler feedback.",
-                href: "/dashboard/admin/reviews",
-              },
-              {
-                title: "Platform reports",
-                detail: "Inspect the available platform reporting data.",
-                href: "/dashboard/admin/reports",
-              },
-            ].map((item) => (
+            {consoles.map((item) => (
               <article className="ds-task-row" key={item.href}>
                 <div>
                   <h3>{item.title}</h3>
@@ -144,45 +183,50 @@ export default function AdminHome() {
           </div>
         </Widget>
         <Widget
-          title="Recent accounts"
+          title="Newest accounts"
           className="ds-full"
           action={
             <ActionLink variant="ghost" href="/dashboard/admin/users">
-              All account types
+              All accounts
             </ActionLink>
           }
         >
-          <div className="ds-table-wrap">
-            <table className="ds-table">
-              <thead>
-                <tr>
-                  <th>Account</th>
-                  <th>Type</th>
-                  <th>Joined</th>
-                </tr>
-              </thead>
-              <tbody>
-                {accounts?.page.map((account) => (
-                  <tr key={account.id}>
-                    <td>
-                      <strong>{account.name}</strong>
-                      <small>{account.email}</small>
-                    </td>
-                    <td>
-                      <Status>
-                        {account.role === "admin"
-                          ? "Platform admin"
-                          : account.role === "landlord"
-                            ? "Property owner"
-                            : "Traveler"}
-                      </Status>
-                    </td>
-                    <td>{formatDate(account.createdAt)}</td>
+          {!accounts ? (
+            <Empty title="Loading accounts…" />
+          ) : (
+            <div className="ds-table-wrap">
+              <table className="ds-table">
+                <thead>
+                  <tr>
+                    <th>Account</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Joined</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {accounts.page.map((account) => (
+                    <tr key={account.id}>
+                      <td>
+                        <strong>{account.name}</strong>
+                        <small>{account.email}</small>
+                      </td>
+                      <td>
+                        <Status>{roleLabels[account.role]}</Status>
+                      </td>
+                      <td>
+                        <AccountState
+                          offboarded={account.offboarded}
+                          suspendedAt={account.suspendedAt}
+                        />
+                      </td>
+                      <td>{formatDate(account.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </Widget>
       </div>
     </div>

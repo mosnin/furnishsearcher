@@ -1,0 +1,282 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010006user",
+      "name": "Sam Rivera",
+      "email": "sam.rivera@example.test"
+    }
+  },
+  "results": {
+    "admin:overview": {
+      "capped": false,
+      "cases": {
+        "capped": false,
+        "count": 1
+      },
+      "countCap": 200,
+      "listings": {
+        "active": {
+          "capped": false,
+          "count": 3
+        },
+        "inactive": {
+          "capped": false,
+          "count": 0
+        },
+        "pending": {
+          "capped": false,
+          "count": 1
+        },
+        "rejected": {
+          "capped": false,
+          "count": 0
+        }
+      },
+      "openReports": 1,
+      "pendingListings": 1,
+      "pendingRequests": {
+        "capped": false,
+        "count": 1
+      },
+      "series": [
+        {
+          "day": 1794355200000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1794441600000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1794528000000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1794614400000,
+          "listings": 1,
+          "signups": 0
+        },
+        {
+          "day": 1794700800000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1794787200000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1794873600000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1794960000000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795046400000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795132800000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795219200000,
+          "listings": 1,
+          "signups": 0
+        },
+        {
+          "day": 1795305600000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795392000000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795478400000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795564800000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795651200000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795737600000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795824000000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795910400000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1795996800000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796083200000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796169600000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796256000000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796342400000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796428800000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796515200000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796601600000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796688000000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796774400000,
+          "listings": 0,
+          "signups": 0
+        },
+        {
+          "day": 1796860800000,
+          "listings": 0,
+          "signups": 0
+        }
+      ],
+      "seriesCapped": false,
+      "suspendedUsers": 1,
+      "users": {
+        "admin": {
+          "capped": false,
+          "count": 1
+        },
+        "landlord": {
+          "capped": false,
+          "count": 1
+        },
+        "tenant": {
+          "capped": false,
+          "count": 2
+        }
+      },
+      "waiting": {
+        "capped": false,
+        "count": 3
+      },
+      "waitlistWaiting": 3
+    },
+    "admin:listings": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_id": "000000000000000000010008listings",
+          "approvalStatus": "pending",
+          "city": "Austin",
+          "createdAt": 1795273200000,
+          "landlordId": "000000000000000000000010001users",
+          "landlordName": "Maya Chen",
+          "landlordSuspended": false,
+          "moderationHold": false,
+          "photo": "/media/globe-hero-poster.jpg",
+          "price": 4200,
+          "state": "TX",
+          "status": "pending",
+          "title": "East Cesar Chavez townhouse",
+          "views": 0
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "admin:users": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "createdAt": 1786546800000,
+          "email": "sam.rivera@example.test",
+          "id": "000000000000000000000010004users",
+          "name": "Sam Rivera",
+          "offboarded": false,
+          "role": "admin"
+        },
+        {
+          "createdAt": 1786546800000,
+          "email": "priya.shah@example.test",
+          "id": "000000000000000000000010003users",
+          "name": "Priya Shah",
+          "offboarded": false,
+          "role": "tenant",
+          "suspendedAt": 1796914860001,
+          "suspendedReason": "Asked three hosts to pay a deposit by wire transfer outside globe."
+        },
+        {
+          "createdAt": 1786546800000,
+          "email": "jordan.lee@example.test",
+          "id": "000000000000000000000010002users",
+          "name": "Jordan Lee",
+          "offboarded": false,
+          "role": "tenant"
+        },
+        {
+          "createdAt": 1786546800000,
+          "email": "maya.chen@example.test",
+          "id": "000000000000000000000010001users",
+          "name": "Maya Chen",
+          "offboarded": false,
+          "role": "landlord"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

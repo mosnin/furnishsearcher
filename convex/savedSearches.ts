@@ -11,6 +11,7 @@ import { requireUser } from "./lib/auth";
 import { searchFields, searchDeliveryStatus } from "./validators/search";
 import { normalizeSearch, criteriaOnly, SEARCH_KEYS } from "../lib/search";
 import { userError } from "./lib/errors";
+const MAX_SAVED_SEARCHES = 25;
 const savedDoc = v.object({
   ...searchFields,
   _id: v.id("savedSearches"),
@@ -44,6 +45,15 @@ export const save = mutation({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     if (args.userId !== user._id) throw userError("Not authorized");
+    // Each saved search adds alert scanning work, so keep a bounded list (04 L11).
+    const existing = await ctx.db
+      .query("savedSearches")
+      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .take(MAX_SAVED_SEARCHES);
+    if (existing.length >= MAX_SAVED_SEARCHES)
+      throw userError(
+        `You can keep up to ${MAX_SAVED_SEARCHES} saved searches. Delete one to save another.`,
+      );
     return ctx.db.insert("savedSearches", {
       ...normalizeSearch(criteriaOnly(args)),
       userId: user._id,

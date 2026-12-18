@@ -26,6 +26,7 @@ import { queueNameSync } from "./lib/inbox";
 import { profileView } from "./lib/profileImages";
 import { canReadTraveler } from "./lib/reviews";
 import { userError } from "./lib/errors";
+import { audit } from "./lib/audit";
 
 const REFERRAL_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -141,7 +142,15 @@ export const updateRole = mutation({
   },
   handler: async (ctx, args) => {
     const caller = await requireUser(ctx);
-    await applyAccountRole(ctx,caller,args.userId,args.role);
+    const previous = await applyAccountRole(ctx, caller, args.userId, args.role);
+    if (previous.role !== args.role)
+      await audit(ctx, {
+        actorId: caller._id,
+        action: previous.accountTypePending ? "role.select" : "role.change",
+        targetType: "users",
+        targetId: args.userId,
+        detail: { from: previous.role, to: args.role },
+      });
     return await ctx.db.get(args.userId);
   },
 });
@@ -158,6 +167,31 @@ export const getById = query({
     return found ? profileView(ctx, found) : null;
   },
 });
+
+/** Profile text limits (04 L2). Public profile fields stay short and plain. */
+const PROFILE_LIMITS = {
+  firstName: { label: "First name", max: 60 },
+  lastName: { label: "Last name", max: 60 },
+  displayName: { label: "Display name", max: 80 },
+  phone: { label: "Phone number", max: 32 },
+  city: { label: "City", max: 100 },
+  state: { label: "State", max: 60 },
+  zip: { label: "ZIP code", max: 12 },
+  hometown: { label: "Hometown", max: 100 },
+  occupation: { label: "Occupation", max: 100 },
+  company: { label: "Company", max: 120 },
+  bio: { label: "Bio", max: 2000 },
+  petInfo: { label: "Pet details", max: 1000 },
+} as const;
+
+/** Names that would read as the platform speaking (04 L2). */
+const RESERVED_NAME = /\b(globe|support|admin|administrator|staff|moderator|official)\b/i;
+function assertAllowedName(value: string) {
+  if (RESERVED_NAME.test(value))
+    throw userError(
+      "Choose a display name that does not look like globe staff or support.",
+    );
+}
 
 export const updateProfile = mutation({
   args: {
@@ -208,8 +242,16 @@ export const updateProfile = mutation({
       );
     const patch: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(fields)) {
-      if (value !== undefined) patch[key] = value;
+      if (value === undefined) continue;
+      if (typeof value === "string") {
+        const limit = PROFILE_LIMITS[key as keyof typeof PROFILE_LIMITS];
+        if (limit && value.trim().length > limit.max)
+          throw userError(`${limit.label} can be at most ${limit.max} characters.`);
+      }
+      patch[key] = value;
     }
+    if (args.displayName !== undefined && args.displayName !== user.displayName)
+      assertAllowedName(args.displayName);
     if (args.phone !== undefined) {
       const phone = args.phone.trim() ? canonicalPhone(args.phone) : "";
       patch.phone = phone;
@@ -303,21 +345,6 @@ export const revokePhone = mutation({
       phoneProofAfter: Math.floor(Date.now() / 1000) + 1,
     });
     return null;
-  },
-});
-
-export const getAll = query({
-  args: {},
-  handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) return [];
-
-    const caller = await findActiveUser(ctx, identity.subject);
-    if (!caller || caller.role !== "admin") return [];
-
-    const users = await ctx.db.query("users").collect();
-    users.sort((a, b) => b.createdAt - a.createdAt);
-    return users;
   },
 });
 

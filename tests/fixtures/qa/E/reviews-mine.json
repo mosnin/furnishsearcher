@@ -1,0 +1,110 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010002user",
+      "name": "Jordan Lee",
+      "email": "jordan.lee@example.test"
+    }
+  },
+  "results": {
+    "reviews:mine": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_id": "0000000000000000000010082reviews",
+          "canResubmit": false,
+          "comment": "Lovely bungalow with a fenced yard. Weekend mornings can be loud from the café next door, but the bedroom faces the back.",
+          "createdAt": 1787410800000,
+          "kind": "property",
+          "landlordId": "000000000000000000000010001users",
+          "listingId": "000000000000000000010006listings",
+          "listingTitle": "Quiet Travis Heights bungalow",
+          "moderationNote": "",
+          "needsDetails": false,
+          "phone": "+1 512 555 0142",
+          "rating": 4,
+          "removalReason": "",
+          "removalRequested": false,
+          "responseDraft": "",
+          "responseNote": "",
+          "responseRevision": 0,
+          "reviewerAvatar": null,
+          "reviewerId": "000000000000000000000010002users",
+          "reviewerName": "Jordan",
+          "revision": 1,
+          "status": "approved",
+          "stayEnd": 1780272000000,
+          "stayEvidence": "Booked through a travel nurse agency, confirmed by the host by email.",
+          "stayStart": 1772323200000,
+          "title": "Great yard, a little street noise"
+        },
+        {
+          "_id": "0000000000000000000010081reviews",
+          "canResubmit": false,
+          "comment": "Stayed for a 13-week contract. The loft was exactly as pictured, the bed was comfortable after night shifts and Maya answered within the hour every time.",
+          "createdAt": 1796742000000,
+          "kind": "property",
+          "landlordId": "000000000000000000000010001users",
+          "listingId": "000000000000000000010005listings",
+          "listingTitle": "Sunlit South Congress loft",
+          "moderationNote": "",
+          "needsDetails": false,
+          "phone": "+1 512 555 0142",
+          "rating": 5,
+          "removalReason": "",
+          "removalRequested": false,
+          "responseDraft": "",
+          "responseNote": "",
+          "responseRevision": 0,
+          "reviewerAvatar": null,
+          "reviewerId": "000000000000000000000010002users",
+          "reviewerName": "Jordan",
+          "revision": 1,
+          "status": "pending",
+          "stayEnd": 1793577600000,
+          "stayEvidence": "Arranged by phone after meeting at the hospital housing fair. Paid rent by bank transfer each month.",
+          "stayStart": 1785715200000,
+          "title": "Quiet, spotless and close to the hospital"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "reviews:actions": {
+      "canRespond": false,
+      "isAuthor": true,
+      "reported": false,
+      "responseDraft": "",
+      "responseNote": ""
+    },
+    "reviews:received": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "reviewNotices:mine": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "reviewInvitations:properties": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "reviewInvitations:list": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}
