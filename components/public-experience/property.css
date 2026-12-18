@@ -1431,7 +1431,8 @@
     gap: 30px;
   }
   .w-request-main,
-  .w-request-aside {
+  .w-request-aside,
+  .w-request-columns > * {
     width: 100%;
     position: static;
   }

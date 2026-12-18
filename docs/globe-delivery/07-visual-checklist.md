@@ -139,7 +139,7 @@ Result values:
 
 | Route | Screenshot | Result |
 |---|---|---|
-| `/waitlist` | `public/desktop-waitlist.png`, `public/mobile-waitlist.png` | PASS. The selected segment uses an outline. |
+| `/waitlist` | `public/desktop-waitlist.png`, `public/mobile-waitlist.png` | PASS. The selected segment uses the white pill with a soft shadow, like the search popover's segmented controls. |
 | `/cancellation-policy` (draft) | `public/desktop-cancellation_policy.png`, `public-fix/mobile-cancellation-policy-table.png` | PASS |
 | `/community-guidelines` (draft) | `public/desktop-community_guidelines.png` | PASS |
 | `/copyright` (draft) | `public/desktop-copyright.png` | PASS |
@@ -204,7 +204,7 @@ An independent pass over every image above, plus click-throughs in Playwright.
 
 ### Still open
 
-- **M:** shared amenity labels are Title Case ("Air Conditioning", "Dedicated Workspace") on guided search, the filter dialog, the listing editor and the housing request form. They come from `AMENITIES`, which is also stored listing data, so changing the labels needs a display map or a data migration.
+- ~~**M:** shared amenity labels are Title Case.~~ Fixed: `amenityLabel` and `propertyTypeLabel` (`lib/search-options.ts`) give sentence-case display labels everywhere amenities render; stored values are unchanged.
 - **M:** engineering copy on data screens:
   - "Environment: development. Uncollected history stays unknown." and "2 loaded" on the landlord home;
   - "That is everything." / "4 accounts shown. That is everything." list footers;
