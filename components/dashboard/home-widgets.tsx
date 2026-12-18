@@ -91,7 +91,7 @@ export function PerformanceWidget({ enabled }: { enabled: boolean }) {
   return (
     <Widget
       title="Rental activity"
-      description="Last 30 UTC days"
+      description="Last 30 days"
       action={
         <ActionLink variant="ghost" href="/dashboard/landlord/analytics">
           View report

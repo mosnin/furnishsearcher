@@ -75,7 +75,7 @@ export default function TravelerNextSteps({
     tasks.unshift({
       id: "reply",
       title: "Read your unread conversations",
-      detail: `${unread} unread conversations in your inbox. Open messages to read and reply.`,
+      detail: `${unread} unread ${unread === 1 ? "conversation" : "conversations"} in your inbox. Open messages to read and reply.`,
       href: "/dashboard/messages",
       optional: false,
     });

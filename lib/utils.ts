@@ -9,6 +9,8 @@ export function formatPrice(price: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
+    // Whole-dollar rents read "$1,890", not "$1,890.00".
+    minimumFractionDigits: Number.isInteger(price) ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(price);
 }

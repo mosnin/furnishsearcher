@@ -459,7 +459,9 @@ function AccountRequests() {
             but a different budget or other requirements. This does not turn
             email on.
           </CheckField>
-          <LeadEmailPreferences />
+          <div className={styles.sectionDivider}>
+            <LeadEmailPreferences />
+          </div>
           <p className={styles.policyNote}>
             Enabling unmatched leads scans your published rentals for open
             requests; results may arrive as the scan completes. Calendar

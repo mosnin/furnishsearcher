@@ -183,7 +183,7 @@ export function MarketInsightsView() {
                   key={row.kind}
                   label={LABELS[row.kind]}
                   value={row.visible ? row.count!.toLocaleString() : "Limited data"}
-                  note="Last 30 UTC calendar days, including today."
+                  note="Last 30 days, including today."
                 />
               ))}
             </div>

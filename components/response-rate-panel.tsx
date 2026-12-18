@@ -68,8 +68,8 @@ export function ResponseRatePanel({
                   {report.onTime} of {report.received} first traveler
                   conversations answered within 24 hours.{" "}
                   {report.basis === "last_three" && report.received > 0
-                    ? "No new qualifying conversations in the last 90 UTC calendar days; using the last three since your reset, if any."
-                    : "Based on new conversations in the last 90 UTC calendar days."}
+                    ? "No new qualifying conversations in the last 90 days; using the last three since your reset, if any."
+                    : "Based on new conversations in the last 90 days."}
                 </p>
                 <p className="text-sm text-slate-600">
                   Only your first in-app reply counts. Housing requests,
@@ -82,7 +82,7 @@ export function ResponseRatePanel({
                   Public response time:{" "}
                   {report.typical ?? "Not enough measured reply history"}.{" "}
                   {report.typical
-                    ? "The median response band of measured replies to conversations started in the last 90 UTC calendar days."
+                    ? "The median response band of measured replies to conversations started in the last 90 days."
                     : "No response-time promise is shown to travelers."}{" "}
                   Your percentage is private.
                 </p>

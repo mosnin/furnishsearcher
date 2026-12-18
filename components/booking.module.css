@@ -426,6 +426,10 @@ a.bar:hover {
   color: var(--ds-muted);
   text-align: right;
 }
+.sectionDivider {
+  border-top: 1px solid var(--ds-line);
+  padding-top: 16px;
+}
 .policyNote {
   margin: 0;
   font-size: 11px;
