@@ -483,3 +483,40 @@ Phase 0 results (2026-12-18):
 - `next build` on Globe's Next 16.4.3: refused with SecurityFatalError (advisories for 16.0.0 to 16.4.4: root-param cache disclosure, SVG rejection bypass in image optimization, HttpOnly cookie exposure on Edge routes, cross-client response injection). Bumped to `next@16.5.3`; build passes with only `NEXT_PUBLIC_CONVEX_URL` set (no Clerk key needed while root `force-dynamic` stays).
 - Clerk grep (`@clerk|clerkId|CLERK_|clerkDeletedAt|getByClerkId` in app, components, lib, convex, tests): 127 files.
 - Screenshot script saved to `scripts/qa/shot.cjs` with `scripts/qa/routes.txt`.
+
+## Appendix - Frozen after 1B
+
+Phase 1B results (2026-12-18). Gates: `npx tsc --noEmit` clean; `npx vitest run` 578 passed in 57 files (Phase 1A ended at 544 in 52; 1B adds 34 tests in 5 files and deletes none); `next build` passes with only `NEXT_PUBLIC_CONVEX_URL` set.
+
+These files are frozen for Phase 2. A change goes to the Phase 4 owner as a request, not as an edit:
+- **`convex/schema.ts`.** It holds every new table and field. Shapes live in the area's own `convex/validators/<domain>.ts`:
+  - `admin.ts`: `rateLimits`, `auditLog`;
+  - `notifications.ts`, `waitlist.ts`, `media.ts` (`listingVideos`);
+  - `search.ts`: `listings.tags`, `listings.searchText`, plus the `search_text` index;
+  - `bookings.ts`: `offered` and `expired`, the offer fields, `by_status_created` and `by_status_expires`;
+  - `listingDetails.ts`: `checkInInstructions`, `cancellationPolicy`;
+  - `calendars.ts`: `calendarExports`, which stores the iCal token as a hash.
+- **`convex/crons.ts`.** It has `inquiries.expireStale` every 15 minutes and `maintenance.pruneRateLimits` daily.
+- **`convex/http.ts`.** It routes `POST /mux/webhook` to `media.muxWebhook` and `GET /ical/<token>.ics` to `calendarFeeds.exportIcal` (prefix `/ical/`).
+- **`convex/_generated/*`.** `api.d.ts` was edited by hand for:
+  - `admin`, `maintenance`, `media`, `notifications`, `realtime`, `waitlist`;
+  - `lib/audit`, `lib/errors`, `lib/notify`, `lib/rateLimit`, `lib/stubs`;
+  - `validators/admin`, `validators/media`, `validators/notifications`, `validators/waitlist`.
+  Diff it against the first real `npx convex codegen`.
+- **`package.json` and the lockfile.** 1B added `ably@2.30.0`, `@mux/mux-player-react@3.14.1` and `@mux/ts@16.7.1`. `@mux/ts` replaces the plan's `@mux/mux-node`, which npm marks deprecated and renamed to `@mux/ts` (15.5.1 is its last release). V takes `package.json` in Phase 3 for removals only.
+
+The `offered` and `expired` statuses, and the four new event actions, produced no `tsc` error in the root or `convex/` projects, so no file needed a fix. Nothing writes them yet. Area B must add them wherever a list names closed statuses (for example `convex/rentalTools.ts:50`).
+
+Shared contracts that are now live:
+- `userError` / `errorMessage`. See `docs/errors.md`, including the internal-invariant list that `tests/errors.test.ts` enforces.
+- `rateLimit(ctx, key, { max, windowMs, message? })`. Windows are at most 24 hours.
+- `audit(ctx, { actorId?, action, targetType, targetId, detail? })`.
+- `notify(ctx, { userId, kind, title, body?, href?, groupKey? })`. It skips blocked recipients, drops off-site links and coalesces on `groupKey`.
+
+Stubs that keep their final signatures and wait for their owner (`grep -rn "notAvailable\|Phase 1B stub" convex`):
+- `notifications.*` (D);
+- `admin.*` (E). The admin check is already in place.
+- `waitlist.join` (E);
+- `media.*` (G);
+- `realtime.*` (C);
+- `inquiries.expireStale` and `calendarFeeds.exportIcal` (B).
