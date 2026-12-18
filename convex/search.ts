@@ -10,7 +10,11 @@ import { searchFields, searchResult } from "./validators/search";
 import { normalizeSearch } from "../lib/search";
 import { DAY } from "../lib/stays";
 import { normalizeCity } from "../lib/locations";
-import { matchSearch } from "./lib/search";
+import {
+  matchSearch,
+  searchIndexTerms,
+  SEARCH_TEXT_MIGRATION,
+} from "./lib/search";
 import { userError } from "./lib/errors";
 export const listings = query({
   args: { ...searchFields, paginationOpts: paginationOptsValidator },
@@ -188,6 +192,41 @@ export const listings = query({
           ? `${legacyCursor ? "" : "geo2:"}${result.nextCursor}`
           : "",
       };
+    }
+    const terms = searchIndexTerms(filters);
+    if (terms && filters.sort === "newest") {
+      // Free words and tags read the full-text index, best match first. Until
+      // every listing has `searchText` (listings.backfillSearchText), the
+      // ordinary index below answers and matchSearch applies the same words.
+      const textReady = await ctx.db
+        .query("dataMigrations")
+        .withIndex("by_name", (q) => q.eq("name", SEARCH_TEXT_MIGRATION))
+        .unique();
+      if (textReady?.complete) {
+        const types = filters.propertyTypes ?? [];
+        const result = await ctx.db
+          .query("listings")
+          .withSearchIndex("search_text", (q) => {
+            const search = q.search("searchText", terms).eq("status", "active");
+            const inState = filters.state
+              ? search.eq("searchState", filters.state)
+              : search;
+            return types.length === 1
+              ? inState.eq("propertyType", types[0])
+              : inState;
+          })
+          .filter((q) => q.neq(q.field("moderationHold"), true))
+          .paginate({
+            ...paginationOpts,
+            numItems: Math.min(paginationOpts.numItems, 24),
+          });
+        const page = [];
+        for (const listing of result.page) {
+          const match = await matchSearch(ctx, listing, filters);
+          if (match) page.push(match);
+        }
+        return { ...result, page };
+      }
     }
     const ready = await ctx.db
       .query("dataMigrations")

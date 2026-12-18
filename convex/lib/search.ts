@@ -11,6 +11,28 @@ import {
 import { DAY } from "../../lib/stays";
 import { listingPhotos } from "./photos";
 import { userError } from "./errors";
+import { TAG_BY_ID } from "../../lib/taxonomy";
+
+/** dataMigrations row that marks every listing as carrying `searchText`. */
+export const SEARCH_TEXT_MIGRATION = "searchTextV1";
+
+/**
+ * The query string for the `search_text` index: the free words, then the words
+ * each tag is described with. Convex reads at most 16 terms. The index ranks
+ * by relevance; matchSearch then requires every word and every tag.
+ */
+export function searchIndexTerms(filters: SearchFilters): string | null {
+  const words = [
+    ...(filters.text ? filters.text.split(" ") : []),
+    ...(filters.tags ?? []).flatMap((id) =>
+      (TAG_BY_ID[id]?.describes ?? []).flatMap((phrase) =>
+        phrase.split(/[^a-z0-9]+/),
+      ),
+    ),
+  ].filter(Boolean);
+  const unique = [...new Set(words)].slice(0, 16);
+  return unique.length ? unique.join(" ") : null;
+}
 export async function matchSearch(
   ctx: QueryCtx | MutationCtx,
   listing: Doc<"listings">,
