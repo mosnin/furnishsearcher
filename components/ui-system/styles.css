@@ -671,6 +671,15 @@
   border-top: 1px solid #e2e2e2;
   margin-top: 16px;
 }
+/* Danger text tones (01 section 2.2): inline form errors and ghost delete actions. */
+.ds-form-error {
+  font-size: 12px;
+  color: #8e1f17;
+  margin: 0;
+}
+.ds-danger-text {
+  color: #b42318;
+}
 .ds-tabs [role="tablist"] {
   display: flex;
   gap: 20px;
