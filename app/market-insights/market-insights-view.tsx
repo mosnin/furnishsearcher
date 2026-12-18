@@ -18,11 +18,16 @@ const LABELS: Record<string, string> = {
   housing_request: "Housing requests",
 };
 
-function Stat({ label, value, note }: { label: string; value: string; note: string }) {
+/** A metric tile. `value: null` means the count is held back for privacy; it reads like the breakdown empty state. */
+function Stat({ label, value, note }: { label: string; value: string | null; note: string }) {
   return (
     <div className="ds-panel w-market-stat">
       <p>{label}</p>
-      <strong>{value}</strong>
+      {value === null ? (
+        <p className="w-market-empty">Not enough recorded activity to show this count.</p>
+      ) : (
+        <strong>{value}</strong>
+      )}
       <span>{note}</span>
     </div>
   );
@@ -182,7 +187,7 @@ export function MarketInsightsView() {
                 <Stat
                   key={row.kind}
                   label={LABELS[row.kind]}
-                  value={row.visible ? row.count!.toLocaleString() : "Limited data"}
+                  value={row.visible ? row.count!.toLocaleString() : null}
                   note="Last 30 days, including today."
                 />
               ))}
@@ -207,7 +212,7 @@ export function MarketInsightsView() {
               <Stat
                 key={kind}
                 label={LABELS[kind]}
-                value={row?.visible ? row.count!.toLocaleString() : "Limited data"}
+                value={row?.visible ? row.count!.toLocaleString() : null}
                 note="Recorded since collection began. Conversations and requests are counted separately."
               />
             );
