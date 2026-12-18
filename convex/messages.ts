@@ -173,19 +173,31 @@ export const archive = mutation({
 // Queries
 // ---------------------------------------------------------------------------
 
-async function recentConversations(ctx: QueryCtx, userId: Id<"users">, limit: number) {
-  const [asTenant, asLandlord] = await Promise.all([
-    ctx.db
-      .query("conversations")
-      .withIndex("by_tenant_last", (q) => q.eq("tenantId", userId))
-      .order("desc")
-      .take(limit),
-    ctx.db
-      .query("conversations")
-      .withIndex("by_landlord_last", (q) => q.eq("landlordId", userId))
-      .order("desc")
-      .take(limit),
-  ]);
+async function recentConversations(
+  ctx: QueryCtx,
+  userId: Id<"users">,
+  limit: number,
+  archived?: boolean
+) {
+  // When `archived` is set, filter inside the index scan (before take) so the
+  // Archived view is not cut short by a window of mostly unarchived rows.
+  let tenantQ = ctx.db
+    .query("conversations")
+    .withIndex("by_tenant_last", (q) => q.eq("tenantId", userId))
+    .order("desc");
+  let landlordQ = ctx.db
+    .query("conversations")
+    .withIndex("by_landlord_last", (q) => q.eq("landlordId", userId))
+    .order("desc");
+  if (archived !== undefined) {
+    tenantQ = tenantQ.filter((q) =>
+      archived ? q.eq(q.field("tenantArchived"), true) : q.neq(q.field("tenantArchived"), true)
+    );
+    landlordQ = landlordQ.filter((q) =>
+      archived ? q.eq(q.field("landlordArchived"), true) : q.neq(q.field("landlordArchived"), true)
+    );
+  }
+  const [asTenant, asLandlord] = await Promise.all([tenantQ.take(limit), landlordQ.take(limit)]);
   const seen = new Set<string>();
   return [...asTenant, ...asLandlord]
     .filter((c) => (seen.has(c._id) ? false : (seen.add(c._id), true)))
@@ -236,8 +248,8 @@ export const list = query({
   handler: async (ctx, args) => {
     const user = await getCurrentUser(ctx);
     if (!user) return [];
-    const convs = await recentConversations(ctx, user._id, INBOX_LIMIT);
     const wantArchived = args.archived ?? false;
+    const convs = await recentConversations(ctx, user._id, INBOX_LIMIT, wantArchived);
     const views = await Promise.all(convs.map((c) => conversationView(ctx, c, user._id)));
     return views.filter((c) => c.archived === wantArchived);
   },

@@ -194,10 +194,11 @@ describe("waitlist + inbound", () => {
     expect(first).toMatchObject({ alreadyJoined: false, email: "ann@example.com" });
     vi.setSystemTime(Date.now() + 1000);
     const second = await s.t.action(api.waitlist.join, { email: "bob@example.com", role: "host" });
-    expect(second).toEqual({ position: 2, total: 2, alreadyJoined: false });
+    expect(second).toEqual({ position: 2, total: 2 });
     vi.setSystemTime(Date.now() + 1000);
     const again = await s.t.action(api.waitlist.join, { email: "ann@example.com", role: "host" });
-    expect(again).toEqual({ position: 1, alreadyJoined: true, total: 2 });
+    // A repeat join is indistinguishable from a new one (no enumeration).
+    expect(again).toEqual({ position: 2, total: 2 });
     expect(await s.t.query(internal.waitlist.positionOf, { createdAt: first.createdAt })).toEqual({ position: 1, total: 2 });
     await expect(s.t.mutation(internal.waitlist.joinInternal, { email: "not-an-email", role: "guest" })).rejects.toThrow(
       /valid email/
@@ -215,7 +216,7 @@ describe("waitlist + inbound", () => {
   test("public join action works without Turnstile configured", async () => {
     const s = await setup();
     const res = await s.t.action(api.waitlist.join, { email: "zed@example.com", role: "both" });
-    expect(res).toEqual({ position: 1, total: 1, alreadyJoined: false });
+    expect(res).toEqual({ position: 1, total: 1 });
     await s.t.action(api.inbound.submit, { kind: "contact", email: "zed@example.com", message: "Hello there" });
     await expect(s.t.action(api.inbound.submit, { kind: "contact", email: "zed@example.com", message: " " })).rejects.toThrow(
       /empty/

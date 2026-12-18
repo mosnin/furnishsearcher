@@ -1,88 +1,72 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth } from "@clerk/nextjs";
-import { useAction, useQuery } from "convex/react";
-import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { useAction, useConvexAuth, useQuery } from "convex/react";
+import { Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
+import { Button } from "@/components/ui/button";
+import { errorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 
 type Plan = "landlord_pro" | "landlord_premium" | "tenant_plus";
 
-type Props = {
-  plan: Plan;
-  label: string;
-  className?: string;
-  variant?: "default" | "outline";
-};
+function useCheckout() {
+  const { isAuthenticated } = useConvexAuth();
+  const billing = useQuery(api.payments.billingStatus);
+  const [loading, setLoading] = useState(false);
+  const go = async (start: () => Promise<{ checkoutUrl: string }>) => {
+    setLoading(true);
+    try {
+      const { checkoutUrl } = await start();
+      window.location.href = checkoutUrl;
+    } catch (e) {
+      toast.error(errorMessage(e, "Checkout couldn't start. Please try again."));
+      setLoading(false);
+    }
+  };
+  return { isAuthenticated, enabled: billing?.enabled, loading, go };
+}
 
+/** Starts a Creem subscription checkout. Disabled (with an honest label) when billing isn't configured. */
 export function SubscriptionCheckoutButton({
   plan,
   label,
   className,
   variant = "default",
-}: Props) {
-  const { userId: clerkId, isSignedIn } = useAuth();
+}: {
+  plan: Plan;
+  label: string;
+  className?: string;
+  variant?: "default" | "outline";
+}) {
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
-
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    clerkId ? { clerkId } : "skip"
-  ) as { _id: Id<"users">; email: string } | null | undefined;
-
   const createCheckout = useAction(api.creem.createSubscriptionCheckout);
+  const { isAuthenticated, enabled, loading, go } = useCheckout();
 
-  const handleClick = async () => {
-    if (!isSignedIn) {
-      router.push(`/sign-in?redirect_url=/pricing`);
-      return;
-    }
-    if (!convexUser?._id) {
-      toast.error("Please finish onboarding first");
-      router.push("/onboarding");
-      return;
-    }
-    setLoading(true);
-    try {
-      const origin =
-        typeof window !== "undefined" ? window.location.origin : "";
-      const result = await createCheckout({
-        userId: convexUser._id,
-        plan,
-        customerEmail: convexUser.email,
-        successUrl: `${origin}/billing/success?checkout_id={CHECKOUT_ID}`,
-        cancelUrl: `${origin}/pricing?canceled=1`,
-      });
-      if (typeof window !== "undefined") {
-        window.location.href = result.checkoutUrl;
-      }
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Checkout failed";
-      toast.error(message);
-      setLoading(false);
-    }
-  };
+  if (enabled === false) {
+    return (
+      <Button variant="outline" disabled className={className}>
+        Not available yet
+      </Button>
+    );
+  }
 
   return (
     <Button
-      onClick={handleClick}
-      disabled={loading}
       variant={variant}
-      className={cn(
-        variant === "default" && "bg-[#1e3a8a] hover:bg-[#0f2044]",
-        className
-      )}
+      disabled={loading || enabled === undefined}
+      className={cn("press", className)}
+      onClick={() => {
+        if (!isAuthenticated) return router.push("/sign-in?redirect_url=/pricing");
+        void go(() => createCheckout({ plan, successUrl: "/billing/success", cancelUrl: "/billing/cancel" }));
+      }}
     >
       {loading ? (
         <>
-          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-          Redirecting…
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> Redirecting…
         </>
       ) : (
         label
@@ -91,74 +75,21 @@ export function SubscriptionCheckoutButton({
   );
 }
 
-type FeatureListingProps = {
-  listingId: Id<"listings">;
-  className?: string;
-};
-
-export function FeatureListingButton({
-  listingId,
-  className,
-}: FeatureListingProps) {
-  const { userId: clerkId, isSignedIn } = useAuth();
-  const router = useRouter();
-  const [loading, setLoading] = useState(false);
-
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    clerkId ? { clerkId } : "skip"
-  ) as { _id: Id<"users">; email: string } | null | undefined;
-
+/** One-time "feature this listing" boost. Render only when billing is enabled. */
+export function FeatureListingButton({ listingId, className }: { listingId: Id<"listings">; className?: string }) {
   const createCheckout = useAction(api.creem.createFeatureListingCheckout);
-
-  const handleClick = async () => {
-    if (!isSignedIn) {
-      router.push("/sign-in");
-      return;
-    }
-    if (!convexUser?._id) {
-      toast.error("Please complete your account setup first");
-      return;
-    }
-    setLoading(true);
-    try {
-      const origin =
-        typeof window !== "undefined" ? window.location.origin : "";
-      const result = await createCheckout({
-        userId: convexUser._id,
-        listingId,
-        customerEmail: convexUser.email,
-        successUrl: `${origin}/billing/success?checkout_id={CHECKOUT_ID}`,
-        cancelUrl: `${origin}/dashboard/landlord/listings?canceled=1`,
-      });
-      if (typeof window !== "undefined") {
-        window.location.href = result.checkoutUrl;
-      }
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Checkout failed";
-      toast.error(message);
-      setLoading(false);
-    }
-  };
-
+  const { enabled, loading, go } = useCheckout();
+  if (!enabled) return null;
   return (
     <Button
-      onClick={handleClick}
+      variant="outline"
+      size="sm"
       disabled={loading}
-      className={cn(
-        "bg-amber-400 hover:bg-amber-500 text-slate-900 font-semibold",
-        className
-      )}
+      className={cn("press gap-1.5", className)}
+      onClick={() => void go(() => createCheckout({ listingId, successUrl: "/billing/success", cancelUrl: "/dashboard/landlord/listings" }))}
     >
-      {loading ? (
-        <>
-          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-          Redirecting…
-        </>
-      ) : (
-        "Feature this listing"
-      )}
+      {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
+      Feature
     </Button>
   );
 }

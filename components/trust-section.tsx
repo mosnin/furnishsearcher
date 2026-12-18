@@ -1,120 +1,98 @@
-import { Star, Shield, Clock, Users } from "lucide-react";
+import Link from "next/link";
+import { CalendarClock, Check, FileText, MessageSquareText, ShieldCheck, UserCheck, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Reveal } from "@/components/motion";
+import { SectionHeader } from "@/components/home/section-header";
 
-const TESTIMONIALS = [
+export interface HostPoint {
+  icon: LucideIcon;
+  title: string;
+  body: string;
+}
+
+/**
+ * Host value proposition. Capability statements only: no competitor names,
+ * no numeric claims, nothing the product does not do today.
+ */
+export const HOST_POINTS: HostPoint[] = [
   {
-    quote:
-      "Found my apartment in Austin in under 48 hours. No middleman, no crazy fees — just a great landlord and a move-in ready home.",
-    name: "Sarah K.",
-    role: "Travel Nurse, Austin TX",
-    rating: 5,
-    avatar: "SK",
+    icon: CalendarClock,
+    title: "Made for monthly stays",
+    body: "Price by the month and set a minimum stay, so you host fewer, longer stays with less turnover.",
   },
   {
-    quote:
-      "As a corporate relo specialist, FurnishFinder saves my clients thousands every assignment. The landlord quality is consistently excellent.",
-    name: "Marcus T.",
-    role: "Corporate Relocation Manager",
-    rating: 5,
-    avatar: "MT",
+    icon: UserCheck,
+    title: "You approve every guest",
+    body: "Guests request; you decide. Read their message and their reviews from past hosts before you accept.",
   },
   {
-    quote:
-      "Three months in Denver for a project, fully furnished, month-to-month. FurnishFinder made what seemed impossible completely effortless.",
-    name: "Priya N.",
-    role: "Digital Nomad & Consultant",
-    rating: 5,
-    avatar: "PN",
+    icon: FileText,
+    title: "Your terms, stated up front",
+    body: "House rules, cancellation policy, deposit and cleaning fee are shown to guests before they request.",
+  },
+  {
+    icon: MessageSquareText,
+    title: "Less back-and-forth",
+    body: "Guests describe what they need when they search, and quick replies cover the questions you get most.",
   },
 ];
 
-const TRUST_BADGES = [
-  {
-    icon: Shield,
-    title: "Verified Landlords",
-    description: "Every landlord is identity-verified before listing",
-  },
-  {
-    icon: Clock,
-    title: "Respond in Hours",
-    description: "Average landlord response time under 4 hours",
-  },
-  {
-    icon: Users,
-    title: "240,000+ Landlords",
-    description: "The largest network of furnished rental owners",
-  },
+const GUEST_SAFETY = [
+  "Reviews come only from completed stays",
+  "Every listing is reviewed before it goes live",
+  "Report a listing from its page, or a user from a conversation",
+  "Exact address shared only after a confirmed booking",
 ];
 
 export default function TrustSection() {
   return (
-    <section className="py-20 lg:py-28 bg-slate-50 overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center mb-16">
-          <span className="inline-block text-[11px] font-bold text-slate-600 uppercase tracking-widest mb-3 bg-slate-100 px-4 py-1.5 rounded-full">
-            Trusted by 1M+ Renters
-          </span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 tracking-tight mb-4">
-            Real People, Real Homes
-          </h2>
-          <p className="text-lg text-slate-500 max-w-xl mx-auto">
-            Join over a million renters who found their perfect furnished home
-            without a booking fee.
-          </p>
+    <section aria-labelledby="hosts-title" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+      <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+        <div>
+          <SectionHeader
+            id="hosts-title"
+            eyebrow="For hosts"
+            title="Hosting built around longer stays"
+            description="Typical short-term platforms are tuned for weekend turnover. Monthly guests need different tools, and so do the people who host them."
+          />
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+            <Button asChild className="press">
+              <Link href="/list-your-property">List your property</Link>
+            </Button>
+            <Button asChild variant="outline" className="press">
+              <Link href="/how-it-works#hosts">How hosting works</Link>
+            </Button>
+          </div>
+
+          <div className="mt-10 rounded-xl border border-border bg-card p-5 shadow-sm">
+            <h3 className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
+              <ShieldCheck className="h-5 w-5 text-primary" aria-hidden />
+              Trust for both sides
+            </h3>
+            <ul className="mt-3 space-y-2">
+              {GUEST_SAFETY.map((t) => (
+                <li key={t} className="flex items-start gap-2 text-sm text-muted-foreground">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
-        {/* Testimonials */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
-          {TESTIMONIALS.map((t, i) => (
-            <div
-              key={t.name}
-              className="bg-white rounded-2xl p-6 shadow-[0_1px_4px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.06] hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col gap-4"
-            >
-              {/* Stars */}
-              <div className="flex items-center gap-0.5">
-                {Array.from({ length: t.rating }).map((_, si) => (
-                  <Star
-                    key={si}
-                    className="w-4 h-4 text-amber-400 fill-amber-400"
-                  />
-                ))}
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {HOST_POINTS.map((p, i) => (
+            <Reveal as="li" key={p.title} index={i}>
+              <div className="h-full rounded-xl border border-border bg-card p-5 shadow-sm">
+                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary text-primary">
+                  <p.icon className="h-5 w-5" aria-hidden />
+                </span>
+                <h3 className="mt-4 text-[15px] font-semibold text-foreground">{p.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{p.body}</p>
               </div>
-
-              {/* Quote */}
-              <p className="text-slate-700 text-[14px] leading-[1.6] flex-1">
-                &ldquo;{t.quote}&rdquo;
-              </p>
-
-              {/* Reviewer */}
-              <div className="flex items-center gap-3 pt-2 border-t border-slate-100">
-                <div className="w-9 h-9 rounded-full bg-[#0f2044] flex items-center justify-center flex-shrink-0">
-                  <span className="text-white text-xs font-bold">{t.avatar}</span>
-                </div>
-                <div>
-                  <p className="text-[14px] font-semibold text-slate-900">{t.name}</p>
-                  <p className="text-[12px] text-slate-500">{t.role}</p>
-                </div>
-              </div>
-            </div>
+            </Reveal>
           ))}
-        </div>
-
-        {/* Trust badges */}
-        <div className="bg-[#0f2044] rounded-3xl p-8 grid grid-cols-1 sm:grid-cols-3 gap-6">
-          {TRUST_BADGES.map(({ icon: Icon, title, description }) => (
-            <div key={title} className="flex items-start gap-4">
-              <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center flex-shrink-0">
-                <Icon className="w-5 h-5 text-blue-300" />
-              </div>
-              <div>
-                <p className="text-white font-semibold text-sm mb-1">{title}</p>
-                <p className="text-blue-200/60 text-[13px] leading-relaxed">
-                  {description}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

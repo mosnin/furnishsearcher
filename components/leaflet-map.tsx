@@ -1,19 +1,17 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { MapListing } from "@/components/map-view";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { LeafletMapProps } from "./leaflet-map-inner";
 
+/** Leaflet only loads in the browser, and only when a map is actually rendered. */
 const LeafletMapInner = dynamic(() => import("./leaflet-map-inner"), {
   ssr: false,
-  loading: () => (
-    <div className="w-full h-full bg-blue-50 animate-pulse rounded-xl" />
-  ),
+  loading: () => <Skeleton className="h-full w-full rounded-none" aria-label="Loading map" />,
 });
 
-export default function LeafletMap(props: {
-  listings: MapListing[];
-  selectedId?: string | null;
-  onSelectListing?: (id: string | null) => void;
-}) {
+export type { LeafletMapProps };
+
+export default function LeafletMap(props: LeafletMapProps) {
   return <LeafletMapInner {...props} />;
 }

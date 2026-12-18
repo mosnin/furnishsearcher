@@ -22,6 +22,7 @@ import {
   tagLabel,
 } from "../lib/taxonomy";
 import { parseIntent, sanitizeIntent, type SearchIntent } from "../lib/intent";
+import { canonicalCity } from "../lib/cities";
 
 // ---------------------------------------------------------------------------
 // Validation helpers (exported for reuse by sibling modules)
@@ -66,11 +67,28 @@ export function checkNumber(
  * Accepts an https URL or a Convex storage ID. Storage IDs are resolved to
  * their serving URL so documents always hold displayable URLs.
  */
+const IMAGE_HOSTS = ["images.unsplash.com", "img.clerk.com", "image.mux.com", "imagedelivery.net"];
+const IMAGE_HOST_SUFFIXES = [".convex.cloud", ".convex.site", ".r2.dev"];
+function isAllowedImageHost(host: string) {
+  return IMAGE_HOSTS.includes(host) || IMAGE_HOST_SUFFIXES.some((sfx) => host.endsWith(sfx));
+}
+
 export async function resolvePhoto(ctx: MutationCtx, raw: string, field = "photo"): Promise<string> {
   const s = raw.trim();
   if (!s) throw new Error(`${field} is empty`);
   if (s.length > 2048) throw new Error(`${field} is too long`);
-  if (/^https:\/\/[^\s"'<>]+$/i.test(s)) return s;
+  if (/^https:\/\/[^\s"'<>]+$/i.test(s)) {
+    // Only hosts next/image is configured for (next.config.ts remotePatterns);
+    // any other host would render as a broken image or crash in dev.
+    let host = "";
+    try {
+      host = new URL(s).hostname.toLowerCase();
+    } catch {
+      throw new Error(`${field} is not a valid URL`);
+    }
+    if (!isAllowedImageHost(host)) throw new Error(`${field} must be uploaded, or hosted on an allowed image host`);
+    return s;
+  }
   const storageId = ctx.db.system.normalizeId("_storage", s);
   if (storageId) {
     const url = await ctx.storage.getUrl(storageId);
@@ -225,7 +243,7 @@ async function normalizeFields(ctx: MutationCtx, input: EditableInput) {
   if (input.title !== undefined) out.title = cleanString(input.title, "Title", 120, { required: true, min: 3 });
   if (input.description !== undefined)
     out.description = cleanString(input.description, "Description", 5000, { required: true, min: 10 });
-  if (input.city !== undefined) out.city = cleanString(input.city, "City", 80, { required: true });
+  if (input.city !== undefined) out.city = canonicalCity(cleanString(input.city, "City", 80, { required: true }) ?? "");
   if (input.state !== undefined) {
     const code = normalizeState(input.state);
     if (!code) throw new Error("State must be a US state name or two-letter code");
@@ -410,13 +428,21 @@ export const update = mutation({
     cancellationPolicy: v.optional(cancellationPolicy),
     houseRules: v.optional(v.string()),
     checkInInstructions: v.optional(v.string()),
+    /** Optional numeric fields to remove (a host emptied the field in the form). */
+    clear: v.optional(
+      v.array(v.union(v.literal("maxStay"), v.literal("securityDeposit"), v.literal("cleaningFee"), v.literal("maxGuests")))
+    ),
   },
-  handler: async (ctx, { id, ...input }) => {
+  handler: async (ctx, { id, clear, ...input }) => {
     const { user, listing } = await requireListingOwner(ctx, id);
+    for (const k of clear ?? []) {
+      if (input[k] !== undefined) throw new Error(`Cannot both set and clear ${k}`);
+    }
     if ((input.lat === undefined) !== (input.lng === undefined)) throw new Error("Provide both lat and lng");
     const f = await normalizeFields(ctx, input);
     if (f.photos && f.photos.length === 0) throw new Error("A listing needs at least one photo");
     const merged = { ...listing, ...f };
+    for (const k of clear ?? []) merged[k] = undefined;
     if (merged.maxStay !== undefined && merged.maxStay < merged.minStay) {
       throw new Error("Maximum stay must be at least the minimum stay");
     }
@@ -432,6 +458,7 @@ export const update = mutation({
       searchText: computeSearchText({ ...merged, tags }),
       updatedAt: Date.now(),
     };
+    for (const k of clear ?? []) patch[k] = undefined;
 
     // Re-review: content changes by a non-admin send live/approved listings back to moderation.
     const contentChanged = REVIEWED_FIELDS.some(
@@ -1079,10 +1106,11 @@ export const backfillSearchText = internalMutation({
     const res = await ctx.db.query("listings").paginate({ cursor: cursor ?? null, numItems });
     let updated = 0;
     for (const l of res.page) {
-      if (!force && l.searchText && l.tags) continue;
+      const city = canonicalCity(l.city);
+      if (!force && l.searchText && l.tags && city === l.city) continue;
       const state = normalizeState(l.state) ?? l.state;
       const tags = computeTags({ ...l, tags: l.tags ?? [] });
-      await ctx.db.patch(l._id, { state, tags, searchText: computeSearchText({ ...l, state, tags }) });
+      await ctx.db.patch(l._id, { city, state, tags, searchText: computeSearchText({ ...l, city, state, tags }) });
       updated++;
     }
     if (!res.isDone) {

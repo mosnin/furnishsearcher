@@ -26,7 +26,7 @@ const baseListing = {
   bathrooms: 1,
   propertyType: "Apartment",
   amenities: ["WiFi"],
-  photos: ["https://img.example.com/1.jpg"],
+  photos: ["https://images.unsplash.com/1.jpg"],
   petFriendly: false,
   utilitiesIncluded: false,
   parkingIncluded: false,
@@ -186,6 +186,26 @@ describe("listings", () => {
     expect(res2.status).toBe("pending");
     await host.client.mutation(api.listings.unpublish, { id }).catch(() => undefined);
     await expect(host.client.mutation(api.listings.publish, { id })).rejects.toThrow();
+  });
+
+  test("optional numeric fields can be cleared, and photos must use allowed hosts", async () => {
+    const t = makeT();
+    const { host, admin } = await setup(t);
+    const id = await createApproved(t, host, admin);
+    await host.client.mutation(api.listings.update, { id, maxStay: 6, cleaningFee: 150 });
+    let l = await t.run((ctx) => ctx.db.get(id));
+    expect(l?.maxStay).toBe(6);
+    await host.client.mutation(api.listings.update, { id, clear: ["maxStay", "cleaningFee"] });
+    l = await t.run((ctx) => ctx.db.get(id));
+    expect(l?.maxStay).toBeUndefined();
+    expect(l?.cleaningFee).toBeUndefined();
+    expect(l?.status).toBe("active");
+    await expect(host.client.mutation(api.listings.update, { id, maxStay: 3, clear: ["maxStay"] })).rejects.toThrow(
+      /both set and clear/
+    );
+    await expect(
+      host.client.mutation(api.listings.update, { id, photos: ["https://evil.example.com/x.jpg"] })
+    ).rejects.toThrow(/allowed image host/);
   });
 
   test("reject requires admin + reason; deleteListing cascades saved rows", async () => {
@@ -487,7 +507,7 @@ describe("review regressions", () => {
     const { host, admin, guest } = await setup(t);
     const storageId = await t.run((ctx) => ctx.storage.store(new Blob(["victim"])));
     const url = (await t.run((ctx) => ctx.storage.getUrl(storageId)))!;
-    await createApproved(t, host, admin, { photos: [url, "https://img.example.com/2.jpg"] });
+    await createApproved(t, host, admin, { photos: [url, "https://images.unsplash.com/2.jpg"] });
     // Attacker points their own profile photo at the victim's file, then "deletes" it.
     await guest.client.mutation(api.users.updateProfile, { profilePhoto: url });
     const res = await guest.client.mutation(api.files.deleteFile, { storageId });

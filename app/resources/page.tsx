@@ -1,147 +1,120 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
-import {
-  BookOpen,
-  Stethoscope,
-  Briefcase,
-  Star,
-  CheckSquare,
-  HelpCircle,
-} from "lucide-react";
+import { ArrowRight, BarChart3, Building2, FileText, HelpCircle, Scale, ShieldCheck } from "lucide-react";
+import { SiteShell } from "@/components/site-shell";
+import { Reveal } from "@/components/motion";
+import { PageHero, Section } from "@/components/marketing/page-hero";
+import { GuideCards } from "@/components/marketing/guide-cards";
+import { Faq, FaqJsonLd } from "@/components/marketing/faq";
+import { NewsletterForm } from "@/components/marketing/newsletter-form";
+import { pageMetadata } from "@/components/marketing/seo";
+import { SITE } from "@/lib/site";
 
-const RESOURCES = [
+export const metadata = pageMetadata({
+  path: "/resources",
+  title: "Resources",
+  description: `Guides, policies and answers for guests and hosts of furnished monthly rentals on ${SITE.name}.`,
+});
+
+const LINKS = [
+  { href: "/how-it-works", title: "How it works", body: "Search, request, message and book, step by step.", icon: HelpCircle },
+  { href: "/list-your-property", title: "Hosting on " + SITE.name, body: "What hosts control, and how listings are reviewed.", icon: Building2 },
+  { href: "/market-insights", title: "Market insights", body: "Average monthly prices from active listings on the platform.", icon: BarChart3 },
+  { href: "/cancellation-policy", title: "Cancellation policies", body: "How Flexible, Moderate and Strict work for monthly stays.", icon: FileText },
+  { href: "/nondiscrimination", title: "Fair housing", body: "Our nondiscrimination policy, accommodations and assistance animals.", icon: Scale },
+  { href: "/community-guidelines", title: "Safety and scams", body: "Standards of conduct and how to spot payment scams.", icon: ShieldCheck },
+];
+
+const FAQ = [
   {
-    icon: BookOpen,
-    title: "Guide to Monthly Rentals",
-    description:
-      "What to look for in a furnished rental — from lease terms and included utilities to neighborhood walkability and furniture quality.",
-    href: "#",
+    q: "How long are stays?",
+    a: "Listings are for furnished stays of 30 days or more. Each host sets a minimum and, optionally, a maximum stay in months.",
   },
   {
-    icon: Stethoscope,
-    title: "Travel Nurse Housing Guide",
-    description:
-      "Tips for finding safe, comfortable housing near hospitals and medical centers on short-term assignments across the country.",
-    href: "#",
+    q: "How does booking work?",
+    a: "You send a booking request for your dates. The host can accept, decline or send you a special offer. Once both sides confirm, the booking is confirmed and the host's check-in instructions become visible to you.",
   },
   {
-    icon: Briefcase,
-    title: "Corporate Housing 101",
-    description:
-      "How corporate stays work, what employers typically cover, and how to negotiate housing allowances with your HR team.",
-    href: "#",
+    q: "Who do I pay, and when?",
+    a: "Rent and deposits are set by the host and shown on the listing before you request. Unless a listing says payment is handled on the platform, you pay the host under your rental agreement. Never wire money or pay with gift cards to hold a place you have not verified.",
   },
   {
-    icon: Star,
-    title: "Landlord Best Practices",
-    description:
-      "How to attract quality, long-term tenants — professional photos, competitive pricing, responsive communication, and more.",
-    href: "#",
+    q: "What if I need to cancel?",
+    a: "Each listing shows its cancellation policy. Our cancellation policies page explains refunds before check-in and the notice needed to end a stay early.",
   },
   {
-    icon: CheckSquare,
-    title: "Moving Checklist",
-    description:
-      "What to bring to a furnished rental and what you can leave behind — a practical checklist for stress-free monthly moves.",
-    href: "#",
-  },
-  {
-    icon: HelpCircle,
-    title: "FAQ",
-    description:
-      "Common questions answered — how FurnishFinder works, listing verification, messaging, payments, and tenant screening.",
-    href: "#",
+    q: "How do I report a problem?",
+    a: `Use the report option on the listing, profile or message, or email ${SITE.emails.trust}. In an emergency, contact local authorities first.`,
   },
 ];
 
 export default function ResourcesPage() {
   return (
-    <main className="min-h-screen bg-white">
-      {/* Hero */}
-      <section className="bg-[#0f2044] text-white py-20 px-4">
-        <div className="max-w-3xl mx-auto text-center">
-          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight">
-            Resources for Renters &amp; Landlords
-          </h1>
-          <p className="mt-5 text-lg text-blue-200 max-w-xl mx-auto">
-            Guides, checklists, and expert tips to help you navigate monthly
-            furnished housing with confidence.
-          </p>
-        </div>
-      </section>
+    <SiteShell>
+      <FaqJsonLd items={FAQ} />
+      <PageHero
+        eyebrow="Resources"
+        title="Guides and answers for monthly stays"
+        description="Practical guides for guests and hosts, the policies that apply to every stay, and answers to common questions."
+      />
 
-      {/* Resource Cards */}
-      <section className="py-20 px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-            {RESOURCES.map((resource) => {
-              const Icon = resource.icon;
-              return (
-                <Card
-                  key={resource.title}
-                  className="border border-gray-200 shadow-sm hover:shadow-md transition-shadow flex flex-col"
-                >
-                  <CardContent className="p-6 flex flex-col gap-4 flex-1">
-                    <div className="h-12 w-12 rounded-xl bg-[#0f2044]/10 flex items-center justify-center shrink-0">
-                      <Icon className="h-6 w-6 text-[#0f2044]" />
-                    </div>
-                    <h2 className="text-lg font-semibold text-slate-900">
-                      {resource.title}
-                    </h2>
-                    <p className="text-sm text-slate-500 leading-relaxed flex-1">
-                      {resource.description}
-                    </p>
-                    <Link
-                      href={resource.href}
-                      className="inline-flex items-center text-sm font-semibold text-[#0f2044] hover:underline mt-auto"
-                    >
-                      Read More &rarr;
-                    </Link>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <Separator />
-
-      {/* Newsletter Signup */}
-      <section className="py-20 px-4 bg-gray-50">
-        <div className="max-w-xl mx-auto text-center">
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-            Stay in the Know
+      <Section labelledBy="guides-title">
+        <Reveal>
+          <h2 id="guides-title" className="text-2xl font-semibold tracking-tight text-foreground">
+            Guides
           </h2>
-          <p className="mt-3 text-slate-500">
-            Get our latest guides, market insights, and housing tips delivered
-            straight to your inbox. No spam — ever.
-          </p>
-          <form
-            className="mt-8 flex flex-col sm:flex-row gap-3"
-            onSubmit={(e) => e.preventDefault()}
-          >
-            <Input
-              type="email"
-              placeholder="you@example.com"
-              className="flex-1 h-11"
-              required
-            />
-            <Button
-              type="submit"
-              className="bg-[#0f2044] hover:bg-[#1a3360] text-white h-11 px-8 font-semibold shrink-0"
-            >
-              Get Tips
-            </Button>
-          </form>
-          <p className="mt-3 text-xs text-slate-400">
-            Unsubscribe at any time.
-          </p>
-        </div>
-      </section>
-    </main>
+        </Reveal>
+        <GuideCards className="mt-6" />
+      </Section>
+
+      <Section muted labelledBy="more-title">
+        <Reveal>
+          <h2 id="more-title" className="text-2xl font-semibold tracking-tight text-foreground">
+            Policies and tools
+          </h2>
+        </Reveal>
+        <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {LINKS.map((l, i) => (
+            <Reveal as="li" key={l.href} index={i}>
+              <Link
+                href={l.href}
+                className="lift press group flex h-full items-start gap-4 rounded-xl border border-border bg-card p-5 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+                  <l.icon className="h-5 w-5" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center justify-between gap-2 font-semibold text-foreground">
+                    {l.title}
+                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-fast ease-standard group-hover:translate-x-0.5" aria-hidden />
+                  </span>
+                  <span className="mt-1 block text-sm text-muted-foreground">{l.body}</span>
+                </span>
+              </Link>
+            </Reveal>
+          ))}
+        </ul>
+      </Section>
+
+      <Section width="narrow" id="faq" labelledBy="faq-title">
+        <Reveal>
+          <h2 id="faq-title" className="text-2xl font-semibold tracking-tight text-foreground">
+            Frequently asked questions
+          </h2>
+        </Reveal>
+        <Faq items={FAQ} className="mt-6" />
+      </Section>
+
+      <Section width="narrow" labelledBy="newsletter-title" className="pb-6">
+        <Reveal>
+          <div className="rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
+            <h2 id="newsletter-title" className="text-xl font-semibold text-foreground">
+              Get new guides by email
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">We send an email when we publish something new. No more than that.</p>
+            <NewsletterForm source="resources" className="mt-5" />
+          </div>
+        </Reveal>
+      </Section>
+    </SiteShell>
   );
 }

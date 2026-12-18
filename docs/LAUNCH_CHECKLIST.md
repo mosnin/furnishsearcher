@@ -12,6 +12,11 @@ What must happen outside the codebase (or in deferred scope) before public launc
 
 ## 1. Core platform configuration
 
+### Vercel preview environment
+- The project's preview env vars (`NEXT_PUBLIC_CONVEX_URL`, `NEXT_PUBLIC_CONVEX_SITE_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_APP_URL`) are scoped to the `codex/furnished-finder-parity` branch only. Other branches build without a Clerk key and fail while prerendering. Widen them to all preview branches (or add them per branch).
+- `next build` passes locally with keys present; it fails at prerender without `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, by design.
+- Dev galleries at `/dev/gallery/*` (component fixtures for QA) return 404 in production unless `NEXT_PUBLIC_ENABLE_GALLERY=1`.
+
 ### Clerk (auth)
 - Create production instance; set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`.
 - Create a JWT template named **`convex`** (Clerk dashboard > JWT templates > Convex). Add the `email_verified` claim so admin bootstrap only trusts verified emails.
@@ -54,11 +59,13 @@ What must happen outside the codebase (or in deferred scope) before public launc
 - **Payments for bookings** (see 0.2).
 - **Uploads table** to track uploader ownership and garbage-collect orphaned storage files.
 - **Soft delete for listings** so conversations, reviews and payments never reference a missing listing.
-- **Suspended users**: mutations are blocked; their listings should be deactivated on suspension and their reads limited.
+- **Suspended users**: mutations are blocked and live listings are deactivated on suspension (both the admin action and report resolution). Reads are not yet limited.
 - **Counters at scale**: admin KPIs and waitlist position use bounded scans. Move to the Convex aggregate component or counter documents past ~10k rows per table.
-- **Rate-limit table cleanup** cron for stale `rateLimits` rows.
-- **Search**: city matching on the `by_status_city` index is case-sensitive; normalize city casing on write. Consider a vector index for semantic matching once inventory exists (the intent parser already isolates residual free text).
+- **Search**: city casing is normalized on write (`canonicalCity`); run `listings:backfillSearchText` once to fix existing rows. Consider a vector index for semantic matching once inventory exists (the intent parser already isolates residual free text).
 - **Notifications**: web push / mobile push (currently in-app + email).
+- **Referral rewards**: codes are captured (`/referral/join`, `/sign-up?ref=`), but `referrals.markConverted` is never called and no reward exists. The waitlist share code is client-derived (SHA-256 of the email); issue it server-side instead.
+- **Admin data gaps**: `admin.listUsers` name search filters each page after fetching (use a search index); no `admin.userDetail` (bookings, reports, non-active listings); no per-status report or per-kind inbound counts; waitlist tab counts read up to 5,000 rows.
+- **Listing detail**: no "similar homes" query and no map on the page; no Open Graph image for listings or the site.
 - **Analytics with consent**: cookie banner exists; add a privacy-friendly analytics tool only behind the "optional" choice.
 
 ## 4. Operations

@@ -91,8 +91,12 @@
   .reveal-blur[data-shown="true"] { filter: none; }
 
   /* Press feedback for anything clickable. */
-  .press {
-    transition: transform var(--dur-fast) var(--ease-standard);
+  /* Doubled selector so a Tailwind transition-* utility on the same element
+     cannot drop the transform from the transition list. */
+  .press.press {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform;
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease-standard);
   }
   .press:active { transform: scale(0.97); }
 

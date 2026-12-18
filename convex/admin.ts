@@ -194,24 +194,38 @@ export const suspendUser = mutation({
     const reason = cleanText(args.reason, "Reason", 500);
     if (args.userId === admin._id) throw new Error("You cannot suspend yourself.");
     const u = await loadUser(ctx, args.userId);
-    await ctx.db.patch(u._id, { suspended: true, suspendedReason: reason });
-    // Take a suspended host's live listings out of search. Unsuspending does not
-    // re-activate them: the host republishes (approval is retained).
-    const live = await ctx.db
-      .query("listings")
-      .withIndex("by_landlord_status", (q) => q.eq("landlordId", u._id).eq("status", "active"))
-      .take(200);
-    for (const l of live) await ctx.db.patch(l._id, { status: "inactive", updatedAt: Date.now() });
-    await audit(
-      ctx,
-      admin._id,
-      "user.suspend",
-      { table: "users", id: u._id },
-      live.length ? `${reason} (deactivated ${live.length} listing(s))` : reason
-    );
+    await suspendAndDeactivate(ctx, admin._id, u._id, reason, reason);
     return null;
   },
 });
+
+/**
+ * Suspend a user and take their live listings out of search. Unsuspending does
+ * not re-activate listings: the host republishes (approval is retained).
+ * Shared by suspendUser and resolveReport so both paths behave the same.
+ */
+async function suspendAndDeactivate(
+  ctx: MutationCtx,
+  adminId: Id<"users">,
+  userId: Id<"users">,
+  reason: string,
+  auditDetail: string
+) {
+  await ctx.db.patch(userId, { suspended: true, suspendedReason: reason });
+  const live = await ctx.db
+    .query("listings")
+    .withIndex("by_landlord_status", (q) => q.eq("landlordId", userId).eq("status", "active"))
+    .take(200);
+  const now = Date.now();
+  for (const l of live) await ctx.db.patch(l._id, { status: "inactive", updatedAt: now });
+  await audit(
+    ctx,
+    adminId,
+    "user.suspend",
+    { table: "users", id: userId },
+    live.length ? `${auditDetail} (deactivated ${live.length} listing(s))` : auditDetail
+  );
+}
 
 export const unsuspendUser = mutation({
   args: { userId: v.id("users"), reason: v.optional(v.string()) },
@@ -368,8 +382,7 @@ export const resolveReport = mutation({
       const uid = await offendingUser(ctx, r);
       if (!uid) throw new Error("User not found");
       if (uid === admin._id) throw new Error("You cannot suspend yourself.");
-      await ctx.db.patch(uid, { suspended: true, suspendedReason: resolution });
-      await audit(ctx, admin._id, "user.suspend", { table: "users", id: uid }, `report ${r._id}: ${resolution}`);
+      await suspendAndDeactivate(ctx, admin._id, uid, resolution, `report ${r._id}: ${resolution}`);
     }
     const status = args.dismiss ? "dismissed" : "resolved";
     await ctx.db.patch(r._id, { status, resolution, resolvedBy: admin._id, resolvedAt: Date.now() });

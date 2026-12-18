@@ -564,7 +564,7 @@ export const bookedRanges = query({
       .take(300);
     return blocks
       .filter((b) => b.endDate > today)
-      .map((b) => ({ start: b.startDate, end: b.endDate }))
+      .map((b) => ({ start: b.startDate, end: b.endDate, type: b.type }))
       .sort((a, b) => a.start - b.start);
   },
 });

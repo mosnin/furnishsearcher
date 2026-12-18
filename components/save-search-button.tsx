@@ -1,201 +1,127 @@
 "use client";
 
-import * as React from "react";
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bookmark } from "lucide-react";
-import { useAuth, useUser } from "@clerk/nextjs";
-import { useQuery, useMutation } from "convex/react";
+import { useMutation } from "convex/react";
+import { Bell, BookmarkPlus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { errorMessage } from "@/lib/errors";
+import { intentChips, type SearchIntent } from "@/lib/intent";
+import { describeIntent, intentForQuery } from "@/components/search/search-params";
+import { IntentChips } from "@/components/search/intent-chips";
+import { signInHref, useCurrentHref } from "@/components/listing/use-saved-listings";
+import { cn } from "@/lib/utils";
 
 interface SaveSearchButtonProps {
-  location?: string;
-  city?: string;
-  state?: string;
-  maxPrice?: number;
-  bedrooms?: number;
-  propertyType?: string;
-  petFriendly?: boolean;
+  intent: SearchIntent;
+  className?: string;
+  size?: "sm" | "default";
 }
 
-export default function SaveSearchButton({
-  location,
-  city,
-  state,
-  maxPrice,
-  bedrooms,
-  propertyType,
-  petFriendly,
-}: SaveSearchButtonProps) {
+/** Saves the full normalized intent (every filter) to api.savedSearches.save, with optional email alerts. */
+export function SaveSearchButton({ intent, className, size = "sm" }: SaveSearchButtonProps) {
   const router = useRouter();
-  const { isSignedIn, userId } = useAuth();
-  const { user } = useUser();
+  const href = useCurrentHref();
+  const { isAuthenticated, user } = useCurrentUser();
+  const save = useMutation(api.savedSearches.save);
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [alerts, setAlerts] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const chips = intentChips(intent);
 
-  const [dialogOpen, setDialogOpen] = React.useState(false);
-  const [searchName, setSearchName] = React.useState("");
-  const [isSaving, setIsSaving] = React.useState(false);
-
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    isSignedIn && userId ? { clerkId: userId } : "skip"
-  );
-
-  const saveSearch = useMutation(api.savedSearches.save);
-
-  const defaultName = React.useMemo(() => {
-    if (city && state) return `${city}, ${state}`;
-    if (city) return city;
-    if (location) return location;
-    return "My Search";
-  }, [city, state, location]);
-
-  const handleClick = () => {
-    if (!isSignedIn) {
-      router.push("/sign-in");
+  const openDialog = () => {
+    if (!isAuthenticated) {
+      router.push(signInHref(href));
       return;
     }
-    setSearchName(defaultName);
-    setDialogOpen(true);
+    setName(describeIntent(intent).slice(0, 80));
+    setOpen(true);
   };
 
-  const handleSave = async () => {
-    if (!convexUser?._id) {
-      toast.error("Could not find your account. Please try again.");
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    if (user === null) {
+      toast.message("Finishing your account setup. Try again in a moment.");
       return;
     }
-
-    const trimmedName = searchName.trim();
-    if (!trimmedName) {
-      toast.error("Please enter a name for this search.");
-      return;
-    }
-
-    setIsSaving(true);
+    setBusy(true);
     try {
-      await saveSearch({
-        userId: convexUser._id,
-        name: trimmedName,
-        location,
-        city,
-        state,
-        maxPrice,
-        bedrooms,
-        propertyType,
-        petFriendly,
+      await save({ name: name.trim(), intent: intentForQuery(intent), emailAlerts: alerts });
+      setOpen(false);
+      toast.success("Search saved", {
+        description: alerts ? "We will email you when new homes match." : undefined,
+        action: { label: "View", onClick: () => router.push("/dashboard/tenant/searches") },
       });
-      setDialogOpen(false);
-      toast.success(`Search "${trimmedName}" saved!`);
     } catch (err) {
-      console.error("Failed to save search:", err);
-      toast.error("Failed to save search. Please try again.");
+      toast.error(errorMessage(err));
     } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      handleSave();
+      setBusy(false);
     }
   };
 
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={handleClick}
-        className="flex items-center gap-2"
-      >
-        <Bookmark className="h-4 w-4" />
-        Save Search
+      <Button type="button" variant="outline" size={size} onClick={openDialog} className={cn("press gap-1.5", size === "sm" && "h-9 rounded-full px-3.5", className)}>
+        <BookmarkPlus className="h-4 w-4" aria-hidden="true" />
+        Save search
       </Button>
-
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Save This Search</DialogTitle>
-            <DialogDescription>
-              Give this search a name so you can find it later in your dashboard.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-2 py-2">
-            <Label htmlFor="search-name">Search name</Label>
-            <Input
-              id="search-name"
-              value={searchName}
-              onChange={(e) => setSearchName(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="e.g. Austin 2BR under $2k"
-              autoFocus
-              disabled={isSaving}
-            />
-          </div>
-
-          {/* Criteria preview */}
-          {(city || state || maxPrice || bedrooms || propertyType || petFriendly !== undefined) && (
-            <div className="flex flex-wrap gap-1.5 pb-1">
-              {(city || state) && (
-                <span className="text-xs bg-slate-100 text-slate-600 rounded-full px-2.5 py-1 font-medium">
-                  {[city, state].filter(Boolean).join(", ")}
-                </span>
-              )}
-              {maxPrice && (
-                <span className="text-xs bg-slate-100 text-slate-600 rounded-full px-2.5 py-1 font-medium">
-                  Under ${maxPrice.toLocaleString()}/mo
-                </span>
-              )}
-              {bedrooms && (
-                <span className="text-xs bg-slate-100 text-slate-600 rounded-full px-2.5 py-1 font-medium">
-                  {bedrooms}+ beds
-                </span>
-              )}
-              {propertyType && (
-                <span className="text-xs bg-slate-100 text-slate-600 rounded-full px-2.5 py-1 font-medium">
-                  {propertyType}
-                </span>
-              )}
-              {petFriendly && (
-                <span className="text-xs bg-slate-100 text-slate-600 rounded-full px-2.5 py-1 font-medium">
-                  Pet friendly
-                </span>
-              )}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-md">
+          <form onSubmit={submit} className="space-y-5">
+            <DialogHeader>
+              <DialogTitle>Save this search</DialogTitle>
+              <DialogDescription>
+                Find it again in <Link href="/dashboard/tenant/searches" className="font-medium text-primary underline-offset-4 hover:underline">Saved searches</Link>.
+              </DialogDescription>
+            </DialogHeader>
+            {chips.length > 0 && <IntentChips chips={chips} />}
+            <div className="space-y-2">
+              <Label htmlFor="saved-search-name">Name</Label>
+              <Input
+                id="saved-search-name"
+                value={name}
+                maxLength={80}
+                onChange={(e) => setName(e.target.value)}
+                required
+                className="h-11"
+              />
             </div>
-          )}
-
-          <DialogFooter className="gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setDialogOpen(false)}
-              disabled={isSaving}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              onClick={handleSave}
-              disabled={isSaving || !searchName.trim()}
-              className="bg-[#0f2044] hover:bg-[#1a3360] text-white"
-            >
-              {isSaving ? "Saving…" : "Save Search"}
-            </Button>
-          </DialogFooter>
+            <div className="flex items-start justify-between gap-4 rounded-xl border border-border p-4">
+              <div className="flex gap-3">
+                <Bell className="mt-0.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                <div>
+                  <Label htmlFor="saved-search-alerts" className="text-sm font-medium">
+                    Email me new matches
+                  </Label>
+                  <p className="text-xs text-muted-foreground">When a new home matching this search is published.</p>
+                </div>
+              </div>
+              <Switch id="saved-search-alerts" checked={alerts} onCheckedChange={setAlerts} />
+            </div>
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={busy || !name.trim()} className="press">
+                {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+                Save search
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </>
   );
 }
+
+export default SaveSearchButton;

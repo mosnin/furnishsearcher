@@ -1,25 +1,29 @@
-import Navbar from "@/components/navbar";
+import type { Metadata } from "next";
+import { SiteShell } from "@/components/site-shell";
 import Hero from "@/components/hero";
 import StatsBar from "@/components/stats-bar";
-import HowItWorks from "@/components/how-it-works";
+import { VibeTiles } from "@/components/home/vibe-tiles";
 import FeaturedListings from "@/components/featured-listings";
-import TrustSection from "@/components/trust-section";
 import TopCities from "@/components/top-cities";
-import Footer from "@/components/footer";
+import HowItWorks from "@/components/how-it-works";
+import TrustSection from "@/components/trust-section";
+import { WaitlistCta } from "@/components/home/waitlist-cta";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      <main className="flex-1">
-        <Hero />
-        <StatsBar />
-        <HowItWorks />
-        <FeaturedListings />
-        <TrustSection />
-        <TopCities />
-      </main>
-      <Footer />
-    </div>
+    <SiteShell>
+      <Hero />
+      <StatsBar />
+      <VibeTiles />
+      <FeaturedListings />
+      <TopCities />
+      <HowItWorks />
+      <TrustSection />
+      <WaitlistCta />
+    </SiteShell>
   );
 }

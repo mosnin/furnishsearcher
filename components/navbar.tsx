@@ -1,175 +1,296 @@
 "use client";
 
-import * as React from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useUser, SignInButton, UserButton } from "@clerk/nextjs";
-import { Home, Menu, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { usePathname } from "next/navigation";
+import { useConvexAuth, useQuery } from "convex/react";
+import { ArrowLeftRight, LogOut, Menu, MessageSquare } from "lucide-react";
+import { api } from "@/convex/_generated/api";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Logo } from "@/components/home/logo";
+import { CountBadge, NotificationBellView, formatCount } from "@/components/notification-bell";
+import { NotificationList } from "@/components/notifications/notification-list";
+import {
+  UserAvatar,
+  UserMenu,
+  accountLinks,
+  switchLabel,
+  useSignOut,
+  type AccountUser,
+} from "@/components/user-menu";
+import { useRoleSwitch } from "@/components/dashboard/role-switcher";
+import { SITE } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
-const NAV_LINKS = [
-  { label: "How It Works", href: "/#how-it-works" },
-  { label: "Find Rentals", href: "/search" },
-  { label: "Pricing", href: "/pricing" },
-  { label: "Market Insights", href: "/market-insights", badge: "NEW" },
-  { label: "Resources", href: "/resources" },
-];
+export const NAV_LINKS = [
+  { label: "Search", href: "/search" },
+  { label: "How it works", href: "/how-it-works" },
+  { label: "List your property", href: "/list-your-property" },
+  { label: "Waitlist", href: "/waitlist" },
+] as const;
 
-export default function Navbar() {
-  const { isSignedIn, user } = useUser();
-  const [scrolled, setScrolled] = React.useState(false);
-  const [mobileOpen, setMobileOpen] = React.useState(false);
+const SIGN_IN_HREF = "/sign-in";
+const SIGN_UP_HREF = "/sign-up";
 
-  React.useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+export type NavAuthState =
+  | { status: "loading" }
+  | { status: "signed-out" }
+  | { status: "signed-in"; user: AccountUser; unreadMessages: number; unreadNotifications: number };
 
-  // Close mobile menu on route change via click
-  const handleMobileClose = () => setMobileOpen(false);
+function isActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function MessagesLink({ count }: { count: number }) {
+  return (
+    <Link
+      href="/dashboard/messages"
+      aria-label={count > 0 ? `Messages, ${formatCount(count)} unread` : "Messages"}
+      className="press relative flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <MessageSquare className="h-5 w-5" aria-hidden />
+      <CountBadge count={count} />
+    </Link>
+  );
+}
+
+const mobileRow =
+  "flex min-h-12 items-center gap-3 rounded-lg px-3 text-[15px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/**
+ * Presentational navbar. Sticky; turns translucent with a backdrop blur once
+ * the page scrolls. All data comes in through props so the gallery can render it.
+ */
+export function NavbarView({
+  pathname,
+  auth,
+  scrolled,
+  bell,
+  account,
+  onSwitchRole,
+  switching,
+  onSignOut,
+}: {
+  pathname: string;
+  auth: NavAuthState;
+  scrolled: boolean;
+  /** Desktop + mobile bell (signed in). */
+  bell?: ReactNode;
+  /** Desktop account menu (signed in). */
+  account?: ReactNode;
+  onSwitchRole?: () => void;
+  switching?: boolean;
+  onSignOut?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  const signedIn = auth.status === "signed-in" ? auth : null;
 
   return (
-    <>
-      <header
-        className={cn(
-          "fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-white/80 backdrop-blur-xl",
-          scrolled
-            ? "border-b border-slate-300/60"
-            : "border-b border-slate-200/60"
-        )}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            {/* Logo */}
-            <Link
-              href="/"
-              className="flex items-center gap-2 group flex-shrink-0"
-            >
-              <div className="w-8 h-8 bg-[#0f2044] rounded-lg flex items-center justify-center shadow-sm group-hover:bg-[#1a3360] transition-colors">
-                <Home className="w-4 h-4 text-white" />
-              </div>
-              <span className="text-[#0f2044] font-semibold text-[17px] tracking-tight hidden sm:block">
-                FurnishFinder
-              </span>
-              <span className="text-[#0f2044] font-semibold text-[17px] tracking-tight sm:hidden">
-                FF
-              </span>
-            </Link>
+    <header
+      className={cn(
+        "sticky top-0 z-50 border-b transition-[background-color,border-color,box-shadow] duration-base ease-standard",
+        scrolled
+          ? "border-border bg-background/80 shadow-sm backdrop-blur-xl supports-[backdrop-filter]:bg-background/70"
+          : "border-transparent bg-background"
+      )}
+    >
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <Logo />
 
-            {/* Desktop Nav Links */}
-            <nav className="hidden md:flex items-center gap-1">
-              {NAV_LINKS.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="relative flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[15px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100/60 transition-colors"
-                >
-                  {link.label}
-                  {"badge" in link && link.badge && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider bg-[#0f2044] text-white leading-none">
-                      {link.badge}
-                    </span>
-                  )}
-                </Link>
-              ))}
-            </nav>
-
-            {/* Desktop Right Actions */}
-            <div className="hidden md:flex items-center gap-3">
-              {isSignedIn ? (
-                <>
-                  <Link
-                    href="/list-your-property"
-                    className="text-slate-600 hover:text-slate-900 text-[15px] font-medium transition-colors"
-                  >
-                    List Your Property
-                  </Link>
-                  <UserButton />
-                </>
-              ) : (
-                <>
-                  <SignInButton mode="modal">
-                    <button className="text-[15px] font-medium text-slate-700 hover:text-slate-900 px-3 py-2 rounded-lg hover:bg-slate-100/60 transition-colors">
-                      Sign In
-                    </button>
-                  </SignInButton>
-                  <Link href="/list-your-property">
-                    <Button
-                      size="sm"
-                      className="bg-[#0f2044] hover:bg-[#1a3360] text-white text-[15px] font-medium px-4 py-2 rounded-xl shadow-sm"
-                    >
-                      List Your Property
-                    </Button>
-                  </Link>
-                </>
-              )}
-            </div>
-
-            {/* Mobile Hamburger */}
-            <button
-              className="md:hidden p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100/60 transition-colors"
-              onClick={() => setMobileOpen((v) => !v)}
-              aria-label="Toggle menu"
-            >
-              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Menu Drawer */}
-        <div
-          className={cn(
-            "md:hidden overflow-hidden transition-all duration-300 ease-in-out",
-            mobileOpen ? "max-h-screen opacity-100" : "max-h-0 opacity-0"
-          )}
-        >
-          <div className="bg-white/95 backdrop-blur-xl border-t border-slate-200/60 px-4 py-4 space-y-1">
-            {NAV_LINKS.map((link) => (
+        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+          {NAV_LINKS.map((l) => {
+            const active = isActive(pathname, l.href);
+            return (
               <Link
-                key={link.href}
-                href={link.href}
-                onClick={handleMobileClose}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-lg text-[15px] font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100/60 transition-colors"
-              >
-                {link.label}
-                {"badge" in link && link.badge && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider bg-[#0f2044] text-white leading-none">
-                    {link.badge}
-                  </span>
+                key={l.href}
+                href={l.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "rounded-lg px-3 py-2 text-[15px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
+              >
+                <span className="link-underline pb-0.5">{l.label}</span>
               </Link>
-            ))}
-            <div className="pt-3 border-t border-slate-200/60 mt-3 space-y-2">
-              {isSignedIn ? (
-                <div className="flex items-center gap-3 px-3 py-2">
-                  <UserButton />
-                  <span className="text-[15px] font-medium text-slate-700">{user?.firstName}</span>
-                </div>
-              ) : (
-                <>
-                  <SignInButton mode="modal">
-                    <button
-                      className="block w-full text-left px-3.5 py-2 rounded-lg text-[15px] font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100/60 transition-colors"
-                      onClick={handleMobileClose}
-                    >
-                      Sign In
-                    </button>
-                  </SignInButton>
-                  <Link href="/list-your-property" onClick={handleMobileClose}>
-                    <Button className="w-full bg-[#0f2044] hover:bg-[#1a3360] text-white text-[15px] font-medium rounded-xl shadow-sm">
-                      List Your Property
-                    </Button>
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      </header>
+            );
+          })}
+        </nav>
 
-      {/* Spacer to prevent content from hiding behind fixed navbar */}
-      <div className="h-16" />
-    </>
+        <div className="flex items-center gap-1 sm:gap-1.5">
+          {auth.status === "loading" ? (
+            <div className="hidden items-center gap-2 md:flex" aria-hidden>
+              <Skeleton className="h-9 w-20 rounded-xl" />
+              <Skeleton className="h-9 w-9 rounded-full" />
+            </div>
+          ) : signedIn ? (
+            <>
+              <MessagesLink count={signedIn.unreadMessages} />
+              {bell}
+              <div className="hidden md:block">{account}</div>
+            </>
+          ) : (
+            <div className="hidden items-center gap-2 md:flex">
+              <Button asChild variant="ghost" className="press">
+                <Link href={SIGN_IN_HREF}>Sign in</Link>
+              </Button>
+              <Button asChild className="press">
+                <Link href={SIGN_UP_HREF}>Get started</Link>
+              </Button>
+            </div>
+          )}
+
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger asChild>
+              <button
+                type="button"
+                aria-label="Open menu"
+                className="press flex h-11 w-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+              >
+                <Menu className="h-5 w-5" aria-hidden />
+              </button>
+            </SheetTrigger>
+            <SheetContent side="right" className="flex w-[88vw] max-w-sm flex-col gap-0 overflow-y-auto p-0">
+              <SheetHeader className="border-b border-border px-5 py-4 text-left">
+                <SheetTitle className="text-base">{SITE.name}</SheetTitle>
+                <SheetDescription className="sr-only">Site navigation</SheetDescription>
+              </SheetHeader>
+
+              {signedIn ? (
+                <div className="flex items-center gap-3 border-b border-border px-5 py-4">
+                  <UserAvatar user={signedIn.user} className="h-10 w-10" />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">{signedIn.user.name}</p>
+                    {signedIn.user.email ? <p className="truncate text-xs text-muted-foreground">{signedIn.user.email}</p> : null}
+                  </div>
+                </div>
+              ) : null}
+
+              <nav aria-label="Mobile" className="flex flex-col gap-0.5 p-3">
+                {NAV_LINKS.map((l) => (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    onClick={close}
+                    aria-current={isActive(pathname, l.href) ? "page" : undefined}
+                    className={cn(mobileRow, isActive(pathname, l.href) && "bg-muted")}
+                  >
+                    {l.label}
+                  </Link>
+                ))}
+              </nav>
+
+              {signedIn ? (
+                <div className="flex flex-col gap-0.5 border-t border-border p-3">
+                  <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Account</p>
+                  {accountLinks(signedIn.user.role).map((l) => (
+                    <Link key={l.key} href={l.href} onClick={close} className={mobileRow}>
+                      <l.icon className="h-4 w-4 text-muted-foreground" aria-hidden />
+                      <span className="flex-1">{l.label}</span>
+                      {l.key === "messages" && signedIn.unreadMessages > 0 ? (
+                        <span className="rounded-full bg-destructive px-2 py-0.5 text-[11px] font-semibold text-destructive-foreground">
+                          {formatCount(signedIn.unreadMessages)}
+                        </span>
+                      ) : null}
+                    </Link>
+                  ))}
+                  {switchLabel(signedIn.user.role) && onSwitchRole ? (
+                    <button
+                      type="button"
+                      disabled={switching}
+                      onClick={() => {
+                        close();
+                        onSwitchRole();
+                      }}
+                      className={cn(mobileRow, "text-left disabled:opacity-50")}
+                    >
+                      <ArrowLeftRight className="h-4 w-4 text-muted-foreground" aria-hidden />
+                      {switchLabel(signedIn.user.role)}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      close();
+                      onSignOut?.();
+                    }}
+                    className={cn(mobileRow, "text-left")}
+                  >
+                    <LogOut className="h-4 w-4 text-muted-foreground" aria-hidden />
+                    Sign out
+                  </button>
+                </div>
+              ) : auth.status === "signed-out" ? (
+                <div className="mt-auto flex flex-col gap-2 border-t border-border p-5">
+                  <Button asChild size="lg" className="press h-12 w-full">
+                    <Link href={SIGN_UP_HREF} onClick={close}>
+                      Get started
+                    </Link>
+                  </Button>
+                  <Button asChild size="lg" variant="outline" className="press h-12 w-full">
+                    <Link href={SIGN_IN_HREF} onClick={close}>
+                      Sign in
+                    </Link>
+                  </Button>
+                </div>
+              ) : null}
+            </SheetContent>
+          </Sheet>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function useScrolled(threshold = 8) {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > threshold);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [threshold]);
+  return scrolled;
+}
+
+/** Connected navbar: Clerk/Convex auth, users.me, messages + notifications unread counts. */
+export default function Navbar() {
+  const pathname = usePathname() ?? "/";
+  const scrolled = useScrolled();
+  const { isAuthenticated } = useConvexAuth();
+  const { user, isLoading } = useCurrentUser();
+  const unreadMessages = useQuery(api.messages.unreadCount, isAuthenticated ? {} : "skip") ?? 0;
+  const unreadNotifications = useQuery(api.notifications.unreadCount, isAuthenticated ? {} : "skip") ?? 0;
+  const { switchTo, pending } = useRoleSwitch();
+  const signOut = useSignOut();
+
+  let auth: NavAuthState;
+  let account: AccountUser | null = null;
+  // Authenticated but the Convex row is not synced yet: keep the loading state.
+  if (isLoading || (isAuthenticated && !user)) auth = { status: "loading" };
+  else if (user) {
+    account = {
+      name: user.displayName || user.name || "Member",
+      email: user.email,
+      avatar: user.profilePhoto ?? user.avatar,
+      role: user.role,
+    };
+    auth = { status: "signed-in", user: account, unreadMessages, unreadNotifications };
+  } else auth = { status: "signed-out" };
+
+  return (
+    <NavbarView
+      pathname={pathname}
+      auth={auth}
+      scrolled={scrolled}
+      bell={account ? <NotificationBellView count={unreadNotifications} panel={<NotificationList compact />} /> : undefined}
+      account={account ? <UserMenu user={account} /> : undefined}
+      switching={pending}
+      onSwitchRole={account ? () => switchTo(account.role === "landlord" ? "tenant" : "landlord") : undefined}
+      onSignOut={signOut}
+    />
   );
 }

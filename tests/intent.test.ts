@@ -1,3 +1,4 @@
+import { canonicalCity } from "@/lib/cities";
 import { describe, expect, it } from "vitest";
 import { parseIntent, intentChips } from "@/lib/intent";
 
@@ -52,5 +53,14 @@ describe("parseIntent", () => {
   it("studio implies 0 bedrooms; empty is safe", () => {
     expect(parseIntent("studio in Chicago").bedrooms).toBe(0);
     expect(parseIntent("").tags).toEqual([]);
+  });
+});
+
+describe("canonicalCity", () => {
+  it("known cities get directory spelling; others are title-cased", () => {
+    expect(canonicalCity("  denver ")).toBe("Denver");
+    expect(canonicalCity("SAN ANTONIO")).toBe("San Antonio");
+    expect(canonicalCity("coeur d'alene")).toBe("Coeur D'Alene");
+    expect(canonicalCity("McAllen")).toBe("McAllen");
   });
 });

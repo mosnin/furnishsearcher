@@ -1,40 +1,34 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
-import { Metadata } from "next";
+import { SiteShell } from "@/components/site-shell";
+import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "Payment Successful | FurnishFinder",
-  description: "Thanks for your purchase.",
+  title: "Payment received",
+  robots: { index: false, follow: false },
 };
 
 export default function BillingSuccessPage() {
   return (
-    <main className="min-h-screen bg-slate-50 flex items-center justify-center px-4 py-16">
-      <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center">
-        <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 flex items-center justify-center mb-5">
-          <CheckCircle2 className="w-9 h-9 text-emerald-600" />
-        </div>
-        <h1 className="text-2xl font-bold text-[#0f2044]">Payment successful</h1>
-        <p className="mt-3 text-slate-600 text-sm leading-relaxed">
-          Thanks for your purchase! We&apos;re applying your upgrade right
-          now. You&apos;ll get a confirmation email within a few minutes, and
-          your new features should be active in your dashboard shortly.
+    <SiteShell className="flex items-center justify-center bg-muted/40 px-4 py-16">
+      <div className="w-full max-w-md rounded-xl border border-border bg-card p-8 text-center shadow-sm">
+        <span className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-success/15 text-success">
+          <CheckCircle2 className="h-7 w-7" aria-hidden />
+        </span>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Payment received</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Thanks. Your upgrade is applied as soon as the payment provider confirms it, usually within a few minutes.
         </p>
-        <div className="mt-8 flex flex-col gap-3">
-          <Link
-            href="/dashboard/landlord/billing"
-            className="w-full bg-[#1e3a8a] hover:bg-[#0f2044] text-white font-semibold px-5 py-3 rounded-lg transition-colors"
-          >
-            View your billing dashboard
-          </Link>
-          <Link
-            href="/dashboard"
-            className="w-full text-slate-600 hover:text-slate-900 font-medium px-5 py-2 rounded-lg transition-colors"
-          >
-            Back to dashboard
-          </Link>
+        <div className="mt-8 flex flex-col gap-2">
+          <Button asChild className="press h-11">
+            <Link href="/dashboard/landlord/billing">View billing</Link>
+          </Button>
+          <Button asChild variant="ghost" className="press h-11">
+            <Link href="/dashboard">Back to dashboard</Link>
+          </Button>
         </div>
       </div>
-    </main>
+    </SiteShell>
   );
 }

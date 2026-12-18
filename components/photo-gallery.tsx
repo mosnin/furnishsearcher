@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { X, ChevronLeft, ChevronRight, Images } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { ChevronLeft, ChevronRight, Grid3x3, ImageOff, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface PhotoGalleryProps {
@@ -12,221 +12,221 @@ interface PhotoGalleryProps {
   className?: string;
 }
 
+/**
+ * Listing photos: a swipeable carousel on phones, a 1+4 grid from md up, and a
+ * full-screen lightbox (Radix Dialog: focus trap, Escape, scroll lock) with
+ * arrow-key and swipe navigation.
+ */
 export function PhotoGallery({ photos, title, className }: PhotoGalleryProps) {
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [lightboxIndex, setLightboxIndex] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [mobileIndex, setMobileIndex] = useState(0);
+  const count = photos.length;
 
-  const openLightbox = useCallback((index: number) => {
-    setLightboxIndex(index);
-    setLightboxOpen(true);
-  }, []);
+  const show = (i: number) => {
+    setIndex(i);
+    setOpen(true);
+  };
 
-  const closeLightbox = useCallback(() => {
-    setLightboxOpen(false);
-  }, []);
-
-  const goNext = useCallback(() => {
-    setLightboxIndex((i) => (i + 1) % photos.length);
-  }, [photos.length]);
-
-  const goPrev = useCallback(() => {
-    setLightboxIndex((i) => (i - 1 + photos.length) % photos.length);
-  }, [photos.length]);
-
-  // Handle keyboard navigation
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "Escape") closeLightbox();
-      if (e.key === "ArrowRight") goNext();
-      if (e.key === "ArrowLeft") goPrev();
-    },
-    [closeLightbox, goNext, goPrev]
-  );
-
-  const hasPhotos = photos && photos.length > 0;
-  const mainPhoto = hasPhotos ? photos[0] : null;
-  const thumbPhotos = hasPhotos ? photos.slice(1, 5) : [];
-  const totalPhotos = photos?.length ?? 0;
-
-  if (!hasPhotos) {
+  if (count === 0) {
     return (
-      <div
-        className={cn(
-          "w-full h-[420px] rounded-xl overflow-hidden bg-gradient-to-br from-navy-100 to-navy-200 flex items-center justify-center",
-          className
-        )}
-      >
-        <div className="text-center text-navy-500 opacity-40">
-          <Images className="h-16 w-16 mx-auto mb-2" />
-          <p className="text-sm font-medium">No photos available</p>
-        </div>
+      <div className={cn("flex aspect-[16/9] w-full items-center justify-center rounded-xl bg-muted text-muted-foreground md:aspect-auto md:h-[420px]", className)}>
+        <ImageOff className="h-10 w-10 opacity-40" aria-hidden="true" />
+        <span className="sr-only">No photos yet</span>
       </div>
     );
   }
 
+  const side = photos.slice(1, 5);
+
   return (
-    <>
-      {/* Gallery grid */}
-      <div className={cn("relative w-full", className)}>
-        <div className="grid grid-cols-4 grid-rows-2 gap-2 h-[420px] rounded-xl overflow-hidden">
-          {/* Main large photo */}
-          <button
-            className="col-span-2 row-span-2 relative group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={() => openLightbox(0)}
-            aria-label={`View photo 1 of ${totalPhotos}`}
-          >
-            <Image
-              src={mainPhoto!}
-              alt={`${title} – main photo`}
-              fill
-              sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
-              priority
-            />
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
-          </button>
-
-          {/* Thumbnails — up to 4 */}
-          {thumbPhotos.map((photo, i) => {
-            const photoIndex = i + 1;
-            const isLast = i === 3;
-            const hiddenCount = totalPhotos - 5;
-
-            return (
-              <button
-                key={`${photoIndex}-${photo}`}
-                className="relative group cursor-pointer overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => openLightbox(photoIndex)}
-                aria-label={`View photo ${photoIndex + 1} of ${totalPhotos}`}
-              >
-                <Image
-                  src={photo}
-                  alt={`${title} – photo ${photoIndex + 1}`}
-                  fill
-                  sizes="25vw"
-                  className="object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-                {/* Overlay on last thumb when there are more photos */}
-                {isLast && hiddenCount > 0 && (
-                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                    <span className="text-white font-semibold text-lg">+{hiddenCount}</span>
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
-              </button>
-            );
-          })}
-
-          {/* Fill empty slots with placeholder when fewer than 4 thumbnails */}
-          {thumbPhotos.length < 4 &&
-            Array.from({ length: 4 - thumbPhotos.length }).map((_, i) => (
-              <div
-                key={`placeholder-${i}`}
-                className="relative bg-gradient-to-br from-muted to-muted/50"
-              />
-            ))}
+    <div className={className}>
+      {/* Phone: swipe carousel */}
+      <div className="relative -mx-4 sm:mx-0 md:hidden">
+        <div
+          className="flex aspect-[4/3] snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] sm:rounded-xl [&::-webkit-scrollbar]:hidden"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            setMobileIndex(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
+          }}
+        >
+          {photos.map((src, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => show(i)}
+              className="relative h-full w-full shrink-0 snap-start bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              aria-label={`Open photo ${i + 1} of ${count}`}
+            >
+              <Image src={src} alt={i === 0 ? title : ""} fill priority={i === 0} sizes="100vw" className="object-cover" />
+            </button>
+          ))}
         </div>
+        <span className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-foreground/70 px-2.5 py-1 text-xs font-medium text-background">
+          {mobileIndex + 1} / {count}
+        </span>
+      </div>
 
-        {/* View all button */}
-        {totalPhotos > 1 && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => openLightbox(0)}
-            className="absolute bottom-4 right-4 bg-white/90 backdrop-blur-sm border-white/60 hover:bg-white gap-1.5 shadow-md"
+      {/* md+: 1 + 4 grid */}
+      <div
+        className={cn(
+          "relative hidden h-[420px] gap-2 overflow-hidden rounded-xl md:grid lg:h-[460px]",
+          side.length >= 4 ? "grid-cols-4 grid-rows-2" : side.length >= 1 ? "grid-cols-3 grid-rows-2" : "grid-cols-1"
+        )}
+      >
+        <button
+          type="button"
+          onClick={() => show(0)}
+          className={cn(
+            "group relative overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            side.length >= 4 ? "col-span-2 row-span-2" : side.length >= 1 ? "col-span-2 row-span-2" : ""
+          )}
+          aria-label={`Open photo 1 of ${count}`}
+        >
+          <Image src={photos[0]} alt={title} fill priority sizes="(max-width: 1280px) 60vw, 720px" className="zoom-media object-cover" />
+        </button>
+        {side.slice(0, side.length >= 4 ? 4 : 2).map((src, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => show(i + 1)}
+            className={cn(
+              "group relative overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              side.length === 1 && "row-span-2"
+            )}
+            aria-label={`Open photo ${i + 2} of ${count}`}
           >
-            <Images className="h-4 w-4" />
-            View all {totalPhotos} photos
-          </Button>
+            <Image src={src} alt="" fill sizes="(max-width: 1280px) 25vw, 360px" className="zoom-media object-cover" />
+          </button>
+        ))}
+        {count > 1 && (
+          <button
+            type="button"
+            onClick={() => show(0)}
+            className="press absolute bottom-4 right-4 inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-sm transition-colors duration-fast hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Grid3x3 className="h-4 w-4" aria-hidden="true" />
+            Show all {count} photos
+          </button>
         )}
       </div>
 
-      {/* Lightbox */}
-      {lightboxOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Photo lightbox"
-          onKeyDown={handleKeyDown}
-          tabIndex={-1}
+      <Lightbox photos={photos} title={title} open={open} onOpenChange={setOpen} index={index} onIndex={setIndex} />
+    </div>
+  );
+}
+
+function Lightbox({
+  photos,
+  title,
+  open,
+  onOpenChange,
+  index,
+  onIndex,
+}: {
+  photos: string[];
+  title: string;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  index: number;
+  onIndex: (i: number) => void;
+}) {
+  const count = photos.length;
+  const touchX = useRef<number | null>(null);
+  const thumbs = useRef<HTMLDivElement>(null);
+  const prev = () => onIndex((index - 1 + count) % count);
+  const next = () => onIndex((index + 1) % count);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") onIndex((index - 1 + count) % count);
+      if (e.key === "ArrowRight") onIndex((index + 1) % count);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, index, count, onIndex]);
+
+  useEffect(() => {
+    if (!open) return;
+    const el = thumbs.current?.children[index] as HTMLElement | undefined;
+    el?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  }, [index, open]);
+
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/95 data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Content
+          className="fixed inset-0 z-50 flex flex-col text-white focus:outline-none"
+          onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+          onTouchEnd={(e) => {
+            if (touchX.current === null) return;
+            const dx = e.changedTouches[0].clientX - touchX.current;
+            touchX.current = null;
+            if (Math.abs(dx) > 50) (dx > 0 ? prev : next)();
+          }}
         >
-          {/* Close */}
-          <button
-            onClick={closeLightbox}
-            className="absolute top-4 right-4 text-white/80 hover:text-white z-10 rounded-full p-2 hover:bg-white/10 transition-colors"
-            aria-label="Close lightbox"
-          >
-            <X className="h-6 w-6" />
-          </button>
-
-          {/* Counter */}
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 text-white/70 text-sm tabular-nums">
-            {lightboxIndex + 1} / {totalPhotos}
-          </div>
-
-          {/* Prev */}
-          {totalPhotos > 1 && (
-            <button
-              onClick={goPrev}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-white/80 hover:text-white z-10 rounded-full p-3 hover:bg-white/10 transition-colors"
-              aria-label="Previous photo"
+          <DialogPrimitive.Title className="sr-only">Photos of {title}</DialogPrimitive.Title>
+          <DialogPrimitive.Description className="sr-only">Use the left and right arrow keys to move between photos.</DialogPrimitive.Description>
+          <div className="flex h-14 shrink-0 items-center justify-between px-2 sm:px-4">
+            <DialogPrimitive.Close
+              className="press inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-fast hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              aria-label="Close photos"
             >
-              <ChevronLeft className="h-7 w-7" />
-            </button>
-          )}
-
-          {/* Image */}
-          <div className="relative w-full max-w-5xl max-h-[85vh] mx-16 aspect-video">
-            <Image
-              src={photos[lightboxIndex]}
-              alt={`${title} – photo ${lightboxIndex + 1}`}
-              fill
-              sizes="100vw"
-              className="object-contain"
-              priority
-            />
+              <X className="h-5 w-5" aria-hidden="true" />
+            </DialogPrimitive.Close>
+            <p className="text-sm tabular-nums text-white/80" aria-live="polite">
+              {index + 1} / {count}
+            </p>
+            <span className="w-11" />
           </div>
-
-          {/* Next */}
-          {totalPhotos > 1 && (
-            <button
-              onClick={goNext}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-white/80 hover:text-white z-10 rounded-full p-3 hover:bg-white/10 transition-colors"
-              aria-label="Next photo"
-            >
-              <ChevronRight className="h-7 w-7" />
-            </button>
-          )}
-
-          {/* Thumbnail strip */}
-          {totalPhotos > 1 && (
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 max-w-full overflow-x-auto px-4">
-              {photos.map((photo, i) => (
+          <div className="relative min-h-0 flex-1">
+            <Image key={index} src={photos[index]} alt={`${title}, photo ${index + 1}`} fill sizes="100vw" className="object-contain" />
+            {count > 1 && (
+              <>
                 <button
-                  key={photo}
-                  onClick={() => setLightboxIndex(i)}
-                  className={cn(
-                    "relative h-12 w-16 shrink-0 rounded overflow-hidden border-2 transition-all",
-                    i === lightboxIndex
-                      ? "border-white opacity-100"
-                      : "border-transparent opacity-50 hover:opacity-80"
-                  )}
-                  aria-label={`Go to photo ${i + 1}`}
+                  type="button"
+                  onClick={prev}
+                  aria-label="Previous photo"
+                  className="press absolute left-2 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 transition-colors duration-fast hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:inline-flex sm:left-4"
                 >
-                  <Image
-                    src={photo}
-                    alt={`Thumbnail ${i + 1}`}
-                    fill
-                    sizes="64px"
-                    className="object-cover"
-                  />
+                  <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={next}
+                  aria-label="Next photo"
+                  className="press absolute right-2 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 transition-colors duration-fast hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:inline-flex sm:right-4"
+                >
+                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </div>
+          {count > 1 && (
+            <div ref={thumbs} className="flex shrink-0 gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {photos.map((src, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => onIndex(i)}
+                  aria-label={`Show photo ${i + 1}`}
+                  aria-current={i === index}
+                  className={cn(
+                    "relative h-14 w-20 shrink-0 overflow-hidden rounded-md bg-white/10 transition-opacity duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white",
+                    i === index ? "opacity-100 ring-2 ring-white" : "opacity-50 hover:opacity-80"
+                  )}
+                >
+                  <Image src={src} alt="" fill sizes="80px" className="object-cover" />
                 </button>
               ))}
             </div>
           )}
-        </div>
-      )}
-    </>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }
+
+export default PhotoGallery;

@@ -1,0 +1,694 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Furnished stays public API",
+    "version": "1.0.0",
+    "description": "Read-only JSON API for searching furnished rentals of 30 days or more. Search accepts a plain-language description of the stay (for example \"rustic winter cabin in Arizona under $2k with 2 beds, pets ok\"), parses it into a structured SearchIntent with the same parser the website uses, and returns matching active listings. No authentication is required. Responses are cacheable; please cache and keep request rates modest.",
+    "license": {
+      "name": "Proprietary"
+    }
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "This site"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Search"
+    },
+    {
+      "name": "Listings"
+    },
+    {
+      "name": "Intent"
+    }
+  ],
+  "paths": {
+    "/api/v1/search": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "operationId": "searchListings",
+        "summary": "Search listings with a plain-language query",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "Plain-language description of the stay, up to 300 characters.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "example": "2 bedroom near downtown Denver under $3,000, pets ok"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "1-based page number. 24 results per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Parsed intent and matching listings.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "public, s-maxage=60, stale-while-revalidate=300"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid `q` or `page`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Search backend not configured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/listings/{id}": {
+      "get": {
+        "tags": [
+          "Listings"
+        ],
+        "operationId": "getListing",
+        "summary": "Get a public listing",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Listing id as returned by search.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{16,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Public listing detail. The exact address and check-in instructions are never included.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Listing not found or not active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Backend not configured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/intent": {
+      "get": {
+        "tags": [
+          "Intent"
+        ],
+        "operationId": "parseIntent",
+        "summary": "Parse a plain-language query into a SearchIntent",
+        "description": "Pure function, no data access. Useful for previewing how a query will be interpreted.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "example": "rustic winter cabin in Arizona under $2k with 2 beds, pets ok"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Parsed intent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid `q`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "invalid_query",
+                  "invalid_page",
+                  "invalid_id",
+                  "not_found",
+                  "unavailable",
+                  "upstream_error"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "SearchIntent": {
+        "type": "object",
+        "description": "Structured interpretation of a plain-language query.",
+        "required": [
+          "raw",
+          "text",
+          "tags"
+        ],
+        "properties": {
+          "raw": {
+            "type": "string",
+            "description": "Original query."
+          },
+          "text": {
+            "type": "string",
+            "description": "Words left after structured extraction; used for full-text search."
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "description": "Two-letter US state code.",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "propertyType": {
+            "type": "string",
+            "enum": [
+              "Apartment",
+              "House",
+              "Condo",
+              "Studio",
+              "Townhouse",
+              "Cabin",
+              "Cottage",
+              "Loft",
+              "Guesthouse",
+              "Room"
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Controlled-vocabulary tag ids in the form group:slug, e.g. style:rustic, setting:mountain, season:winter, audience:travel-nurse, feature:workspace."
+          },
+          "minPrice": {
+            "type": "number",
+            "description": "Minimum monthly price, USD."
+          },
+          "maxPrice": {
+            "type": "number",
+            "description": "Maximum monthly price, USD."
+          },
+          "bedrooms": {
+            "type": "integer",
+            "description": "Minimum bedrooms. 0 means studio."
+          },
+          "bathrooms": {
+            "type": "number",
+            "description": "Minimum bathrooms."
+          },
+          "petFriendly": {
+            "type": "boolean"
+          },
+          "utilitiesIncluded": {
+            "type": "boolean"
+          },
+          "parkingIncluded": {
+            "type": "boolean"
+          },
+          "stayMonths": {
+            "type": "integer",
+            "description": "Desired stay length in months."
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "price_asc",
+              "price_desc",
+              "newest"
+            ]
+          }
+        }
+      },
+      "Rating": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "average": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "count": {
+            "type": "integer"
+          }
+        }
+      },
+      "ApproximateLocation": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "Coarsened to roughly 1 km; not the street address.",
+        "properties": {
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          }
+        }
+      },
+      "ListingSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "title",
+          "city",
+          "state",
+          "price",
+          "currency",
+          "pricePeriod"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "description": "Monthly rent in USD."
+          },
+          "currency": {
+            "type": "string",
+            "const": "USD"
+          },
+          "pricePeriod": {
+            "type": "string",
+            "const": "month"
+          },
+          "bedrooms": {
+            "type": "integer"
+          },
+          "bathrooms": {
+            "type": "number"
+          },
+          "propertyType": {
+            "type": "string",
+            "enum": [
+              "Apartment",
+              "House",
+              "Condo",
+              "Studio",
+              "Townhouse",
+              "Cabin",
+              "Cottage",
+              "Loft",
+              "Guesthouse",
+              "Room"
+            ]
+          },
+          "photo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "petFriendly": {
+            "type": "boolean"
+          },
+          "utilitiesIncluded": {
+            "type": "boolean"
+          },
+          "parkingIncluded": {
+            "type": "boolean"
+          },
+          "minStayMonths": {
+            "type": "integer"
+          },
+          "availableFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "rating": {
+            "$ref": "#/components/schemas/Rating"
+          },
+          "approximateLocation": {
+            "$ref": "#/components/schemas/ApproximateLocation"
+          }
+        }
+      },
+      "SearchResponse": {
+        "type": "object",
+        "required": [
+          "intent",
+          "results",
+          "page",
+          "hasMore"
+        ],
+        "properties": {
+          "intent": {
+            "$ref": "#/components/schemas/SearchIntent"
+          },
+          "searchUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Equivalent search page on the website."
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListingSummary"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "totalIsApproximate": {
+            "type": "boolean",
+            "description": "True when the candidate set was capped and total is a lower bound."
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ListingDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ListingSummary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "description": {
+                "type": "string"
+              },
+              "securityDeposit": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "cleaningFee": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "maxGuests": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "maxStayMonths": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "amenities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "houseRules": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "cancellationPolicy": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "flexible",
+                  "moderate",
+                  "strict",
+                  null
+                ]
+              },
+              "cancellationPolicyUrl": {
+                "type": "string",
+                "format": "uri"
+              },
+              "photos": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "hasVideo": {
+                "type": "boolean"
+              },
+              "host": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "memberSince": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
+                  "identityVerified": {
+                    "type": "boolean"
+                  },
+                  "phoneVerified": {
+                    "type": "boolean"
+                  },
+                  "activeListingCount": {
+                    "type": "integer"
+                  },
+                  "reviewCount": {
+                    "type": "integer"
+                  },
+                  "reviewAverage": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "createdAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "updatedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              }
+            }
+          }
+        ]
+      },
+      "IntentResponse": {
+        "type": "object",
+        "required": [
+          "intent",
+          "chips",
+          "searchUrl"
+        ],
+        "properties": {
+          "intent": {
+            "$ref": "#/components/schemas/SearchIntent"
+          },
+          "chips": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Human-readable summary of the interpretation."
+          },
+          "searchUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
+    }
+  }
+}

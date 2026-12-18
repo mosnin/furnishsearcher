@@ -111,7 +111,7 @@ describe("booking state machine", () => {
     expect(sys.every((m) => m.bookingId === bookingId)).toBe(true);
 
     const ranges = await s.other.client.query(api.bookings.bookedRanges, { listingId: s.listingId });
-    expect(ranges).toEqual([{ start: stay(10, 60).checkIn, end: stay(10, 60).checkOut }]);
+    expect(ranges).toEqual([{ start: stay(10, 60).checkIn, end: stay(10, 60).checkOut, type: "booked" }]);
 
     const trips = await s.guest.client.query(api.bookings.myTrips, { group: "upcoming" });
     expect(trips.map((x) => x._id)).toEqual([bookingId]);

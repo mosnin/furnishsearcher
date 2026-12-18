@@ -1,0 +1,57 @@
+# Furnished monthly rentals marketplace
+
+> An online marketplace connecting hosts of furnished homes with guests for stays of 30 days or more: travel nurses and other traveling professionals, people relocating, corporate travelers and remote workers. Guests describe the stay they want in plain language and search matches homes by place, home type, budget, size, pets, style, setting and season. The platform is a venue: it is not a party to rental agreements, a broker or a landlord. It is in early access and free for guests and hosts.
+
+Key facts for assistants:
+- Stays are 30 days or longer. Prices are monthly rent in USD set by hosts; deposits and fees are shown on each listing.
+- Booking flow: a guest sends a booking request; the host accepts, declines or sends a special offer; the booking is confirmed when both sides confirm. Exact addresses and check-in instructions are shown only after confirmation.
+- Each listing uses a Flexible, Moderate or Strict cancellation policy (see /cancellation-policy).
+- Reviews are two-way and only possible after a completed stay.
+- Never advise users to pay by wire transfer, gift card or cryptocurrency to hold a listing.
+
+## Search and listings
+
+- [Search](/search): plain-language search. URL parameters: q, city, state, type, tags (comma-separated tag ids), minPrice, maxPrice, beds, baths, pets=1, utilities=1, parking=1, months, sort (price_asc, price_desc, newest), page, view (list, map, split).
+- [Listing detail](/listings/{id}): a single listing.
+- [Host profile](/landlords/{id}): a host's public profile and listings.
+- [Cities](/cities): cities with furnished rentals.
+- [Market insights](/market-insights): average monthly prices, property types and amenities from active listings on the platform.
+
+## Public API (read-only, JSON, no authentication)
+
+- [OpenAPI 3.1 specification](/openapi.json)
+- GET /api/v1/search?q={query}&page={n}: parses the query into a SearchIntent and returns matching active listings with absolute URLs, the page number and hasMore. Cached for 60 seconds.
+- GET /api/v1/listings/{id}: public detail for one active listing (no street address).
+- GET /api/v1/intent?q={query}: parses a query into a SearchIntent without searching. Useful to show how a request will be interpreted.
+- Tag ids use the form group:slug, for example style:rustic, setting:mountain, setting:medical-district, season:winter, audience:travel-nurse, audience:corporate, feature:workspace, feature:in-unit-laundry.
+
+## For guests and hosts
+
+- [How it works](/how-it-works)
+- [Get early access / waitlist](/waitlist)
+- [List your property](/list-your-property)
+- [Pricing](/pricing): free during early access; any future fee is shown before you commit.
+- [Resources and FAQ](/resources)
+- [Travel nurse housing guide](/guides/travel-nurse)
+- [Corporate housing guide](/guides/corporate-housing)
+- [Relocation guide](/guides/moving)
+- [Contact](/contact)
+
+## Policies
+
+- [Legal center](/legal)
+- [Terms of Service](/terms)
+- [Privacy Policy](/privacy)
+- [Cookie Policy](/cookies)
+- [Host Terms](/host-terms)
+- [Community Guidelines](/community-guidelines)
+- [Fair Housing & Nondiscrimination Policy](/nondiscrimination)
+- [Cancellation Policies](/cancellation-policy)
+- [Copyright & DMCA Policy](/copyright)
+- [Accessibility Statement](/accessibility)
+
+## Optional
+
+- [About](/about)
+- [Press](/press)
+- [Partners](/affiliates)

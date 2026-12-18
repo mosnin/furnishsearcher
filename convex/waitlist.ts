@@ -22,7 +22,10 @@ export const join = action({
     referredBy: v.optional(v.string()),
     turnstileToken: v.optional(v.string()),
   },
-  handler: async (ctx, args): Promise<{ position: number; total: number; alreadyJoined: boolean }> => {
+  // The response is the same whether or not the email was already on the list,
+  // so the form cannot be used to check who has signed up. An existing member
+  // learns their real place by email instead.
+  handler: async (ctx, args): Promise<{ position: number; total: number }> => {
     const ok = await verifyTurnstile(args.turnstileToken);
     if (!ok) throw new Error("Verification failed. Please try again.");
     const result: { alreadyJoined: boolean; email: string; createdAt: number } = await ctx.runMutation(
@@ -41,20 +44,23 @@ export const join = action({
     const { position, total }: { position: number; total: number } = await ctx.runQuery(internal.waitlist.positionOf, {
       createdAt: result.createdAt,
     });
-    if (!result.alreadyJoined) {
-      await ctx.scheduler.runAfter(0, internal.mailer.send, {
-        to: result.email,
-        subject: "You're on the waitlist",
-        heading: "You're on the list",
-        paragraphs: [
-          `Thanks for joining. You're number ${position}${position > STATS_CAP ? "+" : ""} on the waitlist.`,
-          "We'll email you as soon as your invite is ready.",
-        ],
-        ctaLabel: "Visit the site",
-        ctaUrl: appUrl(),
-      });
-    }
-    return { position, total, alreadyJoined: result.alreadyJoined };
+    const place = `${position > STATS_CAP ? `${STATS_CAP}+` : position}`;
+    await ctx.scheduler.runAfter(0, internal.mailer.send, {
+      to: result.email,
+      subject: result.alreadyJoined ? "You're already on the waitlist" : "You're on the waitlist",
+      heading: result.alreadyJoined ? "You're already on the list" : "You're on the list",
+      paragraphs: [
+        result.alreadyJoined
+          ? `Someone, probably you, tried to join again with this email. You're still number ${place} on the waitlist; nothing changed.`
+          : `Thanks for joining. You're number ${place} on the waitlist.`,
+        "We'll email you as soon as your invite is ready.",
+      ],
+      ctaLabel: "Visit the site",
+      ctaUrl: appUrl(),
+    });
+    // For a repeat join, report the back of the line, which is what a brand-new
+    // signup would see, so both cases look the same to the caller.
+    return { position: result.alreadyJoined ? total : position, total };
   },
 });
 

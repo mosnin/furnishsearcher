@@ -1,108 +1,124 @@
-import { Search, MessageSquare, KeyRound } from "lucide-react";
+import Link from "next/link";
+import {
+  CalendarCheck,
+  CalendarDays,
+  ClipboardCheck,
+  Home,
+  MessageSquare,
+  Sparkles,
+  Star,
+  UserCheck,
+  type LucideIcon,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Reveal } from "@/components/motion";
+import { SectionHeader } from "@/components/home/section-header";
+import { cn } from "@/lib/utils";
 
-const STEPS = [
+export interface Step {
+  title: string;
+  body: string;
+  icon: LucideIcon;
+}
+
+/** Product facts only: each step maps to a shipped feature. */
+export const GUEST_STEPS: Step[] = [
   {
-    number: "01",
-    icon: Search,
-    title: "Search",
-    description:
-      "Browse 300,000+ furnished rentals filtered by location, move-in date, and budget. Save favorites and compare options side by side.",
-    color: "bg-blue-50",
-    iconColor: "text-blue-600",
-    borderColor: "border-blue-100",
+    title: "Describe your stay",
+    body: "Type what you want in plain words. We read the place, style, season, budget and needs, and show them as filters you can adjust.",
+    icon: Sparkles,
   },
   {
-    number: "02",
+    title: "Message the host",
+    body: "Ask about the neighborhood, parking or pets before you commit. Every conversation stays in your inbox.",
     icon: MessageSquare,
-    title: "Connect",
-    description:
-      "Message landlords directly — no middlemen, no booking agents. Ask questions, schedule tours, and negotiate terms on your timeline.",
-    color: "bg-navy-50",
-    iconColor: "text-[#0f2044]",
-    borderColor: "border-slate-100",
   },
   {
-    number: "03",
-    icon: KeyRound,
-    title: "Move In",
-    description:
-      "Flexible monthly terms with everything included. Furnished, WiFi-ready, and set up for your arrival — just bring your suitcase.",
-    color: "bg-emerald-50",
-    iconColor: "text-emerald-600",
-    borderColor: "border-emerald-100",
+    title: "Request to book",
+    body: "Send your dates. The host accepts or declines, and you confirm the stay once it is accepted.",
+    icon: CalendarCheck,
+  },
+  {
+    title: "Stay, then review",
+    body: "Reviews come only from completed stays. You and the host review each other, and neither review is shown until both are in or the 14-day review window closes.",
+    icon: Star,
   },
 ];
 
+export const HOST_STEPS: Step[] = [
+  {
+    title: "List your home",
+    body: "Add photos, an optional video tour, a monthly price, minimum stay, house rules and a cancellation policy. Each listing is reviewed before it goes live.",
+    icon: Home,
+  },
+  {
+    title: "Answer inquiries",
+    body: "Guests message you before they request. Save quick replies for the questions you get most.",
+    icon: MessageSquare,
+  },
+  {
+    title: "Approve every request",
+    body: "Nothing is booked without you. Accept or decline each request, or send a guest a special offer.",
+    icon: UserCheck,
+  },
+  {
+    title: "Keep your calendar right",
+    body: "Block dates you are unavailable. Confirmed stays block their dates automatically.",
+    icon: CalendarDays,
+  },
+];
+
+export function StepList({ steps, className }: { steps: Step[]; className?: string }) {
+  return (
+    <ol className={cn("grid gap-4", className)}>
+      {steps.map((s, i) => (
+        <Reveal as="li" key={s.title} index={i}>
+          <div className="flex h-full gap-4 rounded-xl border border-border bg-card p-5 shadow-sm">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+              <s.icon className="h-5 w-5" aria-hidden />
+            </span>
+            <div>
+              <p className="text-xs font-semibold text-muted-foreground">Step {i + 1}</p>
+              <h3 className="mt-0.5 text-[15px] font-semibold text-foreground">{s.title}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{s.body}</p>
+            </div>
+          </div>
+        </Reveal>
+      ))}
+    </ol>
+  );
+}
+
+/** Homepage summary of the guest and host flows. The full page is /how-it-works. */
 export default function HowItWorks() {
   return (
-    <section
-      id="how-it-works"
-      className="py-20 lg:py-28 bg-white"
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center mb-16">
-          <span className="inline-block text-[11px] font-bold text-slate-600 uppercase tracking-widest mb-3 bg-slate-100 px-4 py-1.5 rounded-full">
-            Simple Process
-          </span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 tracking-tight mb-4">
-            How FurnishFinder Works
-          </h2>
-          <p className="text-lg text-slate-500 max-w-2xl mx-auto">
-            From search to move-in in three straightforward steps — no hidden
-            fees, no complicated booking process.
-          </p>
-        </div>
-
-        {/* Steps */}
-        <div className="relative">
-          {/* Connector line (desktop) */}
-          <div className="hidden lg:block absolute top-16 left-[calc(16.66%+2rem)] right-[calc(16.66%+2rem)] h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent" />
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-12">
-            {STEPS.map((step, idx) => {
-              const Icon = step.icon;
-              return (
-                <div
-                  key={step.number}
-                  className="flex flex-col items-center text-center group"
-                >
-                  {/* Number + Icon combined */}
-                  <div className="relative mb-6">
-                    {/* Large background number */}
-                    <span className="absolute -top-4 -left-4 text-8xl font-black text-slate-100/80 select-none leading-none z-0">
-                      {step.number}
-                    </span>
-                    {/* Icon circle */}
-                    <div
-                      className={`relative z-10 w-16 h-16 rounded-3xl ${step.color} ring-1 ring-black/5 flex items-center justify-center shadow-sm group-hover:shadow-md group-hover:-translate-y-1 transition-all duration-300`}
-                    >
-                      <Icon className={`w-7 h-7 ${step.iconColor}`} />
-                    </div>
-                  </div>
-
-                  {/* Content */}
-                  <h3 className="text-[18px] font-semibold text-slate-900 mb-3">
-                    {step.title}
-                  </h3>
-                  <p className="text-slate-500 leading-relaxed text-[14px] max-w-xs">
-                    {step.description}
-                  </p>
-                </div>
-              );
-            })}
+    <section id="how-it-works" aria-labelledby="hiw-title" className="scroll-mt-20 bg-muted/40">
+      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+        <SectionHeader
+          id="hiw-title"
+          eyebrow="How it works"
+          title="From first message to move-in"
+          action={
+            <Button asChild variant="outline" className="press">
+              <Link href="/how-it-works">Read the details</Link>
+            </Button>
+          }
+        />
+        <div className="mt-8 grid gap-10 lg:grid-cols-2">
+          <div>
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-foreground">
+              <ClipboardCheck className="h-5 w-5 text-primary" aria-hidden />
+              For guests
+            </h3>
+            <StepList steps={GUEST_STEPS} className="mt-4" />
           </div>
-        </div>
-
-        {/* CTA */}
-        <div className="mt-16 text-center">
-          <a
-            href="/search"
-            className="inline-flex items-center gap-2 bg-[#0f2044] hover:bg-[#1a3360] text-white font-semibold rounded-2xl px-8 py-3 transition-all duration-200 shadow-lg shadow-[#0f2044]/20 hover:shadow-xl hover:shadow-[#0f2044]/30 hover:-translate-y-0.5 text-[15px]"
-          >
-            <Search className="w-4 h-4" />
-            Start Searching Free
-          </a>
+          <div>
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-foreground">
+              <Home className="h-5 w-5 text-primary" aria-hidden />
+              For hosts
+            </h3>
+            <StepList steps={HOST_STEPS} className="mt-4" />
+          </div>
         </div>
       </div>
     </section>

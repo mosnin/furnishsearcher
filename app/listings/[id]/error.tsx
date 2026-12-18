@@ -1,29 +1,42 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
-import { TriangleAlert } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SiteShell } from "@/components/site-shell";
 
-interface ErrorProps {
+export default function ListingError({
+  error,
+  reset,
+}: {
   error: Error & { digest?: string };
   reset: () => void;
-}
-
-export default function ListingError({ error, reset }: ErrorProps) {
+}) {
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-white px-4">
-      <TriangleAlert className="h-12 w-12 text-amber-500" aria-hidden="true" />
-      <h1 className="mt-4 text-3xl font-semibold text-gray-900">
-        This listing is unavailable
-      </h1>
-      <p className="mt-3 max-w-sm text-center text-gray-500">
-        It may have been removed or is no longer active.
-      </p>
-      <div className="mt-8">
-        <Button asChild className="bg-[#1B2A6B] hover:bg-[#15236a] text-white">
-          <Link href="/search">Browse All Listings</Link>
-        </Button>
+    <SiteShell>
+      <div className="mx-auto flex max-w-md flex-col items-center px-4 py-24 text-center">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-muted-foreground">
+          <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+        </span>
+        <h1 className="mt-4 text-lg font-semibold text-foreground">
+          We couldn&apos;t load this listing
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Check your connection and try again.
+        </p>
+        <div className="mt-6 flex gap-2">
+          <Button onClick={reset} className="press">
+            Try again
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href="/search">Browse homes</Link>
+          </Button>
+        </div>
       </div>
-    </div>
+    </SiteShell>
   );
 }

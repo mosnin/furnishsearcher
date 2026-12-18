@@ -11,3 +11,6 @@ coverage/
 .vercel
 .open-next
 .wrangler
+
+# clerk configuration (can include secrets)
+/.clerk/
