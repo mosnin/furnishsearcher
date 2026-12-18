@@ -104,13 +104,14 @@ export default function TopCities() {
             ))}
           </div>
 
-          {/* State filter */}
+          {/* State filter. The important modifiers beat the global
+              `.furnish-ui select` field rule so this matches the pill row. */}
           <div className="relative">
             <select
               value={selectedState}
               aria-label="Filter by state"
               onChange={(e) => setSelectedState(e.target.value)}
-              className="h-10 cursor-pointer appearance-none rounded-full border border-[#e5e5e5] bg-white pl-4 pr-9 text-sm text-[#222] focus:outline-none focus-visible:border-[#222] focus-visible:ring-2 focus-visible:ring-black/10"
+              className="h-10 cursor-pointer appearance-none !rounded-full !border-[#e5e5e5] bg-white pl-4 pr-9 !text-sm text-[#222] focus:outline-none focus-visible:border-[#222] focus-visible:ring-2 focus-visible:ring-black/10"
             >
               <option value="all">All states</option>
               {STATES.map((s) => (
