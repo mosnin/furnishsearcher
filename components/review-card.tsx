@@ -93,7 +93,11 @@ export function ReviewCard({
             <p className="whitespace-pre-wrap text-sm mt-1">{response.body}</p>
           </div>
         )}
-        {reviewId && <ReviewActions id={reviewId} />}
+        {reviewId && (
+          <div className="flex flex-wrap items-center gap-2">
+            <ReviewActions id={reviewId} />
+          </div>
+        )}
         {/* Optional listing badge */}
         {listingTitle && (
           <Badge

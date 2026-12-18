@@ -1,20 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useConvexAuth, useMutation, usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+import {
+  PageHeader,
+  Panel,
+  Button,
+  ActionLink,
+  Empty,
+  Status,
+} from "@/components/ui-system/primitives";
+import { DirectoryFoot, formatStayDate } from "@/components/admin/admin-ui";
 import { formatPrice } from "@/lib/utils";
 import { DAY } from "@/lib/stays";
-import { toast } from "sonner";
 import { errorMessage } from "@/lib/errors";
 
-const date = (value: number) =>
-  new Date(value).toLocaleDateString("en-US", { timeZone: "UTC" });
+const states: Record<
+  string,
+  { label: string; tone: "neutral" | "positive" | "caution" | "critical" }
+> = {
+  open: { label: "Open", tone: "caution" },
+  fulfilled: { label: "Housing found", tone: "positive" },
+  closed: { label: "Closed", tone: "neutral" },
+};
+
 export default function HousingRequestsPage() {
   const { isAuthenticated } = useConvexAuth();
   const { results, status, loadMore } = usePaginatedQuery(
@@ -31,110 +43,124 @@ export default function HousingRequestsPage() {
       await (found ? fulfill : close)({ id });
       toast.success(found ? "Marked as housing found" : "Request closed");
     } catch (e) {
-      toast.error(errorMessage(e, "Unable to update request."));
+      toast.error(errorMessage(e, "Could not update this request."));
     } finally {
       setBusy(null);
     }
   }
   return (
-    <main className="p-6 max-w-4xl mx-auto space-y-6">
-      <div className="flex flex-wrap justify-between items-center gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            My housing requests
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Track matching and close requests when your plans change or you find
-            housing.
-          </p>
-        </div>
-        <Button asChild>
-          <Link href="/housing-request">New request</Link>
-        </Button>
-      </div>
+    <div className="ds-page">
+      <PageHeader
+        title="Housing requests"
+        description="Hosts with matching homes reply in your messages. Close a request when your plans change or you find a place. You can keep up to 5 open."
+        action={
+          <ActionLink variant="primary" href="/housing-request">
+            New request
+          </ActionLink>
+        }
+      />
       {status === "LoadingFirstPage" ? (
-        <p role="status">Loading requests…</p>
-      ) : results.length === 0 ? (
-        <Card>
-          <CardContent className="p-8 text-center">
-            No housing requests yet.
-          </CardContent>
-        </Card>
+        <Panel>
+          <Empty title="Loading requests…" />
+        </Panel>
+      ) : !results.length ? (
+        <Panel>
+          <Empty
+            title="No housing requests yet"
+            action={<ActionLink href="/housing-request">Describe what you need</ActionLink>}
+          >
+            Tell hosts where and when you need a place, and they reach out with
+            homes that fit.
+          </Empty>
+        </Panel>
       ) : (
-        results.map((r) => (
-          <Card key={r._id}>
-            <CardContent className="space-y-3 p-5">
-              <div className="flex justify-between gap-3">
-                <h2 className="font-semibold">
-                  {r.city}, {r.state}
-                </h2>
-                <Badge variant="secondary">{r.status}</Badge>
-              </div>
-              {r.agencyName && (
-                <p className="text-sm">
-                  {r.agencyName} · {r.travelerName}
-                </p>
-              )}
-              <p className="text-sm text-slate-600">
-                {date(r.moveInDate)} –{" "}
-                {date(r.moveOutDate ?? r.moveInDate + r.duration * 30 * DAY)} ·
-                Up to {formatPrice(r.maxBudget)}/mo · {r.bedrooms}+ bedrooms
-              </p>
-              {r.nearbyCities?.length ? (
-                <p className="text-sm text-slate-600">
-                  Also considering: {r.nearbyCities.join(", ")}
-                </p>
-              ) : null}
-              {r.status === "open" && (
-                <p className="text-sm">
-                  {r.matchingStatus === "matching"
-                    ? "Checking active properties… "
-                    : ""}
-                  {r.matchedProperties ?? 0}{" "}
-                  {r.matchedProperties === 1
-                    ? "property has"
-                    : "properties have"}{" "}
-                  matched this request. Availability is checked again when
-                  owners reply.
-                </p>
-              )}
-              <p className="text-sm text-slate-600">
-                Contact preference:{" "}
-                {r.contactPreference === "phone"
-                  ? "Platform messages and verified phone"
-                  : "Platform messages only"}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" asChild>
-                  <Link href="/dashboard/messages">View owner replies</Link>
-                </Button>
+        <div className="ds-admin-list">
+          {results.map((r) => {
+            const state = states[r.status] ?? { label: r.status, tone: "neutral" as const };
+            return (
+              <Panel key={r._id} className="ds-admin-card">
+                <header>
+                  <div>
+                    <h2>
+                      {r.city}, {r.state}
+                    </h2>
+                    {r.agencyName && (
+                      <p className="ds-admin-meta">
+                        <span>{r.agencyName}</span>
+                        <span>{r.travelerName}</span>
+                      </p>
+                    )}
+                  </div>
+                  <Status tone={state.tone}>{state.label}</Status>
+                </header>
+                <dl className="ds-admin-facts">
+                  <dt>Dates</dt>
+                  <dd>
+                    {formatStayDate(r.moveInDate)} to{" "}
+                    {formatStayDate(r.moveOutDate ?? r.moveInDate + r.duration * 30 * DAY)}
+                  </dd>
+                  <dt>Budget</dt>
+                  <dd>
+                    Up to {formatPrice(r.maxBudget)}/mo · {r.bedrooms}+{" "}
+                    {r.bedrooms === 1 ? "bedroom" : "bedrooms"}
+                  </dd>
+                  {r.nearbyCities?.length ? (
+                    <>
+                      <dt>Also considering</dt>
+                      <dd>{r.nearbyCities.join(", ")}</dd>
+                    </>
+                  ) : null}
+                  <dt>Contact</dt>
+                  <dd>
+                    {r.contactPreference === "phone"
+                      ? "Messages and verified phone"
+                      : "Messages only"}
+                  </dd>
+                </dl>
                 {r.status === "open" && (
-                  <>
-                    <Button
-                      disabled={busy !== null}
-                      onClick={() => update(r._id, true)}
-                    >
-                      I found housing
-                    </Button>
-                    <Button
-                      variant="outline"
-                      disabled={busy !== null}
-                      onClick={() => update(r._id, false)}
-                    >
-                      Close request
-                    </Button>
-                  </>
+                  <p className="ds-caption">
+                    {r.matchingStatus === "matching" ? "Checking active homes. " : ""}
+                    {(r.matchedProperties ?? 0) === 1
+                      ? "1 home matches"
+                      : `${r.matchedProperties ?? 0} homes match`}{" "}
+                    so far. Hosts confirm availability when they reply.
+                  </p>
                 )}
-              </div>
-            </CardContent>
-          </Card>
-        ))
+                <div className="ds-admin-actions">
+                  <ActionLink href="/dashboard/messages">Host replies</ActionLink>
+                  {r.status === "open" && (
+                    <>
+                      <Button
+                        disabled={busy !== null}
+                        onClick={() => void update(r._id, true)}
+                      >
+                        {busy === r._id ? "Saving…" : "I found housing"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        disabled={busy !== null}
+                        onClick={() => void update(r._id, false)}
+                      >
+                        Close request
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </Panel>
+            );
+          })}
+        </div>
       )}
-      {status === "CanLoadMore" && (
-        <Button variant="outline" onClick={() => loadMore(20)}>
-          Load more requests
-        </Button>
+      {(status === "CanLoadMore" || status === "LoadingMore") && (
+        <Panel>
+          <DirectoryFoot
+            status={status}
+            loaded={results.length}
+            noun={results.length === 1 ? "request" : "requests"}
+            onMore={() => loadMore(20)}
+          />
+        </Panel>
       )}
-    </main>
+    </div>
   );
 }

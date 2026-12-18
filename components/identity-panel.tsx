@@ -1,9 +1,9 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
 import { useQuery, useAction, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Button } from "@/components/ui/button";
+import { ActionLink, Button, Status } from "@/components/ui-system/primitives";
+import "@/components/admin/admin.css";
 import { toast } from "sonner";
 import { errorMessage } from "@/lib/errors";
 export function IdentityPanel({ enabled = true }: { enabled?: boolean }) {
@@ -25,7 +25,7 @@ export function IdentityPanel({ enabled = true }: { enabled?: boolean }) {
         if (url) window.location.assign(url);
       } else {
         await refresh({});
-        toast.success("Verification status refreshed.");
+        toast.success("Verification status refreshed");
       }
     } catch (error) {
       toast.error(
@@ -35,59 +35,59 @@ export function IdentityPanel({ enabled = true }: { enabled?: boolean }) {
       setBusy(false);
     }
   }
+  const status = state ? (statusLabels[state.status] ?? state.status.replaceAll("_", " ")) : "";
   return (
-    <section
-      id="owner-verification"
-      className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4 space-y-3"
-    >
-      <h2 className="font-semibold text-slate-900">
-        Owner identity verification
-      </h2>
-      <p className="text-sm text-slate-600">
-        Verify through Jumio's hosted ID and selfie process. Review the
-        provider's consent and privacy terms there. Your ID images and document
-        details are not stored in this app.
-      </p>
+    <section id="owner-verification" className="ds-panel ds-admin-card scroll-mt-20">
+      <header>
+        <div>
+          <h2>Owner identity verification</h2>
+          <p className="ds-caption">
+            Verify through Jumio&rsquo;s hosted ID and selfie check, and read the
+            provider&rsquo;s consent and privacy terms there. Your ID images and
+            document details are never stored by globe.
+          </p>
+        </div>
+        {state && (
+          <Status tone={state.status === "passed" ? "positive" : state.status === "review" ? "caution" : "neutral"}>
+            {status}
+            {state.mode === "test" ? " (test)" : ""}
+          </Status>
+        )}
+      </header>
       {!state ? (
-        <p role="status">Loading verification status…</p>
+        <p className="ds-caption" role="status">
+          Loading verification status…
+        </p>
       ) : (
         <>
-          <p className="text-sm" role="status">
-            Status: {state.status.replaceAll("_", " ")}
-            {state.mode === "test" ? " · Test verification" : ""}
-          </p>
           {!state.configured && (
-            <p className="text-sm text-amber-800">
+            <p className="ds-admin-note">
               Verification is not available yet. Contact support to finish
               provider setup.
             </p>
           )}
           {state.status === "review" && (
-            <p className="text-sm text-amber-800">
+            <p className="ds-admin-note">
               This attempt needs review. Contact support with its reference
               before starting another check.
             </p>
           )}
           {state.sessionExpired && (
-            <p className="text-sm text-amber-800">
-              The resume link is no longer available in this app. Refresh its
-              status first; restarting creates a new provider check.
+            <p className="ds-admin-note">
+              The resume link has expired. Refresh the status first. Starting
+              again creates a new provider check.
             </p>
           )}
           {state.reference && (
-            <p className="text-xs break-all text-slate-500">
-              Reference: {state.reference}
+            <p className="ds-caption" style={{ overflowWrap: "anywhere" }}>
+              Reference {state.reference}
             </p>
           )}
-          <div className="flex flex-wrap gap-2">
+          <div className="ds-admin-actions">
             {state.status !== "passed" && (
               <Button
-                disabled={
-                  busy ||
-                  !state.configured ||
-                  ["creating", "review"].includes(state.status)
-                }
-                onClick={() => run(true)}
+                disabled={busy || !state.configured || ["creating", "review"].includes(state.status)}
+                onClick={() => void run(true)}
               >
                 {busy
                   ? "Working…"
@@ -100,28 +100,38 @@ export function IdentityPanel({ enabled = true }: { enabled?: boolean }) {
             )}
             {state.status === "pending" && !state.sessionExpired && (
               <Button
-                variant="outline"
+                variant="secondary"
                 disabled={busy || !state.configured}
-                onClick={() => run(true, true)}
+                onClick={() => void run(true, true)}
               >
                 Start a new check
               </Button>
             )}
             {["pending", "review"].includes(state.status) && (
               <Button
-                variant="outline"
+                variant="secondary"
                 disabled={busy || !state.configured}
-                onClick={() => run(false)}
+                onClick={() => void run(false)}
               >
                 Refresh status
               </Button>
             )}
-            <Button asChild variant="ghost">
-              <Link href="/dashboard/support">Contact support</Link>
-            </Button>
+            <ActionLink variant="ghost" href="/dashboard/support">
+              Contact support
+            </ActionLink>
           </div>
         </>
       )}
     </section>
   );
 }
+
+const statusLabels: Record<string, string> = {
+  not_started: "Not started",
+  creating: "Starting",
+  pending: "In progress",
+  review: "Needs review",
+  passed: "Verified",
+  failed: "Not verified",
+  expired: "Expired",
+};

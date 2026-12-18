@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Star } from "lucide-react";
+import { Star } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
 interface StarRatingProps {
@@ -56,14 +56,16 @@ export function StarRating({
               onClick={() => onChange?.(starValue)}
               className="transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
               aria-label={`Rate ${starValue} out of ${max}`}
+              aria-pressed={starValue === rating}
             >
               <Star
+                weight={filled ? "fill" : "regular"}
                 className={cn(
                   iconSize,
                   "transition-colors",
                   filled
-                    ? "fill-amber-400 text-amber-400"
-                    : "fill-transparent text-muted-foreground/40 hover:text-amber-300"
+                    ? "text-amber-400"
+                    : "text-muted-foreground/40 hover:text-amber-300"
                 )}
               />
             </button>
@@ -90,14 +92,14 @@ export function StarRating({
         return (
           <span key={starValue} className="relative inline-flex" aria-hidden="true">
             {/* Background empty star */}
-            <Star className={cn(iconSize, "fill-transparent text-muted-foreground/30")} />
+            <Star className={cn(iconSize, "text-muted-foreground/30")} />
             {/* Filled overlay */}
             {(filled || half) && (
               <span
                 className="absolute inset-0 overflow-hidden"
                 style={{ width: filled ? "100%" : "50%" }}
               >
-                <Star className={cn(iconSize, "fill-amber-400 text-amber-400")} />
+                <Star weight="fill" className={cn(iconSize, "text-amber-400")} />
               </span>
             )}
           </span>

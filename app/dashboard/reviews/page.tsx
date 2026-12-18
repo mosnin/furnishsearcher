@@ -2,24 +2,39 @@
 import { useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import {
-  useConvexAuth,
-  usePaginatedQuery,
-  useQuery,
-  useMutation,
-} from "convex/react";
+import { usePaginatedQuery, useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { toast } from "sonner";
 import { ReviewEmailRequests } from "@/components/review-email-requests";
 import { ReviewForm } from "@/components/review-form";
 import { ReviewCard } from "@/components/review-card";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { ReviewActions } from "@/components/review-actions";
+import { useCurrentAccount } from "@/components/auth/use-account";
+import {
+  PageHeader,
+  Panel,
+  Widget,
+  Button,
+  ActionLink,
+  Empty,
+  Status,
+} from "@/components/ui-system/primitives";
+import "@/components/admin/admin.css";
 import { errorMessage } from "@/lib/errors";
+
+const reviewState: Record<
+  string,
+  { label: string; tone: "neutral" | "positive" | "caution" | "critical" }
+> = {
+  pending: { label: "In moderation", tone: "caution" },
+  approved: { label: "Published", tone: "positive" },
+  rejected: { label: "Declined", tone: "critical" },
+  removed: { label: "Removed", tone: "critical" },
+};
+
 function ReviewHistory() {
-  const { isAuthenticated } = useConvexAuth(),
-    { authUserId: userId } = useAuthState(),
-    me = useCurrentAccount();
+  const me = useCurrentAccount();
   const mine = usePaginatedQuery(api.reviews.mine, me ? {} : "skip", {
       initialNumItems: 10,
     }),
@@ -29,19 +44,12 @@ function ReviewHistory() {
   const params = useSearchParams();
   const [edit, setEdit] = useState<(typeof mine.results)[number] | null>(null);
   return (
-    <main className="mx-auto max-w-4xl p-6 space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold">My reviews</h1>
-        <p className="text-sm text-slate-600 mt-2">
-          Reviews and responses are published after staff moderation. For a stay
-          arranged outside this app, open the property’s review form and provide
-          the private stay context.{" "}
-          <Link href="/dashboard/support" className="underline">
-            Contact support
-          </Link>{" "}
-          about a property you can no longer access.
-        </p>
-      </div>
+    <div className="ds-page">
+      <PageHeader
+        title="Reviews"
+        description="Reviews and host responses are published after staff moderation. For a stay arranged outside globe, open the property's review form and add the private stay details."
+        action={<ActionLink href="/dashboard/support">Contact support</ActionLink>}
+      />
       <ReviewInvitation me={me ?? null} />
       <ReviewInbox enabled={!!me} />
       <ReviewEmailRequests
@@ -49,83 +57,99 @@ function ReviewHistory() {
         reviewerId={me?._id}
         initialId={params.get("reviewRequest")}
       />
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Written by me</h2>
+      <Widget title="Written by you">
         {mine.status === "LoadingFirstPage" ? (
-          <p role="status">Loading reviews…</p>
-        ) : mine.results.length === 0 ? (
-          <p>
-            No reviews submitted yet.{" "}
-            <Link href="/dashboard/inquiries" className="underline">
-              Review a stay
-            </Link>{" "}
-            or find the property you stayed in.
-          </p>
+          <Empty title="Loading your reviews…" />
+        ) : !mine.results.length ? (
+          <Empty
+            title="No reviews yet"
+            action={<ActionLink href="/dashboard/inquiries">Review a stay</ActionLink>}
+          >
+            Review a stay from your requests, or from the property you stayed in.
+          </Empty>
         ) : (
-          mine.results.map((r) => (
-            <Card key={r._id}>
-              <CardContent className="space-y-3 p-5">
-                <div className="flex flex-wrap justify-between gap-2">
-                  <p className="font-medium">
-                    {r.listingTitle} ·{" "}
-                    {r.kind === "traveler"
-                      ? "Traveler review"
-                      : "Property review"}
-                  </p>
-                  <span className="text-sm capitalize">{r.status}</span>
-                </div>
-                <h3 className="font-semibold">{r.title}</h3>
-                <p className="whitespace-pre-wrap text-sm">{r.comment}</p>
-                {r.moderationNote && (
-                  <p className="rounded bg-slate-50 p-3 text-sm">
-                    Staff feedback: {r.moderationNote}
-                  </p>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  {r.canResubmit && (
-                    <Button variant="outline" onClick={() => setEdit(r)}>
-                      {r.status === "removed"
-                        ? "Submit replacement"
-                        : "Edit and resubmit"}
-                    </Button>
+          <div className="ds-admin-list ds-admin-section">
+            {mine.results.map((r) => {
+              const state = reviewState[r.status] ?? {
+                label: r.status,
+                tone: "neutral" as const,
+              };
+              return (
+                <Panel key={r._id} className="ds-admin-card">
+                  <header>
+                    <div>
+                      <h3>{r.title}</h3>
+                      <p className="ds-admin-meta">
+                        <Link className="ds-link" href={`/listings/${r.listingId}`}>
+                          {r.listingTitle}
+                        </Link>
+                        <span>
+                          {r.kind === "traveler" ? "Traveler review" : "Property review"}
+                        </span>
+                      </p>
+                    </div>
+                    <Status tone={state.tone}>{state.label}</Status>
+                  </header>
+                  <p className="ds-admin-quote">{r.comment}</p>
+                  {r.moderationNote && (
+                    <p className="ds-admin-note">
+                      <strong>Staff feedback: </strong>
+                      {r.moderationNote}
+                    </p>
                   )}
-                  <Link
-                    className="underline text-sm"
-                    href={`/listings/${r.listingId}`}
-                  >
-                    Property
-                  </Link>
-                </div>
-                <ReviewActions id={r._id} />
-              </CardContent>
-            </Card>
-          ))
+                  <div className="ds-admin-actions">
+                    {r.canResubmit && (
+                      <Button variant="secondary" onClick={() => setEdit(r)}>
+                        {r.status === "removed" ? "Submit a replacement" : "Edit and resubmit"}
+                      </Button>
+                    )}
+                    <ReviewActions id={r._id} />
+                  </div>
+                </Panel>
+              );
+            })}
+          </div>
         )}
-        {mine.status === "CanLoadMore" && (
-          <Button variant="outline" onClick={() => mine.loadMore(10)}>
-            Load more written reviews
-          </Button>
+        {(mine.status === "CanLoadMore" || mine.status === "LoadingMore") && (
+          <footer className="ds-directory-foot">
+            <span />
+            <Button
+              variant="secondary"
+              disabled={mine.status === "LoadingMore"}
+              onClick={() => mine.loadMore(10)}
+            >
+              Load more reviews
+            </Button>
+          </footer>
         )}
-      </section>
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">
-          Reviews about me or my properties
-        </h2>
+      </Widget>
+      <Widget title="About you and your properties">
         {received.status === "LoadingFirstPage" ? (
-          <p role="status">Loading received reviews…</p>
-        ) : received.results.length === 0 && received.status === "Exhausted" ? (
-          <p>No published reviews yet.</p>
+          <Empty title="Loading received reviews…" />
+        ) : !received.results.length && received.status === "Exhausted" ? (
+          <Empty title="No published reviews yet">
+            Reviews about you or your properties appear here once published.
+          </Empty>
         ) : (
-          received.results.map((r) => (
-            <ReviewCard key={r._id} {...r} reviewId={r._id} />
-          ))
+          <div className="ds-admin-list ds-admin-section">
+            {received.results.map((r) => (
+              <ReviewCard key={r._id} {...r} reviewId={r._id} />
+            ))}
+          </div>
         )}
-        {received.status === "CanLoadMore" && (
-          <Button variant="outline" onClick={() => received.loadMore(10)}>
-            Load more received reviews
-          </Button>
+        {(received.status === "CanLoadMore" || received.status === "LoadingMore") && (
+          <footer className="ds-directory-foot">
+            <span />
+            <Button
+              variant="secondary"
+              disabled={received.status === "LoadingMore"}
+              onClick={() => received.loadMore(10)}
+            >
+              Load more reviews
+            </Button>
+          </footer>
         )}
-      </section>
+      </Widget>
       {edit && me && (
         <ReviewForm
           key={edit._id}
@@ -139,12 +163,10 @@ function ReviewHistory() {
           onClose={() => setEdit(null)}
         />
       )}
-    </main>
+    </div>
   );
 }
-import { toast } from "sonner";
-import { ReviewActions } from "@/components/review-actions";
-import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+
 function ReviewInvitation({ me }: { me: { _id: Id<"users"> } | null }) {
   const params = useSearchParams(),
     raw = params.get("inquiry"),
@@ -155,54 +177,56 @@ function ReviewInvitation({ me }: { me: { _id: Id<"users"> } | null }) {
   const [open, setOpen] = useState(false);
   if (!raw) return null;
   return (
-    <Card>
-      <CardContent className="p-5 space-y-3">
-        {!data ? (
-          <p role="status">Loading stay…</p>
-        ) : (
-          <>
-            <p>
-              {data.title} ·{" "}
-              {data.kind === "traveler"
-                ? "Review your traveler"
-                : "Review your stay"}
-            </p>
-            {data.eligible ? (
-              <Button onClick={() => setOpen(true)}>Write review</Button>
-            ) : (
-              <p className="text-sm text-slate-600">
-                Reviews require an accepted inquiry whose stay has started. Only
-                review a stay that actually occurred.
-              </p>
-            )}
-            {me && open && (
-              <ReviewForm
-                listingId={data.listingId}
-                landlordId={data.landlordId}
-                landlordName={data.title}
-                reviewerId={me._id}
-                subjectId={data.subjectId}
-                kind={data.kind}
-                bookingId={data.id}
-                stayStart={data.moveIn}
-                stayEnd={data.moveOut}
-                isOpen
-                onClose={() => setOpen(false)}
-              />
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+    <Widget
+      title={data ? data.title : "Your stay"}
+      description={
+        data ? (data.kind === "traveler" ? "Review your traveler" : "Review your stay") : undefined
+      }
+      action={
+        data?.eligible ? <Button onClick={() => setOpen(true)}>Write a review</Button> : undefined
+      }
+    >
+      {!data ? (
+        <Empty title="Loading stay…" />
+      ) : !data.eligible ? (
+        <p className="ds-admin-note ds-admin-section">
+          Reviews need an accepted request whose stay has started. Only review a
+          stay that happened.
+        </p>
+      ) : null}
+      {data && me && open && (
+        <ReviewForm
+          listingId={data.listingId}
+          landlordId={data.landlordId}
+          landlordName={data.title}
+          reviewerId={me._id}
+          subjectId={data.subjectId}
+          kind={data.kind}
+          bookingId={data.id}
+          stayStart={data.moveIn}
+          stayEnd={data.moveOut}
+          isOpen
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </Widget>
   );
 }
+
 export default function ReviewsPage() {
   return (
-    <Suspense fallback={<p>Loading reviews…</p>}>
+    <Suspense fallback={<Empty title="Loading reviews…" />}>
       <ReviewHistory />
     </Suspense>
   );
 }
+
+const emailState: Record<string, string> = {
+  pending: "Email sending",
+  sent: "Email delivered to provider",
+  failed: "Email failed",
+  unconfigured: "Email not set up",
+};
 
 function ReviewInbox({ enabled }: { enabled: boolean }) {
   const { results, status, loadMore } = usePaginatedQuery(
@@ -211,53 +235,49 @@ function ReviewInbox({ enabled }: { enabled: boolean }) {
       { initialNumItems: 10 },
     ),
     retry = useMutation(api.reviewNotices.retry);
+  if (status === "LoadingFirstPage" || !results.length) return null;
   return (
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold">Review updates and invitations</h2>
-      {results.map((n) => (
-        <Card key={n._id}>
-          <CardContent className="p-4 space-y-2">
-            <p className="text-sm">{n.body}</p>
-            <p className="text-xs text-slate-500">
-              Email:{" "}
-              {n.emailStatus === "sent"
-                ? "accepted by email provider"
-                : n.emailStatus}
-            </p>
-            {n.inquiryId && (
-              <Link
-                className="underline text-sm"
-                href={`/dashboard/reviews?inquiry=${n.inquiryId}`}
-              >
-                Open stay
-              </Link>
-            )}
-            {["failed", "unconfigured"].includes(n.emailStatus) && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={async () => {
-                  try {
-                    await retry({ id: n._id });
-                    toast.success("Email retry requested.");
-                  } catch (e) {
-                    toast.error(
-                      errorMessage(e, "Could not retry."),
-                    );
-                  }
-                }}
-              >
-                Retry email
-              </Button>
-            )}
-          </CardContent>
-        </Card>
-      ))}
+    <Widget title="Updates and invitations">
+      <div className="ds-task-list">
+        {results.map((n) => (
+          <article className="ds-task-row" key={n._id}>
+            <div>
+              <h3>{n.body}</h3>
+              <p>{emailState[n.emailStatus] ?? n.emailStatus}</p>
+            </div>
+            <div className="ds-row-actions">
+              {["failed", "unconfigured"].includes(n.emailStatus) && (
+                <Button
+                  variant="ghost"
+                  onClick={async () => {
+                    try {
+                      await retry({ id: n._id });
+                      toast.success("Email retry requested");
+                    } catch (e) {
+                      toast.error(errorMessage(e, "Could not retry the email."));
+                    }
+                  }}
+                >
+                  Retry email
+                </Button>
+              )}
+              {n.inquiryId && (
+                <ActionLink href={`/dashboard/reviews?inquiry=${n.inquiryId}`}>
+                  Open stay
+                </ActionLink>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
       {status === "CanLoadMore" && (
-        <Button variant="outline" onClick={() => loadMore(10)}>
-          Older updates
-        </Button>
+        <footer className="ds-directory-foot">
+          <span />
+          <Button variant="secondary" onClick={() => loadMore(10)}>
+            Older updates
+          </Button>
+        </footer>
       )}
-    </section>
+    </Widget>
   );
 }

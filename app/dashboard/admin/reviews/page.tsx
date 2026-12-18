@@ -1,19 +1,29 @@
 "use client";
 import { useState } from "react";
-import {
-  useConvexAuth,
-  usePaginatedQuery,
-  useMutation,
-  useQuery,
-} from "convex/react";
+import { useConvexAuth, usePaginatedQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent } from "@/components/ui/card";
+import { Star } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import {
+  PageHeader,
+  Panel,
+  Button,
+  SelectField,
+  CheckField,
+  Empty,
+  Status,
+  ViewTabs,
+} from "@/components/ui-system/primitives";
+import {
+  DirectoryFoot,
+  Textarea,
+  formatDateTime,
+  formatStayDate,
+} from "@/components/admin/admin-ui";
 import { errorMessage } from "@/lib/errors";
+
 type View =
   | "pending"
   | "approved"
@@ -23,36 +33,61 @@ type View =
   | "reports"
   | "legacy";
 type Row = FunctionReturnType<typeof api.reviews.queue>["page"][number];
-function Audit({ id }: { id: Id<"reviews"> }) {
+const tabs = [
+  { value: "pending", label: "Pending" },
+  { value: "responses", label: "Responses" },
+  { value: "reports", label: "Reports" },
+  { value: "approved", label: "Published" },
+  { value: "rejected", label: "Declined" },
+  { value: "removed", label: "Removed" },
+  { value: "legacy", label: "Legacy" },
+];
+const statusTone: Record<string, "neutral" | "positive" | "caution" | "critical"> = {
+  pending: "caution",
+  approved: "positive",
+  rejected: "critical",
+  removed: "critical",
+};
+const statusLabel: Record<string, string> = {
+  pending: "Pending",
+  approved: "Published",
+  rejected: "Declined",
+  removed: "Removed",
+};
+const label = (value: string) => statusLabel[value] ?? value;
+
+function History({ id }: { id: Id<"reviews"> }) {
   const { results, status, loadMore } = usePaginatedQuery(
     api.reviews.history,
     { id },
     { initialNumItems: 10 },
   );
   return (
-    <div className="space-y-2 border-t pt-3">
-      {results.map((r, index) => (
-        <details key={`${r.createdAt}-${index}`}>
-          <summary className="text-xs">
-            {r.action} · revision {r.revision} ·{" "}
-            {new Date(r.createdAt).toLocaleString()}
-          </summary>
-          <p className="text-sm">{r.note}</p>
-          {r.snapshot && (
-            <pre className="whitespace-pre-wrap break-all text-xs">
-              {r.snapshot}
-            </pre>
-          )}
-        </details>
-      ))}
+    <div className="ds-admin-history">
+      {status === "LoadingFirstPage" ? (
+        <p className="ds-caption">Loading history…</p>
+      ) : !results.length ? (
+        <p className="ds-caption">No moderation history yet.</p>
+      ) : (
+        results.map((r, index) => (
+          <details key={`${r.createdAt}-${index}`}>
+            <summary>
+              {r.action} · revision {r.revision} · {formatDateTime(r.createdAt)}
+            </summary>
+            <p className="ds-admin-quote">{r.note}</p>
+            {r.snapshot && <pre>{r.snapshot}</pre>}
+          </details>
+        ))
+      )}
       {status === "CanLoadMore" && (
-        <Button variant="outline" onClick={() => loadMore(10)}>
-          Older audit events
+        <Button variant="secondary" onClick={() => loadMore(10)}>
+          Older events
         </Button>
       )}
     </div>
   );
 }
+
 function ModerationCard({ r, view }: { r: Row; view: View }) {
   const [note, setNote] = useState(""),
     [checked, setChecked] = useState(false),
@@ -65,10 +100,10 @@ function ModerationCard({ r, view }: { r: Row; view: View }) {
   const moderate = useMutation(api.reviews.moderate),
     resolve = useMutation(api.reviews.resolveFlag),
     revision = reviewed[part],
-    stale = revision !== (part === "review" ? r.revision : r.responseRevision);
-  async function decide(
-    decision: "approved" | "rejected" | "removed" | "resolve",
-  ) {
+    stale = revision !== (part === "review" ? r.revision : r.responseRevision),
+    noted = note.trim().length >= 3;
+
+  async function decide(decision: "approved" | "rejected" | "removed" | "resolve") {
     setBusy(true);
     try {
       if (decision === "resolve") await resolve({ id: r._id, note });
@@ -81,199 +116,182 @@ function ModerationCard({ r, view }: { r: Row; view: View }) {
           note,
           experienceChecked: checked,
         });
-      toast.success("Moderation decision saved.");
+      toast.success("Decision saved");
       setNote("");
     } catch (e) {
-      toast.error(
-        errorMessage(e, "Could not save moderation."),
-      );
+      toast.error(errorMessage(e, "Could not save this decision."));
     } finally {
       setBusy(false);
     }
   }
+
   return (
-    <Card>
-      <CardContent className="p-5 space-y-3">
-        <div className="flex justify-between gap-3">
-          <h2 className="font-semibold">{r.listingTitle}</h2>
-          <span className="text-sm">
-            {r.kind} · {r.status} · revision {r.revision}
-          </span>
-        </div>
-        <p className="text-sm">
-          Rating: {r.rating}/5 · Author: {r.reviewerName}
-        </p>
-        <h3 className="font-medium">{r.title}</h3>
-        <p className="whitespace-pre-wrap text-sm">{r.comment}</p>
-        <div className="rounded border p-3 text-sm space-y-1">
-          <p>Private phone: {r.phone || "Missing (not verified)"}</p>
-          <p>
-            Stay:{" "}
-            {r.stayStart
-              ? new Date(r.stayStart).toISOString().slice(0, 10)
-              : "Missing"}{" "}
-            –{" "}
-            {r.stayEnd
-              ? new Date(r.stayEnd).toISOString().slice(0, 10)
-              : "Missing"}
-          </p>
-          <p>Inquiry: {r.bookingId ?? "Arranged outside the app"}</p>
-          <p className="whitespace-pre-wrap">
-            Private stay context: {r.stayEvidence || "None supplied"}
-          </p>
-        </div>
-        {r.removalRequested && (
-          <p className="text-sm rounded bg-amber-50 p-3">
-            Removal/report reason: {r.removalReason}
-          </p>
-        )}
-        {r.responseDraft && (
-          <div className="rounded border p-3">
-            <p className="text-xs">
-              Response: {r.responseStatus} · revision {r.responseRevision}
-            </p>
-            <p className="whitespace-pre-wrap text-sm">{r.responseDraft}</p>
-          </div>
-        )}
-        {r.responseDraft && (
-          <label className="block text-sm font-medium">
-            Moderate
-            <select
-              className="ml-3 rounded border p-2"
-              value={part}
-              onChange={(e) => setPart(e.target.value as "review" | "response")}
-              disabled={busy}
-            >
-              <option value="review">Review</option>
-              <option value="response">Response</option>
-            </select>
-          </label>
-        )}
-        {stale && (
-          <p role="alert" className="text-red-700">
-            The submission changed. Reload this queue and inspect the new
-            revision.
-          </p>
-        )}
-        <label className="block text-sm font-medium">
-          Decision note (shared with the author)
-          <Textarea
-            maxLength={2000}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </label>
-        {part === "review" && (
-          <label className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={checked}
-              onChange={(e) => setChecked(e.target.checked)}
-              className="mt-1"
-            />
-            <span>
-              I checked the confirmed stay context and content for privacy,
-              conflicts, incentives, threats and relevance. An accepted inquiry
-              alone does not prove the stay occurred.
+    <Panel className="ds-admin-card">
+      <header>
+        <div>
+          <h2>{r.listingTitle}</h2>
+          <p className="ds-admin-meta">
+            <span>{r.reviewerName}</span>
+            <span aria-label={`${r.rating} out of 5`}>
+              <Star size={11} weight="fill" /> {r.rating}/5
             </span>
-          </label>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            disabled={
-              busy ||
-              stale ||
-              note.trim().length < 3 ||
-              (part === "review" && !checked)
-            }
-            onClick={() => decide("approved")}
-          >
-            Approve {part}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy || stale || note.trim().length < 3}
-            onClick={() => decide("rejected")}
-          >
-            Decline {part}
-          </Button>
-          <Button
-            variant="destructive"
-            disabled={busy || stale || note.trim().length < 3}
-            onClick={() => decide("removed")}
-          >
-            Remove {part}
-          </Button>
-          {r.removalRequested && (
-            <Button
-              variant="outline"
-              disabled={busy || note.trim().length < 3}
-              onClick={() => decide("resolve")}
-            >
-              Resolve report without removal
-            </Button>
-          )}
-          <Button variant="ghost" onClick={() => setHistory(!history)}>
-            Audit history
-          </Button>
+            <span>Revision {r.revision}</span>
+            <span>{r.kind === "traveler" ? "Traveler review" : "Property review"}</span>
+          </p>
         </div>
-        {history && <Audit id={r._id} />}
-      </CardContent>
-    </Card>
+        <Status tone={statusTone[r.status] ?? "neutral"}>{label(r.status)}</Status>
+      </header>
+      <div>
+        <h3>{r.title}</h3>
+        <p className="ds-admin-quote">{r.comment}</p>
+      </div>
+      <dl className="ds-admin-facts">
+        <dt>Private phone</dt>
+        <dd>{r.phone || "Missing, not verified"}</dd>
+        <dt>Stay</dt>
+        <dd>
+          {r.stayStart ? formatStayDate(r.stayStart) : "Missing"} to{" "}
+          {r.stayEnd ? formatStayDate(r.stayEnd) : "Missing"}
+        </dd>
+        <dt>Stay request</dt>
+        <dd>{r.bookingId ? "Accepted in the app" : "Arranged outside the app"}</dd>
+        <dt>Stay context</dt>
+        <dd>{r.stayEvidence || "None supplied"}</dd>
+      </dl>
+      {r.removalRequested && (
+        <p className="ds-admin-note">
+          <strong>Removal or report reason: </strong>
+          {r.removalReason}
+        </p>
+      )}
+      {r.responseDraft && (
+        <div className="ds-admin-note">
+          <p className="ds-admin-meta">
+            <strong>Host response</strong>
+            <span>{label(r.responseStatus ?? "pending")}</span>
+            <span>Revision {r.responseRevision}</span>
+          </p>
+          <p className="ds-admin-quote">{r.responseDraft}</p>
+        </div>
+      )}
+      {r.responseDraft && (
+        <SelectField
+          label="Decide on"
+          value={part}
+          onValueChange={(v) => setPart(v as "review" | "response")}
+          options={[
+            { value: "review", label: "The review" },
+            { value: "response", label: "The host response" },
+          ]}
+        />
+      )}
+      {stale && (
+        <p role="alert" className="ds-admin-alert">
+          The submission changed. Reload this queue and check the new revision.
+        </p>
+      )}
+      <label className="ds-field">
+        Decision note, shared with the author
+        <Textarea
+          maxLength={2000}
+          value={note}
+          disabled={busy}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </label>
+      {part === "review" && (
+        <CheckField checked={checked} onCheckedChange={setChecked}>
+          I checked the stay context and content for privacy, conflicts,
+          incentives, threats and relevance. An accepted request alone does not
+          prove the stay happened.
+        </CheckField>
+      )}
+      <div className="ds-admin-actions">
+        <Button
+          disabled={busy || stale || !noted || (part === "review" && !checked)}
+          onClick={() => void decide("approved")}
+        >
+          Publish {part}
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={busy || stale || !noted}
+          onClick={() => void decide("rejected")}
+        >
+          Decline
+        </Button>
+        <Button
+          variant="danger"
+          disabled={busy || stale || !noted}
+          onClick={() => void decide("removed")}
+        >
+          Remove
+        </Button>
+        {r.removalRequested && (
+          <Button
+            variant="secondary"
+            disabled={busy || !noted}
+            onClick={() => void decide("resolve")}
+          >
+            Keep and resolve report
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          aria-expanded={history}
+          onClick={() => setHistory(!history)}
+        >
+          {history ? "Hide history" : "History"}
+        </Button>
+      </div>
+      {history && <History id={r._id} />}
+    </Panel>
   );
 }
+
 export default function ReviewModeration() {
-  const { isAuthenticated } = useConvexAuth(),
-    [view, setView] = useState<View>("pending"),
-    { results, status, loadMore } = usePaginatedQuery(
-      api.reviews.queue,
-      isAuthenticated ? { view } : "skip",
-      { initialNumItems: 10 },
-    );
+  const { isAuthenticated } = useConvexAuth();
+  const [view, setView] = useState<View>("pending");
+  const { results, status, loadMore } = usePaginatedQuery(
+    api.reviews.queue,
+    isAuthenticated ? { view } : "skip",
+    { initialNumItems: 10 },
+  );
   return (
-    <main className="mx-auto max-w-4xl p-6 space-y-5">
-      <h1 className="text-2xl font-bold">Review moderation</h1>
-      <p className="text-sm text-slate-600">
-        Publish reviews based on experience and content standards, regardless of
-        rating. Legacy reviews require the author to supply the missing stay
-        details before approval.
-      </p>
-      <label className="block text-sm">
-        Queue
-        <select
-          className="ml-3 rounded border p-2"
-          value={view}
-          onChange={(e) => setView(e.target.value as View)}
-        >
-          {[
-            "pending",
-            "responses",
-            "reports",
-            "approved",
-            "rejected",
-            "removed",
-            "legacy",
-          ].map((v) => (
-            <option key={v} value={v}>
-              {v}
-            </option>
-          ))}
-        </select>
-      </label>
-      {status === "LoadingFirstPage" ? (
-        <p role="status">Loading moderation queue…</p>
-      ) : results.length === 0 ? (
-        <p>No submissions in this queue.</p>
-      ) : (
-        results.map((r) => (
-          <ModerationCard key={`${view}-${r._id}`} r={r} view={view} />
-        ))
-      )}
-      {status === "CanLoadMore" && (
-        <Button variant="outline" onClick={() => loadMore(10)}>
-          Load more submissions
-        </Button>
-      )}
-    </main>
+    <div className="ds-page">
+      <PageHeader
+        title="Review moderation"
+        description="Publish reviews on stay experience and content standards, whatever the rating. Legacy reviews need the author to add the missing stay details first."
+      />
+      <ViewTabs value={view} onValueChange={(v) => setView(v as View)} tabs={tabs}>
+        {status === "LoadingFirstPage" ? (
+          <Panel>
+            <Empty title="Loading the queue…" />
+          </Panel>
+        ) : !results.length ? (
+          <Panel>
+            <Empty title="Nothing in this queue">
+              Submissions appear here as authors and hosts send them.
+            </Empty>
+          </Panel>
+        ) : (
+          <div className="ds-admin-list">
+            {results.map((r) => (
+              <ModerationCard key={`${view}-${r._id}`} r={r} view={view} />
+            ))}
+          </div>
+        )}
+        {status !== "LoadingFirstPage" && (status === "CanLoadMore" || status === "LoadingMore") && (
+          <Panel>
+            <DirectoryFoot
+              status={status}
+              loaded={results.length}
+              noun={results.length === 1 ? "submission" : "submissions"}
+              onMore={() => loadMore(10)}
+            />
+          </Panel>
+        )}
+      </ViewTabs>
+    </div>
   );
 }

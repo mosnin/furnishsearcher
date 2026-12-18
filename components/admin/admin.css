@@ -165,3 +165,29 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.ds-admin-history h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0;
+}
+.ds-admin-history > div > p {
+  margin: 0;
+}
+.ds-dialog.ds-dialog--wide {
+  width: min(640px, calc(100vw - 32px));
+}
+.ds-admin-card > form,
+form.ds-admin-card {
+  margin: 0;
+}
+.ds-admin-section {
+  padding: 14px 16px;
+}
+.ds-admin-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}

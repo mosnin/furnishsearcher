@@ -3,9 +3,16 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
-import { Card, CardContent } from "./ui/card";
+import {
+  Button,
+  CheckField,
+  Input,
+  Modal,
+  SelectField,
+  Status,
+  Widget,
+} from "@/components/ui-system/primitives";
+import "@/components/admin/admin.css";
 import { ReviewForm } from "./review-form";
 import { toast } from "sonner";
 import { errorMessage } from "@/lib/errors";
@@ -83,15 +90,15 @@ export function ReviewEmailRequests({
       });
       if (result.status === "unavailable")
         toast.error(
-          "Request unavailable. Check the property and verified account email. No email was sent.",
+          "Request unavailable. Check the property and the account email. No email was sent.",
         );
       else if (result.status === "limited")
-        toast.error("Daily review-request limit reached. Try again tomorrow.");
+        toast.error("You reached today's limit for review requests. Try again tomorrow.");
       else {
         toast.success(
           result.status === "existing"
-            ? "An existing request is shown below."
-            : "Review request saved. Check its delivery status below.",
+            ? "You already asked this account. The request is listed below."
+            : "Request sent. Its email status is listed below.",
         );
         setAgreed(false);
       }
@@ -101,282 +108,278 @@ export function ReviewEmailRequests({
       setBusy(false);
     }
   }
+  const owned = properties.results.some((p) => (p.publicId ?? p.id) === reference);
   return (
-    <section className="space-y-4">
-      <h2 className="text-lg font-semibold">
-        Request an honest review by email
-      </h2>
-      <p className="text-sm text-slate-600">
-        Choose your property to ask a past traveler for a property review, or
-        enter the property you stayed in to ask its owner for a traveler review.
-        The email must match an existing account’s verified primary sign-in
-        email. An app booking is not required. Requests do not verify a stay;
-        every review needs staff moderation.
-      </p>
-      <Card>
-        <CardContent className="p-5">
-          <form onSubmit={submit} className="space-y-3">
-            {properties.results.length > 0 && (
-              <label className="block text-sm font-medium">
-                Your properties
-                <select
-                  className="block w-full border rounded-md p-2 mt-1"
-                  value={
-                    properties.results.some(
-                      (p) => (p.publicId ?? p.id) === reference,
-                    )
-                      ? reference
-                      : ""
-                  }
-                  onChange={(e) => setReference(e.target.value)}
-                >
-                  <option value="">
-                    Choose a property, or enter another below
-                  </option>
-                  {properties.results.map((p) => (
-                    <option key={p.id} value={p.publicId ?? p.id}>
-                      {p.publicId ?? "Property"} · {p.title}
-                    </option>
+    <>
+      <Widget
+        title="Ask for a review by email"
+        description="Ask a past traveler for a property review, or the owner of a place you stayed in for a traveler review. No app booking is needed, and every review still goes through moderation."
+      >
+        <form onSubmit={submit} className="ds-admin-section ds-workshop-form">
+          {properties.results.length > 0 && (
+            <SelectField
+              label="Your properties"
+              value={owned ? reference : ""}
+              onValueChange={setReference}
+              options={[
+                { value: "", label: "Another property" },
+                ...properties.results.map((p) => ({
+                  value: p.publicId ?? p.id,
+                  label: `${p.publicId ?? "Property"} · ${p.title}`,
+                })),
+              ]}
+            />
+          )}
+          {properties.status === "CanLoadMore" && (
+            <Button variant="ghost" onClick={() => properties.loadMore(10)}>
+              More properties
+            </Button>
+          )}
+          <label className="ds-field">
+            Property number or listing ID
+            <Input
+              required
+              maxLength={100}
+              placeholder="FS-…"
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+            />
+          </label>
+          <label className="ds-field">
+            Their account email
+            <Input
+              required
+              type="email"
+              autoComplete="off"
+              maxLength={254}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <small className="ds-caption">
+              Must match the verified sign-in email of an existing account.
+            </small>
+          </label>
+          <CheckField checked={agreed} onCheckedChange={setAgreed}>
+            I am asking for an honest review of a stay that happened, with no
+            reward. The account can see this request and may get it by email.
+          </CheckField>
+          <Button
+            type="submit"
+            disabled={!enabled || busy || !agreed || !reference.trim() || !email.trim()}
+          >
+            {busy ? "Sending…" : "Send request"}
+          </Button>
+        </form>
+      </Widget>
+      {(sent.results.length > 0 || received.results.length > 0) && (
+        <Widget title="Email review requests">
+          {sent.results.length > 0 && (
+            <div className="ds-table-wrap">
+              <table className="ds-table">
+                <thead>
+                  <tr>
+                    <th>Sent to</th>
+                    <th>Status</th>
+                    <th>
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sent.results.map((r) => (
+                    <tr key={r.id}>
+                      <td>
+                        <strong>{r.email}</strong>
+                        <small>Property {r.propertyReference}</small>
+                      </td>
+                      <td>
+                        <Status tone={r.submitted ? "positive" : "neutral"}>
+                          {r.submitted
+                            ? "Review sent for moderation"
+                            : r.state !== "active"
+                              ? stateLabel(r.state)
+                              : r.expiresAt <= Date.now()
+                                ? "Expired"
+                                : r.available
+                                  ? "Waiting for a review"
+                                  : "Unavailable"}
+                        </Status>
+                        <small>{emailLabel(r.emailStatus)}</small>
+                      </td>
+                      <td>
+                        <div className="ds-row-actions">
+                          {r.available &&
+                            ["failed", "unconfigured", "suppressed"].includes(r.emailStatus) && (
+                              <Button
+                                variant="secondary"
+                                disabled={busy}
+                                onClick={() =>
+                                  run(() => retry({ id: r.id }), "Email retry requested")
+                                }
+                              >
+                                Retry email
+                              </Button>
+                            )}
+                          {r.state === "active" && !r.submitted && (
+                            <Button
+                              variant="ghost"
+                              disabled={busy}
+                              onClick={() =>
+                                run(
+                                  () => close({ id: r.id }),
+                                  "Request withdrawn. Emails already delivered and reviews already sent stay.",
+                                )
+                              }
+                            >
+                              Withdraw
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
                   ))}
-                </select>
-              </label>
-            )}
-            {properties.status === "CanLoadMore" && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => properties.loadMore(10)}
-              >
-                More properties
+                </tbody>
+              </table>
+            </div>
+          )}
+          {sent.status === "CanLoadMore" && (
+            <footer className="ds-directory-foot">
+              <span />
+              <Button variant="secondary" onClick={() => sent.loadMore(10)}>
+                More sent requests
               </Button>
-            )}
-            <label className="block text-sm font-medium">
-              Property number or listing ID
-              <Input
-                required
-                maxLength={100}
-                placeholder="FS-…"
-                value={reference}
-                onChange={(e) => setReference(e.target.value)}
-              />
-            </label>
-            <label className="block text-sm font-medium">
-              Stay partner’s account email
-              <Input
-                required
-                type="email"
-                autoComplete="off"
-                maxLength={254}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </label>
-            <label className="flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={agreed}
-                onChange={(e) => setAgreed(e.target.checked)}
-              />
-              <span>
-                I am requesting an honest review of a stay that occurred,
-                without incentives. This request will be visible to the matching
-                account and may be emailed to it.
-              </span>
-            </label>
-            <Button
-              disabled={
-                !enabled ||
-                busy ||
-                !agreed ||
-                !reference.trim() ||
-                !email.trim()
-              }
-              type="submit"
-            >
-              Request review
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-      <div className="space-y-3">
-        <h3 className="font-semibold">Requests sent by me</h3>
-        {sent.status === "LoadingFirstPage" ? (
-          <p role="status">Loading requests…</p>
-        ) : (
-          !sent.results.length && (
-            <p className="text-sm">No email review requests yet.</p>
-          )
-        )}
-        {sent.results.map((r) => (
-          <Card key={r.id}>
-            <CardContent className="p-4 space-y-2 break-words">
-              <p className="text-sm">
-                {r.propertyReference} · {r.email}
-              </p>
-              <p className="text-sm">
-                {r.submitted
-                  ? "Review submitted for moderation"
-                  : r.state !== "active"
-                    ? r.state
-                    : r.expiresAt <= Date.now()
-                      ? "Expired"
-                      : r.available
-                        ? "Awaiting a review"
-                        : "Unavailable"}{" "}
-                · Email:{" "}
-                {r.emailStatus === "sent"
-                  ? "accepted by email provider"
-                  : r.emailStatus}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {r.state === "active" && !r.submitted && (
-                  <Button
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() =>
-                      run(
-                        () => close({ id: r.id }),
-                        "Future review-request access revoked. Delivered emails and submitted reviews remain.",
-                      )
-                    }
-                  >
-                    Revoke request
-                  </Button>
-                )}
-                {r.available &&
-                  ["failed", "unconfigured", "suppressed"].includes(
-                    r.emailStatus,
-                  ) && (
-                    <Button
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() =>
-                        run(
-                          () => retry({ id: r.id }),
-                          "Delivery retry requested",
-                        )
-                      }
-                    >
-                      Retry request email
-                    </Button>
+            </footer>
+          )}
+          {received.results.length > 0 && (
+            <div className="ds-task-list">
+              {received.results.map((r) => (
+                <article className="ds-task-row" key={r.id}>
+                  <div>
+                    <h3>Property {r.propertyReference}</h3>
+                    <p>
+                      {r.submitted
+                        ? "You sent a review"
+                        : r.state !== "active"
+                          ? stateLabel(r.state)
+                          : r.available
+                            ? "You were asked for a review"
+                            : "Unavailable or expired"}
+                    </p>
+                  </div>
+                  {r.available && (
+                    <div className="ds-row-actions">
+                      <Button
+                        variant="ghost"
+                        disabled={busy}
+                        onClick={() => run(() => close({ id: r.id }), "Request declined")}
+                      >
+                        Decline
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => {
+                          setOpen(false);
+                          setSelected(r.id);
+                        }}
+                      >
+                        Open
+                      </Button>
+                    </div>
                   )}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-        {sent.status === "CanLoadMore" && (
-          <Button variant="outline" onClick={() => sent.loadMore(10)}>
-            More sent requests
-          </Button>
-        )}
-      </div>
-      <div className="space-y-3">
-        <h3 className="font-semibold">Review requests received</h3>
-        {received.status === "LoadingFirstPage" ? (
-          <p role="status">Loading requests…</p>
-        ) : (
-          !received.results.length && (
-            <p className="text-sm">No email review requests received.</p>
-          )
-        )}
-        {received.results.map((r) => (
-          <Card key={r.id}>
-            <CardContent className="p-4 space-y-2">
-              <p className="text-sm break-words">
-                Property {r.propertyReference} ·{" "}
-                {r.submitted
-                  ? "Review submitted"
-                  : r.state !== "active"
-                    ? r.state
-                    : r.available
-                      ? "Review requested"
-                      : "Unavailable or expired"}
-              </p>
-              {r.available && (
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => {
-                      setOpen(false);
-                      setSelected(r.id);
-                    }}
-                  >
-                    Open review request
-                  </Button>
-                  <Button
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() =>
-                      run(() => close({ id: r.id }), "Review request declined")
-                    }
-                  >
-                    Decline request
-                  </Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        ))}
-        {received.status === "CanLoadMore" && (
-          <Button variant="outline" onClick={() => received.loadMore(10)}>
-            More received requests
-          </Button>
-        )}
-      </div>
-      {selected && (
-        <Card>
-          <CardContent className="p-5 space-y-3">
-            {context === undefined ? (
-              <p role="status">Loading private review request…</p>
-            ) : context === null ? (
-              <p>
-                This review request is unavailable, expired or already
-                completed. Sign in with the invited account, or contact your
-                stay partner.
-              </p>
-            ) : (
-              <>
-                <p>
-                  {context.requesterName} requested an honest{" "}
-                  {context.kind === "property" ? "property" : "traveler"} review
-                  for {context.title}.
-                </p>
-                <p className="text-sm text-slate-600">
-                  Only continue if you personally experienced the stay. This
-                  invitation does not confirm its authenticity or grant access
-                  to private account details.
-                </p>
-                <Button onClick={() => setOpen(true)}>
-                  Write requested review
-                </Button>
-                {open && reviewerId && (
-                  <ReviewForm
-                    listingId={context.listingId}
-                    landlordId={context.landlordId}
-                    landlordName={context.title}
-                    reviewerId={reviewerId}
-                    subjectId={context.subjectId}
-                    kind={context.kind}
-                    invitationId={context.id}
-                    isOpen
-                    onClose={() => setOpen(false)}
-                  />
-                )}
-              </>
-            )}
-            <Button
-              variant="outline"
-              onClick={() => {
-                setOpen(false);
-                setSelected(null);
-              }}
-            >
-              Close request details
-            </Button>
-          </CardContent>
-        </Card>
+                </article>
+              ))}
+            </div>
+          )}
+          {received.status === "CanLoadMore" && (
+            <footer className="ds-directory-foot">
+              <span />
+              <Button variant="secondary" onClick={() => received.loadMore(10)}>
+                More received requests
+              </Button>
+            </footer>
+          )}
+        </Widget>
       )}
-    </section>
+      <Modal
+        open={!!selected}
+        onOpenChange={(next) => {
+          if (!next) {
+            setOpen(false);
+            setSelected(null);
+          }
+        }}
+        title="Review request"
+      >
+        <div className="ds-dialog-body ds-admin-list">
+          {context === undefined ? (
+            <p className="ds-caption" role="status">
+              Loading the request…
+            </p>
+          ) : context === null ? (
+            <p className="ds-caption">
+              This request is unavailable, expired or already completed. Sign
+              in with the invited account, or contact the person who asked.
+            </p>
+          ) : (
+            <>
+              <p>
+                {context.requesterName} asked for an honest{" "}
+                {context.kind === "property" ? "property" : "traveler"} review
+                of {context.title}.
+              </p>
+              <p className="ds-caption">
+                Only continue if you took part in the stay yourself. This
+                request does not confirm the stay or share private account
+                details.
+              </p>
+            </>
+          )}
+        </div>
+        <footer className="ds-dialog-footer">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setOpen(false);
+              setSelected(null);
+            }}
+          >
+            Close
+          </Button>
+          {context && reviewerId && (
+            <Button onClick={() => setOpen(true)}>Write the review</Button>
+          )}
+        </footer>
+      </Modal>
+      {open && context && reviewerId && (
+        <ReviewForm
+          listingId={context.listingId}
+          landlordId={context.landlordId}
+          landlordName={context.title}
+          reviewerId={reviewerId}
+          subjectId={context.subjectId}
+          kind={context.kind}
+          invitationId={context.id}
+          isOpen
+          onClose={() => {
+            setOpen(false);
+            setSelected(null);
+          }}
+        />
+      )}
+    </>
   );
 }
+
+const stateLabel = (state: string) =>
+  ({ closed: "Withdrawn", declined: "Declined", expired: "Expired", revoked: "Withdrawn" })[
+    state
+  ] ?? state.charAt(0).toUpperCase() + state.slice(1);
+const emailLabel = (status: string) =>
+  ({
+    pending: "Email sending",
+    sent: "Email delivered to provider",
+    failed: "Email failed",
+    unconfigured: "Email not set up",
+    suppressed: "Email not sent",
+  })[status] ?? `Email ${status}`;

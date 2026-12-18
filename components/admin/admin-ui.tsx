@@ -83,3 +83,21 @@ export function DirectoryFoot({
     </footer>
   );
 }
+
+export const caseKinds: Record<string, string> = {
+  support: "Support",
+  listing_report: "Listing report",
+  message_report: "Message report",
+};
+
+const caseStates = {
+  open: { label: "Open", tone: "caution" },
+  reviewing: { label: "In review", tone: "caution" },
+  resolved: { label: "Resolved", tone: "positive" },
+  dismissed: { label: "Closed", tone: "neutral" },
+} as const;
+
+export function CaseState({ status }: { status: keyof typeof caseStates }) {
+  const state = caseStates[status];
+  return <Status tone={state.tone}>{state.label}</Status>;
+}
