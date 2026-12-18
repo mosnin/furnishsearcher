@@ -477,6 +477,8 @@ export default function EditListingPage() {
           <ListingDetailsEditor
             value={form.details}
             onChange={(details) => update("details", details)}
+            listingId={listing._id}
+            tags={listing.tags}
           />
         </>
       )}

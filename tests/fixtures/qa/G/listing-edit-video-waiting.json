@@ -77,11 +77,15 @@
       "maxVideos": 1,
       "videos": [
         {
-          "_id": "0000000000000010066listingVideos",
+          "_id": "0000000000000010079listingVideos",
           "createdAt": 1796911200000,
           "status": "waiting_upload"
         }
       ]
+    },
+    "bookings:stayPolicy": {
+      "cancellationPolicy": null,
+      "checkInInstructions": ""
     }
   }
 }

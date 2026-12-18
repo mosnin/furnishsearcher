@@ -49,6 +49,7 @@ const entries: Entry[] = [
     calls: ({ ids }) => [
       call(api.listings.getById, { id: ids.listings[0] }),
       call(api.media.forEditor, { listingId: ids.listings[0] }),
+      call(api.bookings.stayPolicy, { listingId: ids.listings[0] }),
     ],
     extra: ({ ids }) => ({ listingId: ids.listings[0] }),
   },
@@ -57,6 +58,7 @@ const entries: Entry[] = [
     calls: ({ ids }) => [
       call(api.listings.getById, { id: ids.listings[1] }),
       call(api.media.forEditor, { listingId: ids.listings[1] }),
+      call(api.bookings.stayPolicy, { listingId: ids.listings[1] }),
     ],
     extra: ({ ids }) => ({ listingId: ids.listings[1] }),
   },
@@ -65,6 +67,7 @@ const entries: Entry[] = [
     calls: ({ ids }) => [
       call(api.listings.getById, { id: ids.listings[2] }),
       call(api.media.forEditor, { listingId: ids.listings[2] }),
+      call(api.bookings.stayPolicy, { listingId: ids.listings[2] }),
     ],
     extra: ({ ids }) => ({ listingId: ids.listings[2] }),
   },

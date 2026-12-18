@@ -12,14 +12,25 @@ import {
   ItemCard,
   listingFormStyles as ui,
 } from "@/components/listing-form";
+import { ListingStayPolicyFields } from "@/components/listing-stay-policy-fields";
+import { ListingTagPicker } from "@/components/listing-tag-picker";
+import type { Id } from "@/convex/_generated/dataModel";
 import type { ListingDetails } from "@/lib/listing-details";
 
+/**
+ * With `listingId` (an existing listing), it also shows the search tags and
+ * the stay policy. Both save themselves and do not send the listing to review.
+ */
 export function ListingDetailsEditor({
   value,
   onChange,
+  listingId,
+  tags,
 }: {
   value: ListingDetails;
   onChange: (value: ListingDetails) => void;
+  listingId?: Id<"listings">;
+  tags?: readonly string[];
 }) {
   const prefix = useId();
   const patch = (changes: Partial<ListingDetails>) =>
@@ -286,6 +297,9 @@ export function ListingDetailsEditor({
           Add fee or deposit
         </Button>
       </FormSection>
+      {listingId && (
+        <ListingTagPicker listingId={listingId} initialTags={tags ?? []} />
+      )}
       <FormSection title="House rules">
         <FieldRow>
           <ChoiceField
@@ -326,6 +340,7 @@ export function ListingDetailsEditor({
             placeholder="Quiet hours, guests, shared spaces and pet restrictions"
           />
         </div>
+        {listingId && <ListingStayPolicyFields listingId={listingId} />}
       </FormSection>
       <FormSection
         title="Nearby facilities"

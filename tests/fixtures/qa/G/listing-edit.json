@@ -77,7 +77,7 @@
       "maxVideos": 1,
       "videos": [
         {
-          "_id": "0000000000000010065listingVideos",
+          "_id": "0000000000000010078listingVideos",
           "aspectRatio": "16:9",
           "createdAt": 1796742000000,
           "durationSeconds": 84,
@@ -85,6 +85,10 @@
           "status": "ready"
         }
       ]
+    },
+    "bookings:stayPolicy": {
+      "cancellationPolicy": null,
+      "checkInInstructions": ""
     }
   }
 }
