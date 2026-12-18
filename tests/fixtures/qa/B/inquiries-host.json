@@ -1,0 +1,73 @@
+{
+  "clock": 1798988400000,
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "inquiries:getMine": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_id": "0000000000010086bookingInquiries",
+          "canReview": false,
+          "createdAt": 1798988400001,
+          "expiresAt": 1799161200001,
+          "landlordId": "000000000000000000000010001users",
+          "lifecycleRevision": 0,
+          "listingId": "000000000000000000010007listings",
+          "message": "Hello! I'm a physical therapist on a five-week assignment at Dell Seton. Quiet, non-smoking, and happy to share references.",
+          "moveIn": 1799971200000,
+          "moveOut": 1803081600000,
+          "occupants": 1,
+          "otherName": "Priya Shah",
+          "pets": false,
+          "status": "pending",
+          "tenantId": "000000000000000000000010003users",
+          "title": "Mueller garden studio"
+        },
+        {
+          "_id": "0000000000010073bookingInquiries",
+          "canReview": false,
+          "createdAt": 1798988400001,
+          "expiresAt": 1799161200001,
+          "landlordId": "000000000000000000000010001users",
+          "lifecycleRevision": 0,
+          "listingId": "000000000000000000010006listings",
+          "message": "Hi Priya, the yard is fenced on all sides, so your dog is welcome. I can do $3,200 a month for these dates, utilities included.",
+          "moveIn": 1799366400000,
+          "moveOut": 1802995200000,
+          "occupants": 1,
+          "offerMonthlyRateCents": 320000,
+          "origin": "offer",
+          "otherName": "Priya Shah",
+          "pets": true,
+          "status": "offered",
+          "tenantId": "000000000000000000000010003users",
+          "title": "Quiet Travis Heights bungalow"
+        },
+        {
+          "_id": "0000000000010051bookingInquiries",
+          "canReview": false,
+          "createdAt": 1796914800001,
+          "landlordId": "000000000000000000000010001users",
+          "lifecycleRevision": 1,
+          "listingId": "000000000000000000010005listings",
+          "message": "Travel nurse, 13-week contract. Non-smoker, quiet hours.",
+          "moveIn": 1799539200000,
+          "moveOut": 1807401600000,
+          "occupants": 1,
+          "otherName": "Jordan Lee",
+          "pets": false,
+          "status": "accepted",
+          "tenantId": "000000000000000000000010002users",
+          "title": "Sunlit South Congress loft"
+        }
+      ]
+    }
+  }
+}

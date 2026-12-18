@@ -1,0 +1,112 @@
+{
+  "inquiryId": "0000000000010051bookingInquiries",
+  "clock": 1798988400000,
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010002user",
+      "name": "Jordan Lee",
+      "email": "jordan.lee@example.test"
+    }
+  },
+  "results": {
+    "bookings:get": {
+      "arrival": {
+        "address": "1402 S Congress Ave",
+        "checkInInstructions": "Self check-in from 3 pm. The lockbox is left of the front door; the code arrives by message the day before. Covered parking space 14 is yours. Wi-Fi: SoCo-Loft, password on the fridge.",
+        "city": "Austin",
+        "state": "TX",
+        "zip": "78704"
+      },
+      "calendarReserved": true,
+      "canReview": false,
+      "cancellationPolicy": "moderate",
+      "cannotMessage": false,
+      "city": "Austin",
+      "fees": [],
+      "inquiry": {
+        "_creationTime": 1796914800001.0488,
+        "_id": "0000000000010051bookingInquiries",
+        "availabilityBlockId": "00000000010067availabilityBlocks",
+        "conversationId": "0000000000000010012conversations",
+        "createdAt": 1796914800001,
+        "landlordId": "000000000000000000000010001users",
+        "lifecycleRevision": 1,
+        "listingId": "000000000000000000010005listings",
+        "message": "Travel nurse, 13-week contract. Non-smoker, quiet hours.",
+        "minimumStayDaysAtConfirmation": 30,
+        "moveIn": 1799539200000,
+        "moveOut": 1807401600000,
+        "occupants": 1,
+        "originalRequest": {
+          "createdAt": 1796914800001,
+          "message": "Travel nurse, 13-week contract. Non-smoker, quiet hours.",
+          "moveIn": 1799539200000,
+          "moveOut": 1807401600000,
+          "occupants": 1,
+          "pets": false
+        },
+        "pets": false,
+        "status": "accepted",
+        "tenantId": "000000000000000000000010002users",
+        "updatedAt": 1796914800001
+      },
+      "monthlyRateCents": 265000,
+      "otherName": "Maya Chen",
+      "phase": "upcoming",
+      "reviewEnd": 1807401600000,
+      "revision": 1,
+      "state": "TX",
+      "title": "Sunlit South Congress loft",
+      "viewer": "traveler"
+    },
+    "bookings:changes": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "bookings:events": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_id": "0000000000000010068bookingEvents",
+          "action": "confirmed",
+          "actorId": "000000000000000000000010001users",
+          "afterMoveIn": 1799539200000,
+          "afterMoveOut": 1807401600000,
+          "beforeMoveIn": 1799539200000,
+          "beforeMoveOut": 1807401600000,
+          "createdAt": 1796914800001,
+          "emailAttempt": 1,
+          "emailStatus": "sent",
+          "reason": "Owner confirmed the requested dates and reserved this unit’s calendar",
+          "recipientId": "000000000000000000000010002users"
+        },
+        {
+          "_id": "0000000000000010054bookingEvents",
+          "action": "inquiry_created",
+          "actorId": "000000000000000000000010002users",
+          "afterMoveIn": 1799539200000,
+          "afterMoveOut": 1807401600000,
+          "beforeMoveIn": 1799539200000,
+          "beforeMoveOut": 1807401600000,
+          "createdAt": 1796914800001,
+          "emailStatus": "suppressed",
+          "reason": "Traveler sent a dated booking inquiry",
+          "recipientId": "000000000000000000000010001users"
+        }
+      ],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "rentalTools:list": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    }
+  }
+}

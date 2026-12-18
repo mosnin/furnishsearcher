@@ -1,0 +1,17 @@
+{
+  "listingId": "000000000000000000010005listings",
+  "clock": 1798988400000,
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "bookings:stayPolicy": {
+      "cancellationPolicy": "moderate",
+      "checkInInstructions": "Self check-in from 3 pm. The lockbox is left of the front door; the code arrives by message the day before. Covered parking space 14 is yours. Wi-Fi: SoCo-Loft, password on the fridge."
+    }
+  }
+}

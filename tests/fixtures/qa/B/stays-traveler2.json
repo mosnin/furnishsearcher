@@ -1,0 +1,56 @@
+{
+  "clock": 1798988400000,
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010004user",
+      "name": "Priya Shah",
+      "email": "priya.shah@example.test"
+    }
+  },
+  "results": {
+    "inquiries:getMine": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [
+        {
+          "_id": "0000000000010086bookingInquiries",
+          "canReview": false,
+          "createdAt": 1798988400001,
+          "expiresAt": 1799161200001,
+          "landlordId": "000000000000000000000010001users",
+          "lifecycleRevision": 0,
+          "listingId": "000000000000000000010007listings",
+          "message": "Hello! I'm a physical therapist on a five-week assignment at Dell Seton. Quiet, non-smoking, and happy to share references.",
+          "moveIn": 1799971200000,
+          "moveOut": 1803081600000,
+          "occupants": 1,
+          "otherName": "Maya Chen",
+          "pets": false,
+          "status": "pending",
+          "tenantId": "000000000000000000000010003users",
+          "title": "Mueller garden studio"
+        },
+        {
+          "_id": "0000000000010073bookingInquiries",
+          "canReview": false,
+          "createdAt": 1798988400001,
+          "expiresAt": 1799161200001,
+          "landlordId": "000000000000000000000010001users",
+          "lifecycleRevision": 0,
+          "listingId": "000000000000000000010006listings",
+          "message": "Hi Priya, the yard is fenced on all sides, so your dog is welcome. I can do $3,200 a month for these dates, utilities included.",
+          "moveIn": 1799366400000,
+          "moveOut": 1802995200000,
+          "occupants": 1,
+          "offerMonthlyRateCents": 320000,
+          "origin": "offer",
+          "otherName": "Maya Chen",
+          "pets": true,
+          "status": "offered",
+          "tenantId": "000000000000000000000010003users",
+          "title": "Quiet Travis Heights bungalow"
+        }
+      ]
+    }
+  }
+}
