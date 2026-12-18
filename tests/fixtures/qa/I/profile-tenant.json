@@ -1,0 +1,122 @@
+{
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010002user",
+      "name": "Jordan Lee",
+      "email": "jordan.lee@example.test"
+    }
+  },
+  "results": {
+    "users:current": {
+      "_creationTime": 1796914800001.001,
+      "_id": "000000000000000000000010002users",
+      "authUserId": "0000000000000000000000010002user",
+      "bio": "ICU travel nurse on 13-week contracts. Quiet, non-smoking, and I keep a tidy kitchen. Looking for a furnished one-bedroom close to the hospital with parking.",
+      "city": "Denver",
+      "company": "Front Range Health",
+      "createdAt": 1786546800000,
+      "displayName": "Jordan Lee",
+      "email": "jordan.lee@example.test",
+      "firstName": "Jordan",
+      "hometown": "Boulder, CO",
+      "lastName": "Lee",
+      "name": "Jordan Lee",
+      "occupation": "Travel nurse (ICU)",
+      "phone": "+15125550142",
+      "phoneProofAfter": 1796914801,
+      "phoneRevision": 1,
+      "phoneVerified": false,
+      "role": "tenant",
+      "state": "CO",
+      "zip": "80205"
+    },
+    "profileImages:mine": {
+      "pet": {
+        "revision": 0,
+        "url": null
+      },
+      "profile": {
+        "revision": 0,
+        "url": null
+      }
+    },
+    "emailContacts:settings": {
+      "confirmed": false,
+      "email": null,
+      "enabled": false,
+      "expiresAt": null,
+      "mode": "test"
+    },
+    "inboundEmails:mine": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "reviews:listPublic": {
+      "continueCursor": "_end_cursor",
+      "isDone": true,
+      "page": [],
+      "pageStatus": null,
+      "splitCursor": null
+    },
+    "savedSearches:getByUser": [
+      {
+        "_creationTime": 1796914800001.0625,
+        "_id": "0000000000000010065savedSearches",
+        "bedrooms": 1,
+        "city": "Denver",
+        "createdAt": 1796914800001,
+        "emailAlerts": false,
+        "maxPrice": 2800,
+        "minPrice": 1500,
+        "moveIn": 1804636800000,
+        "moveOut": 1812499200000,
+        "name": "Denver spring contract",
+        "parkingIncluded": true,
+        "petFriendly": false,
+        "sort": "newest",
+        "state": "CO",
+        "userId": "000000000000000000000010002users"
+      },
+      {
+        "_creationTime": 1796914800001.0557,
+        "_id": "0000000000000010058savedSearches",
+        "city": "Austin",
+        "createdAt": 1796914800001,
+        "emailAlerts": true,
+        "maxPrice": 3000,
+        "name": "Austin under $3,000",
+        "sort": "newest",
+        "state": "TX",
+        "userId": "000000000000000000000010002users"
+      }
+    ],
+    "housingRequests:getByUser": [
+      {
+        "_creationTime": 1796914800001.0605,
+        "_id": "00000000000010063housingRequests",
+        "allowUnmatched": false,
+        "amenities": [],
+        "bedrooms": 1,
+        "city": "Austin",
+        "contactPreference": "platform",
+        "createdAt": 1796914800001,
+        "description": "Travel nurse starting at St. David's South in January. Furnished one-bedroom with parking.",
+        "duration": 3,
+        "matchedProperties": 0,
+        "matchingStatus": "matching",
+        "maxBudget": 3000,
+        "moveInDate": 1799539200000,
+        "moveOutDate": 1807315200000,
+        "nearbyCities": [],
+        "petFriendly": false,
+        "requesterType": "traveler",
+        "state": "TX",
+        "status": "open",
+        "userId": "000000000000000000000010002users"
+      }
+    ]
+  }
+}
