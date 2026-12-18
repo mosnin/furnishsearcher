@@ -1,4 +1,5 @@
 import { requireReviewInvitation } from "./lib/reviewInvitations";
+import { audit as platformAudit } from "./lib/audit";
 import { canResubmitReview } from "../lib/review-policy";
 import { findActiveUser, isActiveDoc } from "./lib/auth";
 import { profileView } from "./lib/profileImages";
@@ -700,6 +701,13 @@ export const moderate = mutation({
       });
     }
     await audit(ctx, r, staff._id, `${args.part}_${args.decision}`, note);
+    await platformAudit(ctx, {
+      actorId: staff._id,
+      action: `review.${args.part}_${args.decision}`,
+      targetType: "reviews",
+      targetId: r._id,
+      detail: { note, listingId: r.listingId },
+    });
     const recipientId =
       args.part === "review" ? r.reviewerId : (r.subjectId ?? r.landlordId);
     const noticeId = await ctx.db.insert("reviewNotices", {
@@ -728,6 +736,13 @@ export const resolveFlag = mutation({
       throw userError("Enter a moderation note of 3–2000 characters.");
     await ctx.db.patch(r._id, { removalRequested: false });
     await audit(ctx, r, staff._id, "report_resolved", note);
+    await platformAudit(ctx, {
+      actorId: staff._id,
+      action: "review.report_resolved",
+      targetType: "reviews",
+      targetId: r._id,
+      detail: { note },
+    });
     return null;
   },
 });

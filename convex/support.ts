@@ -8,6 +8,7 @@ import {
 } from "convex/server";
 import { v } from "convex/values";
 import {
+  action,
   mutation,
   query,
   internalQuery,
@@ -25,6 +26,9 @@ import {
   auditFields,
 } from "./validators/support";
 import { userError } from "./lib/errors";
+import { rateLimit as sharedRateLimit } from "./lib/rateLimit";
+import { TURNSTILE_REQUIRED, turnstileRequired, verifyTurnstile } from "./lib/turnstile";
+import { audit as writeAudit } from "./lib/audit";
 
 const hour = 3_600_000;
 const reportCategories = [
@@ -110,41 +114,83 @@ async function offboardedId(ctx: QueryCtx, userId: Id<"users">) {
   return !!user && isOffboarded(user);
 }
 
-export const submitContact = mutation({
-  args: {
-    name: v.string(),
-    email: v.string(),
-    subject: v.string(),
-    message: v.string(),
-  },
-  returns: v.id("supportCases"),
-  handler: async (ctx, args) => {
-    const name = text(args.name, "Name", 1, 100);
-    const email = text(args.email, "Email", 3, 254).toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      throw userError("Enter a valid email address.");
-    const subjects = [
-      "General Inquiry",
-      "Report a Listing",
-      "Landlord Support",
-      "Technical Issue",
-      "Partnership",
-    ];
-    if (!subjects.includes(args.subject))
-      throw userError("Select a supported subject.");
-    const body = text(args.message, "Message", 10, 5000);
-    const user = await optionalUser(ctx);
-    // Caller-provided email never establishes ownership of an existing case.
-    await rateLimit(ctx, email, user?._id);
-    return insert(ctx, {
-      name,
-      email,
-      subject: args.subject,
-      body,
-      kind: "support",
-      ...(user ? { userId: user._id } : {}),
+const contactArgs = {
+  name: v.string(),
+  email: v.string(),
+  subject: v.string(),
+  message: v.string(),
+};
+/** Anonymous contact submissions, across all addresses, per hour (04 M1). */
+const ANON_CONTACT_PER_HOUR = 100;
+
+async function contact(
+  ctx: MutationCtx,
+  args: { name: string; email: string; subject: string; message: string },
+  verified: boolean,
+) {
+  const name = text(args.name, "Name", 1, 100);
+  const email = text(args.email, "Email", 3, 254).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    throw userError("Enter a valid email address.");
+  const subjects = [
+    "General Inquiry",
+    "Report a Listing",
+    "Landlord Support",
+    "Technical Issue",
+    "Partnership",
+  ];
+  if (!subjects.includes(args.subject))
+    throw userError("Select a supported subject.");
+  const body = text(args.message, "Message", 10, 5000);
+  const user = await optionalUser(ctx);
+  if (!user) {
+    // A signed-out sender proves nothing about the address, so rotating
+    // addresses must not buy unlimited staff email: Turnstile when configured,
+    // and one global anonymous budget either way.
+    if (turnstileRequired() && !verified) throw userError(TURNSTILE_REQUIRED);
+    await sharedRateLimit(ctx, "contact:anon", {
+      max: ANON_CONTACT_PER_HOUR,
+      windowMs: hour,
+      message: "We are receiving a lot of messages. Please try again later.",
     });
+  }
+  // Caller-provided email never establishes ownership of an existing case.
+  await rateLimit(ctx, email, user?._id);
+  return insert(ctx, {
+    name,
+    email,
+    subject: args.subject,
+    body,
+    kind: "support",
+    ...(user ? { userId: user._id } : {}),
+  });
+}
+
+/**
+ * Contact form for signed-in people, and for signed-out people while Turnstile
+ * is not configured. With TURNSTILE_SECRET_KEY set, signed-out senders must use
+ * `submitContactVerified`.
+ */
+export const submitContact = mutation({
+  args: contactArgs,
+  returns: v.id("supportCases"),
+  handler: (ctx, args) => contact(ctx, args, false),
+});
+
+/** Contact form with a Turnstile token (04 M1). Verifies, then runs the capped insert. */
+export const submitContactVerified = action({
+  args: { ...contactArgs, turnstileToken: v.optional(v.string()) },
+  returns: v.id("supportCases"),
+  handler: async (ctx, { turnstileToken, ...args }): Promise<Id<"supportCases">> => {
+    const verified = await verifyTurnstile(turnstileToken);
+    return ctx.runMutation(internal.support.createContact, { ...args, verified });
   },
+});
+
+export const createContact = internalMutation({
+  args: { ...contactArgs, verified: v.boolean() },
+  returns: v.id("supportCases"),
+  handler: (ctx, { verified, ...args }) => contact(ctx, args, verified),
 });
 
 export const report = mutation({
@@ -540,6 +586,26 @@ export const review = mutation({
       note,
       createdAt: Date.now(),
     });
+    // Platform trail for holds, which change what other people can do.
+    if (args.listingAction && ticket.listingId)
+      await writeAudit(ctx, {
+        actorId: actor._id,
+        action: `listing.${args.listingAction}`,
+        targetType: "listings",
+        targetId: ticket.listingId,
+        detail: { caseId: args.id, note },
+      });
+    if (args.contactAction) {
+      const target = await reportedAccount(ctx, ticket);
+      if (target)
+        await writeAudit(ctx, {
+          actorId: actor._id,
+          action: `contact.${args.contactAction}`,
+          targetType: "users",
+          targetId: target._id,
+          detail: { caseId: args.id, note },
+        });
+    }
     return null;
   },
 });

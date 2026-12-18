@@ -56,10 +56,10 @@ describe("userError round trip (04 H1)", () => {
   it("keeps an action's message as ConvexError data", async () => {
     const t = convexTest(schema, modules);
     const error = await rejection(
-      t.action(api.waitlist.join, { email: "person@example.test" }),
+      t.action(api.waitlist.join, { email: "not an email" }),
     );
     expect(isUserError(error)).toBe(true);
-    expect(errorMessage(error, "fallback")).toBe(NOT_AVAILABLE);
+    expect(errorMessage(error, "fallback")).toBe("Enter a valid email address.");
   });
 
   it("makes shared lib validation a ConvexError too", () => {

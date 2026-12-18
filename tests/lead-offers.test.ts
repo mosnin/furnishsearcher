@@ -935,9 +935,32 @@ it("preserves the provider audit of an already claimed attempt while denying ano
 });
 it("continues paging past deleted leads without restoring them or losing older active requests", async () => {
   const f = await fixture(1);
+  // A traveler keeps at most 5 open requests (04 H3), so 30 leads come from six
+  // travelers with the same verified profile.
+  const travelers = await f.t.run(async (ctx) => {
+    const source = (await ctx.db.get(f.ids.tenant))!;
+    const { _id, _creationTime, ...profile } = source;
+    const out = [];
+    for (let k = 0; k < 6; k++) {
+      const authUserId = `offers-tenant-paging-${k}`;
+      out.push({ authUserId, id: await ctx.db.insert("users", { ...profile, authUserId }) });
+    }
+    return out;
+  });
   const ids = [];
-  for (let i = 0; i < 30; i++)
-    ids.push(await f.create({ description: `Request ${i}` }));
+  for (let i = 0; i < 30; i++) {
+    const traveler = travelers[i % travelers.length];
+    ids.push(
+      await f.t
+        .withIdentity({ subject: traveler.authUserId })
+        .mutation(api.housingRequests.create, {
+          ...f.criteria,
+          userId: traveler.id,
+          description: `Request ${i}`,
+        }),
+    );
+    await f.t.finishAllScheduledFunctions(vi.runAllTimers);
+  }
   const deliveries = await f.t.run((ctx) =>
     ctx.db
       .query("housingRequestDeliveries")

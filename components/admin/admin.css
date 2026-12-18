@@ -1,0 +1,167 @@
+/*
+ * Area E (admin, trust and safety, reviews, support) additions to the dashboard
+ * "paper" vocabulary. Only layout and the existing ds tokens; no new colours.
+ */
+.ds-admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ds-admin-card {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ds-admin-card > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ds-admin-card h2,
+.ds-admin-card h3 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+}
+.ds-admin-card p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.ds-admin-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 11px;
+  color: var(--ds-muted);
+}
+.ds-admin-quote {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ds-admin-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--ds-inset);
+  border: 1px solid #ebebeb;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.ds-admin-facts dt {
+  color: var(--ds-muted);
+}
+.ds-admin-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.ds-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ds-admin-actions--end {
+  justify-content: flex-end;
+}
+.ds-admin-alert {
+  margin: 0;
+  font-size: 12px;
+  color: #8e1f17;
+}
+.ds-admin-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ds-inset);
+  font-size: 12px;
+}
+.ds-admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #ebebeb;
+}
+.ds-admin-filters > .ds-field {
+  width: 220px;
+}
+.ds-admin-filters > .ds-field--grow {
+  flex: 1 1 260px;
+  width: auto;
+}
+.ds-admin-filters > .ds-admin-actions {
+  margin-left: auto;
+}
+.ds-admin-table td.ds-admin-wrap {
+  white-space: normal;
+  min-width: 220px;
+  max-width: 420px;
+}
+.ds-admin-table .ds-admin-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--ds-muted);
+}
+.ds-admin-table .ds-property strong {
+  max-width: 260px;
+}
+.ds-admin-history {
+  border-top: 1px solid #ebebeb;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ds-admin-history details summary {
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--ds-muted);
+}
+.ds-admin-history pre {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+.ds-admin-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ds-admin-section > h2 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .ds-admin-filters > .ds-field,
+  .ds-admin-filters > .ds-field--grow {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+  .ds-admin-filters > .ds-admin-actions {
+    margin-left: 0;
+  }
+  .ds-admin-card > header {
+    flex-direction: column;
+  }
+  .ds-admin-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ds-admin-facts dt {
+    margin-top: 4px;
+  }
+}
+.ds-table td.ds-numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

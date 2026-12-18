@@ -1,0 +1,85 @@
+"use client";
+
+import type { ComponentProps, ReactNode } from "react";
+import { Button, Status } from "@/components/ui-system/primitives";
+import { cn } from "@/lib/utils";
+import "./admin.css";
+
+/** Multi-line field in the dashboard field geometry. */
+export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
+  return <textarea className={cn("ds-input ds-textarea", className)} {...props} />;
+}
+
+export const roleLabels: Record<string, string> = {
+  tenant: "Traveler",
+  landlord: "Property owner",
+  admin: "Platform admin",
+};
+
+export function AccountState({
+  offboarded,
+  suspendedAt,
+}: {
+  offboarded: boolean;
+  suspendedAt?: number;
+}) {
+  if (offboarded) return <Status>Deleted</Status>;
+  if (suspendedAt !== undefined) return <Status tone="critical">Suspended</Status>;
+  return <Status tone="positive">Active</Status>;
+}
+
+export function formatDateTime(value: number) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(value));
+}
+
+/** Stay dates are whole UTC days. */
+export function formatStayDate(value: number) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(value));
+}
+
+type PageStatus = "LoadingFirstPage" | "CanLoadMore" | "LoadingMore" | "Exhausted";
+
+/** Table footer for a paginated console: what is loaded and a load-more button. */
+export function DirectoryFoot({
+  status,
+  loaded,
+  noun,
+  onMore,
+  more = "Load more",
+  children,
+}: {
+  status: PageStatus;
+  loaded: number;
+  noun: string;
+  onMore: () => void;
+  more?: string;
+  children?: ReactNode;
+}) {
+  const canMore = status === "CanLoadMore" || status === "LoadingMore";
+  return (
+    <footer className="ds-directory-foot">
+      <span role="status">
+        {status === "LoadingFirstPage"
+          ? "Loading…"
+          : `${loaded.toLocaleString("en-US")} ${noun} shown. ${canMore ? "More remain." : "That is everything."}`}
+        {children}
+      </span>
+      {canMore && (
+        <Button variant="secondary" disabled={status === "LoadingMore"} onClick={onMore}>
+          {status === "LoadingMore" ? "Loading…" : more}
+        </Button>
+      )}
+    </footer>
+  );
+}

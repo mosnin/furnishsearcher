@@ -143,9 +143,10 @@ describe("1B stubs keep their final signatures", () => {
     expect(
       (await admin.query(api.admin.auditLog, { paginationOpts: page })).page,
     ).toEqual([]);
+    // Implemented by area E; a too-short reason is still refused before any write.
     await expect(
       admin.mutation(api.admin.suspendUser, { userId: ids.tenant, reason: "x" }),
-    ).rejects.toThrow(NOT_AVAILABLE);
+    ).rejects.toThrow("Give a reason");
   });
 
   it("notification, media, realtime and inquiry stubs are inert", async () => {

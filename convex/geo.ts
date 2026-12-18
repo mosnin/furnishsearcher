@@ -141,26 +141,38 @@ export const finish = internalMutation({
     return null;
   },
 });
+/**
+ * Provider budget per UTC day, split so anonymous place searches can never use
+ * up what hosts need to confirm listing addresses (04 M4). The three add up to
+ * the provider's 500 lookups a day.
+ */
+const DAILY_GEOCODING = { host: 300, search: 150, anon: 50 } as const;
+const HOURLY_PER_ACCOUNT = 20;
+const HOURLY_ANONYMOUS = 30;
+
 export const reserve = internalMutation({
-  args: {},
+  args: { purpose: v.optional(v.union(v.literal("search"), v.literal("host"))) },
   returns: v.null(),
-  handler: async (ctx) => {
+  handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity(),
       user = identity ? await findActiveUser(ctx, identity.subject) : null;
+    const hourly = user ? HOURLY_PER_ACCOUNT : HOURLY_ANONYMOUS;
     const recent = await ctx.db
       .query("geoRequests")
       .withIndex("by_user", (q) =>
         q.eq("userId", user?._id).gt("createdAt", Date.now() - 3600000),
       )
-      .take(user ? 21 : 101);
-    if (recent.length >= (user ? 20 : 100))
+      .take(hourly + 1);
+    if (recent.length >= hourly)
       throw userError("Location lookup limit reached. Try again later.");
-    const name = `geocoding:${new Date().toISOString().slice(0, 10)}`,
+    const bucket =
+      args.purpose === "host" && user ? "host" : user ? "search" : "anon";
+    const name = `geocoding:${bucket}:${new Date().toISOString().slice(0, 10)}`,
       day = await ctx.db
         .query("counters")
         .withIndex("by_name", (q) => q.eq("name", name))
         .unique();
-    if ((day?.value ?? 0) >= 500)
+    if ((day?.value ?? 0) >= DAILY_GEOCODING[bucket])
       throw userError("Location lookup is temporarily at its daily limit.");
     if (day) await ctx.db.patch(day._id, { value: day.value + 1 });
     else await ctx.db.insert("counters", { name, value: 1 });
@@ -280,7 +292,7 @@ export const lookupListing = action({
       listingId: args.listingId,
     });
     try {
-      await ctx.runMutation(internal.geo.reserve, {});
+      await ctx.runMutation(internal.geo.reserve, { purpose: "host" });
       const candidates = await lookup(
         `${request.address}, ${request.city}, ${request.state} ${request.zip}`,
         request,
@@ -331,7 +343,7 @@ export const searchPlaces = action({
       throw userError("Confirm sending this search to the location provider.");
     if (text.length < 3 || text.length > 200)
       throw userError("Enter a location of 3–200 characters.");
-    await ctx.runMutation(internal.geo.reserve, {});
+    await ctx.runMutation(internal.geo.reserve, { purpose: "search" });
     try {
       return {
         candidates: await lookup(text),
