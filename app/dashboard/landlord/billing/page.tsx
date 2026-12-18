@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useQuery, useAction, usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -13,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CreditCard, Star, Receipt, Calendar } from "lucide-react";
 import { formatDate } from "@/lib/utils";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 type Subscription = Doc<"subscriptions"> & { paidAccessGranted: boolean };
 type Payment = Doc<"payments">;
@@ -52,11 +52,8 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export default function LandlordBillingPage() {
-  const { userId: clerkId } = useAuth();
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    clerkId ? { clerkId } : "skip",
-  ) as { _id: Id<"users">; email: string } | null | undefined;
+  const { authUserId } = useAuthState();
+  const convexUser = useCurrentAccount() as { _id: Id<"users">; email: string } | null | undefined;
 
   const subscription = useQuery(
     api.payments.getSubscription,

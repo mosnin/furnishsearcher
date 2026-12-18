@@ -1,13 +1,13 @@
 "use client";
 
 import { useRef, useState, useEffect } from "react";
-import { useAuth } from "@clerk/nextjs";
 import type { Id } from "@/convex/_generated/dataModel";
 import { PHOTO_TYPES } from "@/lib/photos";
 import { uploadPhotoFile } from "@/lib/upload-photo";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Camera, Upload, ImageIcon, X, Loader2 } from "lucide-react";
+import { convexToken } from "@/lib/auth-client";
 
 type Variant = "avatar" | "cover" | "listing";
 
@@ -38,8 +38,7 @@ export function PhotoUpload({
   const [preview, setPreview] = useState<string | null>(currentUrl ?? null);
   const [uploading, setUploading] = useState(false);
 
-  const { getToken } = useAuth();
-  useEffect(() => {
+    useEffect(() => {
     if (!uploading) setPreview(currentUrl ?? null);
   }, [currentUrl, uploading]);
 
@@ -77,7 +76,7 @@ export function PhotoUpload({
     onBusyChange?.(true);
 
     try {
-      const token = await getToken({ template: "convex" });
+      const token = await convexToken();
       const { url, storageId } = await uploadPhotoFile(file, token);
 
       // 4. Notify parent and replace local blob URL with permanent one

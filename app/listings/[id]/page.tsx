@@ -15,7 +15,6 @@ import { ListingDetails } from "@/components/listing-details";
 import React, { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useUser } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -65,6 +64,7 @@ import {
   useListingObservation,
 } from "@/components/use-listing-observation";
 import { cn, formatPrice, formatStayDate } from "@/lib/utils";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 const AMENITY_ICONS: Record<string, React.ElementType> = {
   WiFi: Wifi,
@@ -92,7 +92,7 @@ export default function ListingDetailPage({ params }: PageProps) {
   const { id } = use(params);
   const router = useRouter();
   const openAuth = usePublicAuth();
-  const { user: clerkUser, isLoaded: clerkLoaded } = useUser();
+  const { user: authUser, isLoaded: authLoaded } = useAuthState();
 
   const [contactOpen, setContactOpen] = useState(false);
   const [reviewFormOpen, setReviewFormOpen] = useState(false);
@@ -104,16 +104,13 @@ export default function ListingDetailPage({ params }: PageProps) {
     setConfirmRemoval(false);
     setIsSaved(false);
     setSaveOptimistic(null);
-  }, [id, clerkUser?.id]);
+  }, [id, authUser?.id]);
 
   // Fetch listing
   const listing = useQuery(api.listings.getById, { id: id as Id<"listings"> });
 
   // Fetch current user's Convex record
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    clerkUser?.id ? { clerkId: clerkUser.id } : "skip",
-  );
+  const convexUser = useCurrentAccount();
 
   // Check if saved
   const savedStatus = useQuery(
@@ -158,8 +155,8 @@ export default function ListingDetailPage({ params }: PageProps) {
 
   const changeSaved = async (next: boolean) => {
     if (saveBusy) return;
-    if (!clerkLoaded) return;
-    if (!clerkUser) {
+    if (!authLoaded) return;
+    if (!authUser) {
       openAuth();
       return;
     }
@@ -201,8 +198,8 @@ export default function ListingDetailPage({ params }: PageProps) {
   };
 
   const handleContactClick = () => {
-    if (!clerkLoaded) return;
-    if (!clerkUser) {
+    if (!authLoaded) return;
+    if (!authUser) {
       openAuth(`/listings/${id}`);
       return;
     }
@@ -331,8 +328,8 @@ export default function ListingDetailPage({ params }: PageProps) {
                         className="w-property-round-action"
                         disabled={
                           saveBusy ||
-                          (clerkLoaded &&
-                            !!clerkUser &&
+                          (authLoaded &&
+                            !!authUser &&
                             (convexUser === undefined ||
                               (!!convexUser && savedStatus === undefined)))
                         }
@@ -485,7 +482,7 @@ export default function ListingDetailPage({ params }: PageProps) {
                 </h2>
                 {listing.isPublic &&
                   !listing.canManage &&
-                  clerkUser &&
+                  authUser &&
                   convexUser &&
                   convexUser._id !== listing.landlordId && (
                     <button
@@ -577,7 +574,7 @@ export default function ListingDetailPage({ params }: PageProps) {
                   listingId={listing._id}
                   minStay={minStay}
                   petFriendly={petFriendly}
-                  needsProfile={!!clerkUser && convexUser === null}
+                  needsProfile={!!authUser && convexUser === null}
                   maxOccupancy={listing.maxOccupancy}
                 />
               ) : (
@@ -600,7 +597,7 @@ export default function ListingDetailPage({ params }: PageProps) {
                     className="w-property-contact-button"
                     onClick={handleContactClick}
                     disabled={
-                      !clerkLoaded || (!!clerkUser && convexUser === undefined)
+                      !authLoaded || (!!authUser && convexUser === undefined)
                     }
                   >
                     Contact property owner

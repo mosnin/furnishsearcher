@@ -4,7 +4,6 @@ import { PageHeader, SelectField } from "@/components/ui-system/primitives";
 import { ResponseRatePanel } from "@/components/response-rate-panel";
 import { MapEligibilityPanel } from "@/components/map-eligibility-panel";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
 import { usePaginatedQuery, useQuery, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -29,8 +28,9 @@ import {
   YAxis,
   Tooltip,
 } from "recharts";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 export default function LandlordAnalyticsPage() {
-  const { userId, isLoaded } = useAuth();
+  const { authUserId: userId, isLoaded } = useAuthState();
   return !isLoaded ? (
     <p role="status">Loading account…</p>
   ) : userId ? (
@@ -41,11 +41,8 @@ export default function LandlordAnalyticsPage() {
 }
 function AccountPerformance() {
   const { isAuthenticated } = useConvexAuth();
-  const { userId } = useAuth();
-  const me = useQuery(
-    api.users.getByClerkId,
-    isAuthenticated && userId ? { clerkId: userId } : "skip",
-  );
+  const { authUserId: userId } = useAuthState();
+  const me = useCurrentAccount();
   const { results, status, loadMore } = usePaginatedQuery(
     api.listingPerformance.properties,
     isAuthenticated && me ? {} : "skip",

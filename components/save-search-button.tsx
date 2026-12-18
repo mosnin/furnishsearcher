@@ -3,7 +3,6 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Bookmark } from "lucide-react";
-import { useAuth, useUser } from "@clerk/nextjs";
 import { useQuery, useMutation } from "convex/react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
@@ -19,6 +18,7 @@ import {
 import { criteriaOnly, type SearchFilters } from "@/lib/search";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 export default function SaveSearchButton(filters: SearchFilters) {
   const {
@@ -31,17 +31,14 @@ export default function SaveSearchButton(filters: SearchFilters) {
     petFriendly,
   } = filters;
   const router = useRouter();
-  const { isSignedIn, userId } = useAuth();
-  const { user } = useUser();
+  const { isSignedIn, authUserId: userId } = useAuthState();
+  const { user } = useAuthState();
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [searchName, setSearchName] = React.useState("");
   const [isSaving, setIsSaving] = React.useState(false);
 
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    isSignedIn && userId ? { clerkId: userId } : "skip",
-  );
+  const convexUser = useCurrentAccount();
 
   const saveSearch = useMutation(api.savedSearches.save);
 

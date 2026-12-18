@@ -2,9 +2,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePaginatedQuery, useQuery } from "convex/react";
-import { useAuth } from "@clerk/nextjs";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 type Status = "open" | "reviewing" | "resolved" | "dismissed";
 function Queue() {
   const [filter, setFilter] = useState<Status | "all">("open");
@@ -63,11 +63,8 @@ function Queue() {
   );
 }
 export default function AdminSupportPage() {
-  const { userId } = useAuth();
-  const user = useQuery(
-    api.users.getByClerkId,
-    userId ? { clerkId: userId } : "skip",
-  );
+  const { authUserId: userId } = useAuthState();
+  const user = useCurrentAccount();
   return (
     <div className="max-w-5xl mx-auto p-6">
       {user === undefined ? (

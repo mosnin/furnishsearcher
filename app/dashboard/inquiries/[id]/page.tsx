@@ -2,7 +2,6 @@
 import { use, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@clerk/nextjs";
 import {
   useConvexAuth,
   useQuery,
@@ -19,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 const iso = (n: number) => new Date(n).toISOString().slice(0, 10);
 const date = (n: number) =>
   new Date(n).toLocaleDateString("en-US", { timeZone: "UTC" });
@@ -183,16 +183,13 @@ export default function BookingPage({
   const { id } = use(params),
     inquiryId = id as Id<"bookingInquiries">,
     { isAuthenticated } = useConvexAuth(),
-    { userId } = useAuth(),
+    { authUserId: userId } = useAuthState(),
     router = useRouter();
   const booking = useQuery(
       api.bookings.get,
       isAuthenticated ? { id: inquiryId } : "skip",
     ),
-    me = useQuery(
-      api.users.getByClerkId,
-      isAuthenticated && userId ? { clerkId: userId } : "skip",
-    );
+    me = useCurrentAccount();
   const changes = usePaginatedQuery(
       api.bookings.changes,
       booking ? { id: inquiryId } : "skip",

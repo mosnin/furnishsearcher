@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
 import { PageHeader, Empty } from "@/components/ui-system/primitives";
 import {
   useConvexAuth,
@@ -16,17 +15,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 const date = (value: number) =>
   new Date(value).toLocaleDateString("en-US", { timeZone: "UTC" });
 
 export default function InquiriesPage() {
   const { isAuthenticated } = useConvexAuth();
-  const { userId } = useAuth();
-  const me = useQuery(
-    api.users.getByClerkId,
-    isAuthenticated && userId ? { clerkId: userId } : "skip",
-  );
+  const { authUserId: userId } = useAuthState();
+  const me = useCurrentAccount();
   const as = me?.role === "landlord" ? "landlord" : "tenant";
   const [busy, setBusy] = useState<string | null>(null);
   const { results, status, loadMore } = usePaginatedQuery(

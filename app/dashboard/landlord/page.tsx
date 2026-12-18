@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { House, Plus, ArrowUpRight } from "@phosphor-icons/react";
@@ -20,14 +19,12 @@ import {
 } from "@/components/dashboard/home-widgets";
 import OwnerNextSteps from "@/components/owner-next-steps";
 import { formatPrice } from "@/lib/utils";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 export default function LandlordDashboardPage() {
-  const { userId } = useAuth();
+  const { authUserId: userId } = useAuthState();
   const [view, setView] = useState("overview");
-  const user = useQuery(
-    api.users.getByClerkId,
-    userId ? { clerkId: userId } : "skip",
-  );
+  const user = useCurrentAccount();
   const directory = useQuery(
     api.ownerDirectory.list,
     user?.role === "landlord"

@@ -1,6 +1,5 @@
 "use client";
 import {useState} from 'react';
-import {useAuth} from '@clerk/nextjs';
 import {useConvexAuth,useQuery,useMutation} from 'convex/react';
 import {api} from '@/convex/_generated/api';
 import type {Id} from '@/convex/_generated/dataModel';
@@ -8,9 +7,10 @@ import {Heart} from '@phosphor-icons/react';
 import {toast} from 'sonner';
 import {usePublicAuth} from './auth-context';
 import {RemoveSavedDialog} from '@/components/remove-saved-dialog';
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 export function SaveRentalButton({listingId}:{listingId:string}){
- const {userId}=useAuth(),{isAuthenticated}=useConvexAuth(),openAuth=usePublicAuth();
- const me=useQuery(api.users.getByClerkId,isAuthenticated&&userId?{clerkId:userId}:'skip');
+ const { authUserId: userId } = useAuthState(),{isAuthenticated}=useConvexAuth(),openAuth=usePublicAuth();
+ const me=useCurrentAccount();
  const saved=useQuery(api.saved.isSaved,me?.role==='tenant'?{tenantId:me._id,listingId:listingId as Id<'listings'>}:'skip');
  const save=useMutation(api.saved.save),unsave=useMutation(api.saved.unsave);
  const [busy,setBusy]=useState(false),[confirm,setConfirm]=useState(false);

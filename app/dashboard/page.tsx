@@ -2,19 +2,16 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { userId, isLoaded } = useAuth();
+  const { authUserId: userId, isLoaded } = useAuthState();
 
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    userId ? { clerkId: userId } : "skip"
-  );
+  const convexUser = useCurrentAccount();
 
   useEffect(() => {
     if (!isLoaded) return;

@@ -1,7 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { Menu } from "@base-ui/react/menu";
@@ -33,6 +32,7 @@ import {
 } from "@/components/ui-system/primitives";
 import { ListingStatus } from "@/components/dashboard/home-widgets";
 import { toast } from "sonner";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 type ManagedListing = FunctionReturnType<
   typeof api.ownerDirectory.list
 >["page"][number];
@@ -45,17 +45,14 @@ const emptyFilters = {
   includeHiddenUnits: true,
 };
 export default function LandlordListingsPage() {
-  const { userId } = useAuth();
+  const { authUserId: userId } = useAuthState();
   const [draft, setDraft] = useState(emptyFilters),
     [filters, setFilters] = useState(emptyFilters);
   const [deleteTarget, setDeleteTarget] = useState<ManagedListing | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
-  const user = useQuery(
-    api.users.getByClerkId,
-    userId ? { clerkId: userId } : "skip",
-  );
+  const user = useCurrentAccount();
   const {
     results: filtered,
     status,

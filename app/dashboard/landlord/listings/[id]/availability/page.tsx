@@ -2,7 +2,6 @@
 
 import { use } from "react";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -13,6 +12,7 @@ import { CalendarFeeds } from "@/components/calendar-feeds";
 import { AvailabilityCalendar } from "@/components/availability-calendar";
 import { toast } from "sonner";
 import { CalendarDays, ChevronLeft } from "lucide-react";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -20,12 +20,9 @@ interface PageProps {
 
 export default function AvailabilityPage({ params }: PageProps) {
   const { id } = use(params);
-  const { userId } = useAuth();
+  const { authUserId: userId } = useAuthState();
 
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    userId ? { clerkId: userId } : "skip",
-  );
+  const convexUser = useCurrentAccount();
   const listing = useQuery(
     api.listings.getById,
     id ? { id: id as Id<"listings"> } : "skip",

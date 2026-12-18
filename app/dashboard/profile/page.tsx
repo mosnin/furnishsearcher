@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { useUser, useAuth } from "@clerk/nextjs";
 import { toast } from "sonner";
 import Link from "next/link";
 import {
@@ -28,6 +27,7 @@ import { ProfileImageEditor } from "@/components/profile-image-editor";
 import { OwnerPhoneSettings } from "@/components/listing-phone-contact";
 import PhoneVerifyDialog from "@/components/phone-verify-dialog";
 import { MessageEmailSettings } from "@/components/message-email-settings";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 const TABS = [
   "Personal Info",
@@ -52,14 +52,11 @@ const COMPLETENESS_FIELDS = [
 ] as const;
 
 export default function ProfilePage() {
-  const { isSignedIn } = useAuth();
-  const { user } = useUser();
+  const { isSignedIn } = useAuthState();
+  const { user } = useAuthState();
   const [activeTab, setActiveTab] = useState<Tab>("Personal Info");
 
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    user?.id ? { clerkId: user.id } : "skip",
-  );
+  const convexUser = useCurrentAccount();
 
   if (!isSignedIn) {
     return (
@@ -156,7 +153,7 @@ export default function ProfilePage() {
       </div>
 
       {activeTab === "Personal Info" && (
-        <PersonalInfoTab convexUser={convexUser} clerkUser={user} />
+        <PersonalInfoTab convexUser={convexUser} authUser={user} />
       )}
       {activeTab === "Reviews" && <ReviewsTab convexUser={convexUser} />}
       {activeTab === "Saved Searches" && (
@@ -172,12 +169,12 @@ export default function ProfilePage() {
 /* ─── Personal Info tab ─── */
 function PersonalInfoTab({
   convexUser,
-  clerkUser,
+  authUser,
 }: {
   convexUser: NonNullable<
-    ReturnType<typeof useQuery<typeof api.users.getByClerkId>>
+    ReturnType<typeof useCurrentAccount>
   >;
-  clerkUser: ReturnType<typeof useUser>["user"];
+  authUser: ReturnType<typeof useAuthState>["user"];
 }) {
   const updateProfile = useMutation(api.users.updateProfile);
   const [saving, setSaving] = useState(false);
@@ -220,9 +217,8 @@ function PersonalInfoTab({
     }
   };
 
-  const emailResource = clerkUser?.primaryEmailAddress;
-  const email = emailResource?.emailAddress ?? convexUser.email;
-  const emailConfirmed = emailResource?.verification.status === "verified";
+  const email = authUser?.email ?? convexUser.email;
+  const emailConfirmed = authUser?.emailVerified === true;
 
   return (
     <div className="space-y-10">
@@ -493,7 +489,7 @@ function ReviewsTab({
   convexUser,
 }: {
   convexUser: NonNullable<
-    ReturnType<typeof useQuery<typeof api.users.getByClerkId>>
+    ReturnType<typeof useCurrentAccount>
   >;
 }) {
   return (
@@ -521,7 +517,7 @@ function SavedSearchesTab({
   convexUser,
 }: {
   convexUser: NonNullable<
-    ReturnType<typeof useQuery<typeof api.users.getByClerkId>>
+    ReturnType<typeof useCurrentAccount>
   >;
 }) {
   const searches = useQuery(api.savedSearches.getByUser, {
@@ -621,7 +617,7 @@ function HousingRequestsTab({
   convexUser,
 }: {
   convexUser: NonNullable<
-    ReturnType<typeof useQuery<typeof api.users.getByClerkId>>
+    ReturnType<typeof useCurrentAccount>
   >;
 }) {
   const requests = useQuery(api.housingRequests.getByUser, {

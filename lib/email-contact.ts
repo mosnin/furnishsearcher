@@ -18,7 +18,7 @@ export function canonicalEmail(value: string): string {
 }
 
 export type EmailProof = {
-  clerkDeletedAt?: number;
+  offboardedAt?: number;
   notificationEmail?: string;
   notificationEmailVerifiedAt?: number;
   notificationEmailExpiresAt?: number;
@@ -32,7 +32,7 @@ export function emailProofCurrent(
   now = Date.now(),
 ) {
   return (
-    user.clerkDeletedAt === undefined &&
+    user.offboardedAt === undefined &&
     !!user.notificationEmail &&
     user.notificationEmailMode === mode &&
     typeof user.notificationEmailVerifiedAt === "number" &&

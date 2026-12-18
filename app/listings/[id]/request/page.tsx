@@ -2,7 +2,6 @@
 import { Suspense, use, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useUser } from "@clerk/nextjs";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -23,6 +22,7 @@ import { usePublicAuth } from "@/components/public-experience/auth-context";
 import { parseDate } from "@/lib/search";
 import { DAY, validateStay } from "@/lib/stays";
 import { formatPrice } from "@/lib/utils";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 export default function StayRequestPage({
   params,
@@ -44,14 +44,11 @@ export default function StayRequestPage({
 }
 function StayRequest({ id }: { id: string }) {
   const params = useSearchParams(),
-    { user, isLoaded } = useUser(),
+    { user, isLoaded } = useAuthState(),
     { isAuthenticated } = useConvexAuth(),
     openAuth = usePublicAuth();
   const listing = useQuery(api.listings.getById, { id: id as Id<"listings"> });
-  const me = useQuery(
-    api.users.getByClerkId,
-    user && isAuthenticated ? { clerkId: user.id } : "skip",
-  );
+  const me = useCurrentAccount();
   const create = useMutation(api.inquiries.create);
   const initial = (key: string) => {
     const text = params.get(key) ?? "";

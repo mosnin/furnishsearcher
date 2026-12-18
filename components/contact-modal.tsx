@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { useUser } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -18,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 const MAX_CHARS = 1000;
 
@@ -36,7 +36,7 @@ export function ContactModal({
   isOpen,
   onClose,
 }: ContactModalProps) {
-  const { user: clerkUser } = useUser();
+  const { user: authUser } = useAuthState();
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,11 +44,8 @@ export function ContactModal({
   const inFlight = useRef(false);
   const reference = useRef<{ payload: string; id: string } | null>(null);
 
-  // Fetch the current user's Convex record using their Clerk ID
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    clerkUser?.id ? { clerkId: clerkUser.id } : "skip",
-  );
+  // The signed-in app account (or undefined while loading)
+  const convexUser = useCurrentAccount();
 
   const sendMessage = useMutation(api.messages.sendMessage);
 

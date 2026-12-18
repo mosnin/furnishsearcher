@@ -1,59 +1,72 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth, useClerk, useUser } from "@clerk/nextjs";
 import { useMutation, useQuery, usePaginatedQuery } from "convex/react";
 import Link from "next/link";
-import { confirmContact } from "@/lib/confirm-contact";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
+import { useAuthState } from "@/components/auth/use-account";
+import { authClient } from "@/lib/auth-client";
 
 export function MessageEmailSettings() {
-  const { user } = useUser();
-  return user ? <AccountEmailSettings key={user.id} /> : null;
+  const { authUserId } = useAuthState();
+  return authUserId ? <AccountEmailSettings key={authUserId} /> : null;
 }
 
+/**
+ * Message-email notifications go to the sign-in email, and only once the server has
+ * read that email as verified from the sign-in account (`setMessageEmails`).
+ */
 function AccountEmailSettings() {
   const settings = useQuery(api.emailContacts.settings, {});
   const setEmails = useMutation(api.emailContacts.setMessageEmails);
-  const { getToken } = useAuth(),
-    { user } = useUser(),
-    clerk = useClerk();
+  const { user } = useAuthState();
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  async function enable() {
+    [error, setError] = useState(""),
+    [codeSent, setCodeSent] = useState(false),
+    [code, setCode] = useState("");
+  async function run(action: () => Promise<void>, failure: string) {
     setBusy(true);
     setError("");
     try {
-      if (!user) throw new Error("Please sign in again.");
-      await user.reload();
-      if (user.primaryEmailAddress?.verification.status !== "verified")
-        throw new Error(
-          "Confirm your primary email using Manage account email, then try again.",
-        );
-      const token = await getToken({ template: "convex", skipCache: true });
-      if (!token) throw new Error("Please sign in again.");
-      await confirmContact(token, { kind: "email", clerkId: user.id });
+      await action();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not save email settings.",
-      );
+      setError(err instanceof Error && err.message ? err.message : failure);
     } finally {
       setBusy(false);
     }
   }
-  async function disable() {
-    setBusy(true);
-    setError("");
-    try {
+  const enable = () =>
+    run(async () => {
       if (!user) throw new Error("Please sign in again.");
-      await setEmails({ clerkId: user.id, enabled: false });
-    } catch {
-      setError("Could not turn off message emails. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
+      if (!user.emailVerified) {
+        const sent = await authClient.emailOtp.sendVerificationOtp({
+          email: user.email,
+          type: "email-verification",
+        });
+        if (sent.error) throw new Error("Could not send a code. Try again.");
+        setCodeSent(true);
+        return;
+      }
+      await setEmails({ enabled: true });
+    }, "Could not save email settings.");
+  const confirmCode = () =>
+    run(async () => {
+      if (!user) throw new Error("Please sign in again.");
+      const result = await authClient.emailOtp.verifyEmail({
+        email: user.email,
+        otp: code,
+      });
+      if (result.error) throw new Error("That code is not right. Try again.");
+      setCodeSent(false);
+      setCode("");
+      await setEmails({ enabled: true });
+    }, "Could not confirm your email.");
+  const disable = () =>
+    run(
+      () => setEmails({ enabled: false }).then(() => undefined),
+      "Could not turn off message emails. Please try again.",
+    );
   return (
     <section aria-labelledby="message-email-heading" className="space-y-3">
       <h2
@@ -110,15 +123,35 @@ function AccountEmailSettings() {
                 Turn off message emails
               </Button>
             )}
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={() => clerk.openUserProfile()}
-            >
-              Manage account email
+            <Button type="button" variant="outline" asChild>
+              <Link href="/account/security">Manage account email</Link>
             </Button>
           </div>
+          {codeSent && (
+            <form
+              className="flex flex-wrap items-end gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void confirmCode();
+              }}
+            >
+              <label className="text-sm">
+                Code sent to {user?.email}
+                <input
+                  className="mt-1 block w-32 rounded-md border px-3 py-2 tracking-widest"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                  disabled={busy}
+                />
+              </label>
+              <Button type="submit" disabled={busy || code.length !== 6}>
+                Confirm email
+              </Button>
+            </form>
+          )}
         </>
       )}
       {error && (

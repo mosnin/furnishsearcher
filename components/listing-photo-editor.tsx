@@ -6,9 +6,9 @@ import { Label } from "@/components/ui/label";
 import type { PhotoDraft } from "@/lib/photos";
 import { MAX_PHOTOS } from "@/lib/photos";
 import { useId, useState } from "react";
-import { useAuth } from "@clerk/nextjs";
 import { uploadPhotoFile } from "@/lib/upload-photo";
 import { PhotoAdjustDialog } from "@/components/photo-adjust-dialog";
+import { convexToken } from "@/lib/auth-client";
 
 export function ListingPhotoEditor({
   photos,
@@ -23,8 +23,7 @@ export function ListingPhotoEditor({
 }) {
   const prefix = useId();
   const [editing, setEditing] = useState<number | null>(null);
-  const { getToken } = useAuth();
-  function move(index: number, to: number) {
+    function move(index: number, to: number) {
     const next = [...photos];
     const [photo] = next.splice(index, 1);
     next.splice(to, 0, photo);
@@ -154,7 +153,7 @@ export function ListingPhotoEditor({
           onSave={async (file) => {
             onBusyChange(true);
             try {
-              const token = await getToken({ template: "convex" });
+              const token = await convexToken();
               const uploaded = await uploadPhotoFile(file, token);
               onChange(
                 photos.map((photo, index) =>

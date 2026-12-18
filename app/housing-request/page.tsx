@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
 import {
   useConvexAuth,
   useMutation,
@@ -24,6 +23,7 @@ import { US_STATES } from "@/lib/locations";
 import { DAY, validateStay } from "@/lib/stays";
 import { prepareCriteria } from "@/lib/housing";
 import { CheckCircle, Home, MapPin, Calendar, Plus, X } from "lucide-react";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 type Criteria = Omit<
   FunctionArgs<typeof api.housingRequests.preview>,
@@ -97,12 +97,9 @@ function MatchPreview({ criteria }: { criteria: Criteria }) {
 }
 
 export default function HousingRequestPage() {
-  const { userId } = useAuth();
+  const { authUserId: userId } = useAuthState();
   const { isAuthenticated, isLoading } = useConvexAuth();
-  const user = useQuery(
-    api.users.getByClerkId,
-    userId && isAuthenticated ? { clerkId: userId } : "skip",
-  );
+  const user = useCurrentAccount();
   const create = useMutation(api.housingRequests.create);
   const createAgency = useMutation(api.housingRequests.createAgency);
   const [kind, setKind] = useState<"traveler" | "agency">("traveler");

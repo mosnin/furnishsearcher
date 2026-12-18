@@ -1,7 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useClerk } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
+import { signOutTo } from "@/components/auth/use-account";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import {
@@ -26,7 +27,7 @@ import {
 } from "@/components/public-experience/account-state";
 export default function AccountPage() {
   const { account, loading, signedIn } = usePublicAccount(),
-    clerk = useClerk();
+    router = useRouter();
   const update = useMutation(api.users.updateProfile);
   const [open, setOpen] = useState(false),
     [name, setName] = useState(""),
@@ -142,7 +143,7 @@ export default function AccountPage() {
       </section>
       <button
         className="w-account-logout"
-        onClick={() => void clerk.signOut({ redirectUrl: "/" })}
+        onClick={() => void signOutTo("/")}
       >
         <SignOut size={18} />
         Log out
@@ -214,14 +215,14 @@ export default function AccountPage() {
               type="button"
               onClick={() => {
                 setOpen(false);
-                clerk.openUserProfile();
+                router.push("/account/security");
               }}
             >
               Account settings
             </button>
             <button
               type="button"
-              onClick={() => void clerk.signOut({ redirectUrl: "/" })}
+              onClick={() => void signOutTo("/")}
             >
               <SignOut size={18} />
               Log out

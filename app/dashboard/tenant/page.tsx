@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
@@ -24,14 +23,12 @@ import { MagnifyingGlass, House } from "@phosphor-icons/react";
 import { formatPrice, formatDate } from "@/lib/utils";
 import { buildSearchUrl, criteriaOnly } from "@/lib/search";
 import { toast } from "sonner";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 export default function TravelerHome() {
-  const { userId } = useAuth();
+  const { authUserId: userId } = useAuthState();
   const [view, setView] = useState("overview");
   const [busy, setBusy] = useState<string | null>(null);
-  const user = useQuery(
-    api.users.getByClerkId,
-    userId ? { clerkId: userId } : "skip",
-  );
+  const user = useCurrentAccount();
   const saved = useQuery(api.saved.summary, user ? {} : "skip");
   const inbox = useQuery(api.inbox.summary, user ? {} : "skip");
   const searches = useQuery(

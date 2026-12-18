@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useAuth } from "@clerk/nextjs";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Camera } from "lucide-react";
 import { toast } from "sonner";
@@ -8,10 +7,10 @@ import { api } from "@/convex/_generated/api";
 import { PHOTO_TYPES, convexSiteUrl } from "@/lib/photos";
 import { PhotoAdjustDialog } from "./photo-adjust-dialog";
 import { Button } from "./ui/button";
+import { convexToken } from "@/lib/auth-client";
 
 export function ProfileImageEditor({ kind }: { kind: "profile" | "pet" }) {
-  const { isAuthenticated } = useConvexAuth(),
-    { getToken } = useAuth();
+  const { isAuthenticated } = useConvexAuth();
   const images = useQuery(
     api.profileImages.mine,
     isAuthenticated ? {} : "skip",
@@ -65,7 +64,7 @@ export function ProfileImageEditor({ kind }: { kind: "profile" | "pet" }) {
       const fingerprint = `${editing.revision}:${digest}`;
       if (retry.current?.fingerprint !== fingerprint)
         retry.current = { fingerprint, requestId: crypto.randomUUID() };
-      const token = await getToken({ template: "convex" });
+      const token = await convexToken();
       if (!token) throw new Error("Sign in to save a photo.");
       const site = convexSiteUrl(
         process.env.NEXT_PUBLIC_CONVEX_URL!,

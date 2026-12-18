@@ -1,5 +1,4 @@
 "use client";
-import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useParams } from "next/navigation";
@@ -11,12 +10,10 @@ import {
   Empty,
 } from "@/components/ui-system/primitives";
 import OwnerProtectionTools from "@/components/owner-protection-tools";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 export default function RentalToolPage() {
-  const { userId } = useAuth();
-  const me = useQuery(
-    api.users.getByClerkId,
-    userId ? { clerkId: userId } : "skip",
-  );
+  const { authUserId: userId } = useAuthState();
+  const me = useCurrentAccount();
   const { tool } = useParams<{ tool: string }>();
   const key = tool === "rent-collection" ? "rent_collection" : tool;
   const selected =

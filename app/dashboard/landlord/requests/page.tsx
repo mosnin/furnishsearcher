@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useAuth } from "@clerk/nextjs";
 import { toast } from "sonner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -25,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import { formatPrice } from "@/lib/utils";
 import { DAY } from "@/lib/stays";
 import { Home, MessageSquare } from "lucide-react";
+import { useAuthState } from "@/components/auth/use-account";
 
 type InboxItem = FunctionReturnType<
   typeof api.housingRequests.inbox
@@ -409,7 +409,7 @@ function RequestCard({ item }: { item: InboxItem }) {
 }
 
 export default function TenantRequestsPage() {
-  const { userId, isLoaded } = useAuth();
+  const { authUserId: userId, isLoaded } = useAuthState();
   if (!isLoaded) return <p role="status">Loading account…</p>;
   return userId ? (
     <AccountRequests key={userId} />

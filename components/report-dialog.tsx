@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useUser } from "@clerk/nextjs";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -16,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useAuthState } from "@/components/auth/use-account";
 
 const reasons = [
   "Misleading or fraudulent listing",
@@ -32,7 +32,7 @@ export function ReportDialog({
   listingId?: Id<"listings">;
   messageId?: Id<"messages">;
 }) {
-  const { isSignedIn } = useUser();
+  const { isSignedIn } = useAuthState();
   const report = useMutation(api.support.report);
   const [reason, setReason] = useState(
     messageId ? "Spam or suspicious message" : reasons[0],

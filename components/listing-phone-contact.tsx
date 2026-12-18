@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Phone } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { useAuthState } from "@/components/auth/use-account";
 
 export function useContactClock(expiresAt: number | null | undefined) {
   const [now, setNow] = useState(Date.now);
@@ -102,7 +102,7 @@ export function ListingPhoneContact({
 }: {
   listingId: Id<"listings">;
 }) {
-  const { userId, isLoaded } = useAuth();
+  const { authUserId: userId, isLoaded } = useAuthState();
   return (
     <PhoneReveal
       key={`${listingId}:${userId ?? "anonymous"}`}

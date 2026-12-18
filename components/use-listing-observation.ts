@@ -1,9 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef } from "react";
-import { useAuth } from "@clerk/nextjs";
 import { useConvexAuth, useMutation } from "convex/react";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
+import { useAuthState } from "@/components/auth/use-account";
 let pageReference: string | undefined;
 export function observationsAllowed() {
   return (
@@ -18,7 +18,7 @@ export function useListingObservation(
 ) {
   const record = useMutation(api.listingPerformance.observe),
     { isLoading, isAuthenticated } = useConvexAuth(),
-    { isLoaded, userId } = useAuth();
+    { isLoaded, authUserId: userId } = useAuthState();
   const sent = useRef(new Set<string>()),
     scope = useRef("");
   return useCallback(

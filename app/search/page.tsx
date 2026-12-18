@@ -7,7 +7,6 @@ import {
   usePaginatedQuery,
   useConvexAuth,
 } from "convex/react";
-import { useAuth } from "@clerk/nextjs";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -52,6 +51,7 @@ import {
 import { useSearchAppearance } from "@/components/use-listing-observation";
 import { AppliedSearchSummary } from "@/components/applied-search-summary";
 import { DAY } from "@/lib/stays";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 type Listing = FunctionReturnType<typeof api.search.listings>["page"][number];
 type ViewMode = "list" | "map" | "split";
 const date = (value?: number) =>
@@ -59,7 +59,7 @@ const date = (value?: number) =>
 function SearchPageInner() {
   const params = useSearchParams(),
     router = useRouter(),
-    { userId } = useAuth(),
+    { authUserId: userId } = useAuthState(),
     { isAuthenticated } = useConvexAuth();
   const query = params.toString();
   const parsed = useMemo(() => {
@@ -104,10 +104,7 @@ function SearchPageInner() {
     setError("");
     setSelectedListingId(null);
   }, [query]);
-  const user = useQuery(
-    api.users.getByClerkId,
-    isAuthenticated && userId ? { clerkId: userId } : "skip",
-  );
+  const user = useCurrentAccount();
   const save = useMutation(api.savedSearches.save);
   const recommendationsReady = useQuery(api.recommendations.status);
   const mapIndexReady = useQuery(api.geo.indexStatus);

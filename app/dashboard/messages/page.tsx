@@ -2,7 +2,6 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { useAuth } from "@clerk/nextjs";
 import {
   useQuery,
   useMutation,
@@ -30,6 +29,7 @@ import {
   Check,
   CheckCheck,
 } from "lucide-react";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 type Conversation = FunctionReturnType<typeof api.inbox.list>["page"][number];
 type Folder = "all" | "unread" | "archived" | "blocked";
@@ -238,17 +238,14 @@ function BlockedUsers() {
   );
 }
 export default function MessagesPage() {
-  const { userId } = useAuth();
+  const { authUserId: userId } = useAuthState();
   return <AccountMessages key={userId ?? "signed-out"} />;
 }
 function AccountMessages() {
   const searchParams = useSearchParams(),
-    { userId } = useAuth(),
+    { authUserId: userId } = useAuthState(),
     { isAuthenticated } = useConvexAuth();
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    isAuthenticated && userId ? { clerkId: userId } : "skip",
-  );
+  const convexUser = useCurrentAccount();
   const [selectedId, setSelectedId] = useState<string | null>(
     searchParams.get("conv"),
   );

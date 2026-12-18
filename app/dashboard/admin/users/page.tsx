@@ -1,6 +1,5 @@
 "use client";
 import { useRef, useState } from "react";
-import { useAuth } from "@clerk/nextjs";
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
@@ -16,6 +15,7 @@ import {
   Empty,
 } from "@/components/ui-system/primitives";
 import { formatDate } from "@/lib/utils";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 type Account = FunctionReturnType<
   typeof api.adminAccounts.list
 >["page"][number];
@@ -25,11 +25,8 @@ const roles = [
   { value: "admin", label: "Platform admin" },
 ];
 export default function AdminUsers() {
-  const { userId } = useAuth();
-  const caller = useQuery(
-    api.users.getByClerkId,
-    userId ? { clerkId: userId } : "skip",
-  );
+  const { authUserId: userId } = useAuthState();
+  const caller = useCurrentAccount();
   const [draft, setDraft] = useState({ role: "all", search: "" }),
     [filter, setFilter] = useState(draft);
   const { results, status, loadMore } = usePaginatedQuery(

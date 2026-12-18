@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
 import { useQuery, useMutation } from "convex/react";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import Navbar from "@/components/navbar";
@@ -24,13 +24,10 @@ import {
 } from "lucide-react";
 
 export default function ReferralPage() {
-  const { userId, isSignedIn } = useAuth();
+  const { isSignedIn } = useAuthState();
   const [copied, setCopied] = useState(false);
 
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    userId ? { clerkId: userId } : "skip",
-  );
+  const convexUser = useCurrentAccount();
 
   const stats = useQuery(
     api.referrals.getReferralStats,
@@ -49,9 +46,10 @@ export default function ReferralPage() {
     }
   };
 
-  const referralLink = stats?.code
-    ? `${typeof window !== "undefined" ? window.location.origin : "https://furnishfinder.com"}/sign-up?ref=${stats.code}`
-    : null;
+  const referralLink =
+    stats?.code && typeof window !== "undefined"
+      ? `${window.location.origin}/referral/join?ref=${stats.code}`
+      : null;
 
   const handleCopy = async () => {
     if (!referralLink) return;
@@ -86,12 +84,11 @@ export default function ReferralPage() {
             Referral Program
           </div>
           <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-4">
-            Invite friends.{" "}
-            <span className="text-amber-400">Earn rewards.</span>
+            Invite friends to globe.
           </h1>
           <p className="text-lg text-blue-100 max-w-xl mx-auto">
-            Share globe with landlords and renters. Every successful
-            referral earns you a month of Pro features — free.
+            Share globe with property owners and travelers, and see who joined
+            from your link.
           </p>
         </div>
       </section>
@@ -118,8 +115,8 @@ export default function ReferralPage() {
               },
               {
                 step: 3,
-                title: "Both Earn",
-                desc: "When they sign up, you both get 1 month of Pro free.",
+                title: "They Join",
+                desc: "When they create an account from your link, it shows here.",
                 icon: Users,
               },
             ].map((item) => {
@@ -156,10 +153,10 @@ export default function ReferralPage() {
                 </p>
                 <div className="flex justify-center gap-3">
                   <Button asChild>
-                    <Link href="/sign-up">Sign Up Free</Link>
+                    <Link href="/sign-up?redirect=%2Freferral">Sign Up Free</Link>
                   </Button>
                   <Button asChild variant="outline">
-                    <Link href="/sign-in">Sign In</Link>
+                    <Link href="/sign-in?redirect=%2Freferral">Sign In</Link>
                   </Button>
                 </div>
               </CardContent>
@@ -301,8 +298,8 @@ export default function ReferralPage() {
           <ul className="text-sm text-slate-500 space-y-1 text-left max-w-md mx-auto">
             <li className="flex items-start gap-2">
               <ArrowRight className="h-4 w-4 shrink-0 mt-0.5 text-primary" />
-              Rewards apply when the referred user completes a paid
-              subscription.
+              A referral counts when someone creates a new account from your
+              link. Referrals do not come with rewards or credits.
             </li>
             <li className="flex items-start gap-2">
               <ArrowRight className="h-4 w-4 shrink-0 mt-0.5 text-primary" />

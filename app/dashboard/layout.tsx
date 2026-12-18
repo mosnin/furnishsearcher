@@ -5,8 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Brand } from "@/components/brand";
 import Image from "next/image";
-import { useAuth, UserButton } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { DashboardAccountMenu } from "@/components/dashboard/account-menu";
 import { api } from "@/convex/_generated/api";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { dashboardHome, dashboardRouteAllowed } from "@/lib/dashboard-access";
@@ -34,13 +35,10 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { isSignedIn, isLoaded, userId } = useAuth();
+  const { isSignedIn, isLoaded, user: authUser } = useAuthState();
   const router = useRouter();
   const pathname = usePathname();
-  const user = useQuery(
-    api.users.getByClerkId,
-    userId ? { clerkId: userId } : "skip",
-  );
+  const user = useCurrentAccount();
   const summary = useQuery(api.inbox.summary, user?._id ? {} : "skip");
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -49,8 +47,9 @@ export default function DashboardLayout({
   const searchTrigger = useRef<HTMLElement | null>(null);
   const drawerTrigger = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (isLoaded && !isSignedIn) router.replace("/sign-in");
-  }, [isLoaded, isSignedIn, router]);
+    if (isLoaded && !isSignedIn)
+      router.replace(`/sign-in?redirect=${encodeURIComponent(pathname)}`);
+  }, [isLoaded, isSignedIn, router, pathname]);
   useEffect(() => {
     try {
       setCollapsed(
@@ -261,7 +260,10 @@ export default function DashboardLayout({
           <Link href="/search">
             Browse rentals <ArrowSquareOut size={13} />
           </Link>
-          <UserButton appearance={{ elements: { avatarBox: "h-7 w-7" } }} />
+          <DashboardAccountMenu
+            name={user.name}
+            email={authUser?.email ?? user.email}
+          />
         </div>
       </header>
       <aside className="dashboard-rail">{rail()}</aside>

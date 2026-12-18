@@ -1,6 +1,5 @@
 "use client";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { useAuth } from "@clerk/nextjs";
 import { useAction } from "convex/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -17,11 +16,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ListingFilters } from "@/components/listing-filters";
 import { LocationSearch } from "@/components/location-search";
+import { useAuthState } from "@/components/auth/use-account";
 const date = (value?: number) =>
   value === undefined ? "" : new Date(value).toISOString().slice(0, 10);
 const area = (f: SearchFilters) =>
   f.propertyId ?? f.location ?? [f.city, f.state].filter(Boolean).join(", ");
 function AccountSearch() {
+  const { isSignedIn, isLoaded: authLoaded } = useAuthState();
   const params = useSearchParams(),
     router = useRouter();
   const [initial] = useState(() => {
@@ -187,7 +188,18 @@ function AccountSearch() {
             Convex and its model providers. Standard search works without AI.
           </span>
         </label>
-        {availability === null ? (
+        {authLoaded && !isSignedIn ? (
+          <p role="status" className="text-sm text-gray-700">
+            AI search is for signed-in accounts.{" "}
+            <Link
+              className="underline"
+              href="/sign-in?redirect=%2Fsearch%2Fguided"
+            >
+              Log in
+            </Link>{" "}
+            to use it, or set the filters below and use standard search.
+          </p>
+        ) : availability === null ? (
           <p role="status">Checking AI availability…</p>
         ) : !availability.available ? (
           <p role="status" className="text-sm text-amber-800">
@@ -201,6 +213,7 @@ function AccountSearch() {
             disabled={
               busy ||
               !consent ||
+              !isSignedIn ||
               !availability?.available ||
               description.trim().length < 10
             }
@@ -377,7 +390,7 @@ function AccountSearch() {
   );
 }
 function GuidedSearch() {
-  const { userId } = useAuth();
+  const { authUserId: userId } = useAuthState();
   const params = useSearchParams();
   return (
     <AccountSearch key={`${userId ?? "anonymous"}:${params.toString()}`} />

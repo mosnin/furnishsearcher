@@ -12,8 +12,8 @@ import {
 import { cn } from "@/lib/utils";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { useAuth } from "@clerk/nextjs";
 import { Id } from "@/convex/_generated/dataModel";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 type Role = "tenant" | "landlord" | "admin";
 
@@ -70,11 +70,8 @@ type ConversationSummary = {
 };
 
 function UnreadBadge() {
-  const { userId: clerkId } = useAuth();
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    clerkId ? { clerkId } : "skip",
-  ) as { _id: Id<"users"> } | null | undefined;
+  const { authUserId } = useAuthState();
+  const convexUser = useCurrentAccount() as { _id: Id<"users"> } | null | undefined;
 
   const inboxSummary = useQuery(
     api.inbox.summary,

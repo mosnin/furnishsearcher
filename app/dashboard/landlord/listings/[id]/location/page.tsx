@@ -7,7 +7,6 @@ import {
   useMutation,
   usePaginatedQuery,
 } from "convex/react";
-import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -16,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import LeafletMap from "@/components/leaflet-map";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 export default function ListingLocation({
   params,
 }: {
@@ -24,11 +24,8 @@ export default function ListingLocation({
   const { id } = use(params),
     listingId = id as Id<"listings">,
     { isAuthenticated } = useConvexAuth(),
-    { userId } = useAuth();
-  const me = useQuery(
-      api.users.getByClerkId,
-      isAuthenticated && userId ? { clerkId: userId } : "skip",
-    ),
+    { authUserId: userId } = useAuthState();
+  const me = useCurrentAccount(),
     listing = useQuery(api.listings.getById, me ? { id: listingId } : "skip"),
     state = useQuery(api.geo.mine, listing ? { listingId } : "skip");
   const capabilities = useQuery(api.geo.capabilities, {});

@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
@@ -43,6 +42,7 @@ import {
   validateListingDetails,
   type ListingDetails,
 } from "@/lib/listing-details";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 interface FormData {
   unitName: string;
@@ -134,17 +134,14 @@ export default function EditListingPage() {
   const router = useRouter();
   const params = useParams();
   const listingId = params.id as string;
-  const { userId } = useAuth();
+  const { authUserId: userId } = useAuthState();
 
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<FormData | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
 
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    userId ? { clerkId: userId } : "skip",
-  );
+  const convexUser = useCurrentAccount();
 
   const listing = useQuery(
     api.listings.getById,

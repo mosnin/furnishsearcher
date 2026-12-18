@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useUser } from "@clerk/nextjs";
 import { useAction, usePaginatedQuery, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Id } from "@/convex/_generated/dataModel";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 function InsuranceEstimate() {
   const available = useQuery(api.insurance.availability);
@@ -175,11 +175,8 @@ export default function OwnerProtectionTools({
 }: {
   only?: "insurance" | "damage";
 }) {
-  const { user } = useUser();
-  const profile = useQuery(
-    api.users.getByClerkId,
-    user ? { clerkId: user.id } : "skip",
-  );
+  const { user } = useAuthState();
+  const profile = useCurrentAccount();
   if (profile?.role !== "landlord") return null;
   return (
     <section

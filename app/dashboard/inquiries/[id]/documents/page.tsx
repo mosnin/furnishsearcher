@@ -1,6 +1,5 @@
 "use client";
 import { use, useEffect, useRef, useState } from "react";
-import { useAuth } from "@clerk/nextjs";
 import {
   useConvexAuth,
   useQuery,
@@ -22,6 +21,8 @@ import {
   documentWorkAllowed,
   CLOSED_DOCUMENT_WORK,
 } from "@/lib/rental-document-policy";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { convexToken } from "@/lib/auth-client";
 type Row = FunctionReturnType<typeof api.rentalDocs.list>["page"][number];
 type Kind = "lease" | "addendum" | "signed_copy" | "inventory" | "notice";
 function site() {
@@ -510,15 +511,12 @@ export default function DocumentsPage({
   const { id } = use(params),
     inquiryId = id as Id<"bookingInquiries">,
     { isAuthenticated } = useConvexAuth(),
-    { getToken, userId } = useAuth();
+    { authUserId: userId } = useAuthState();
   const booking = useQuery(
       api.bookings.get,
       isAuthenticated ? { id: inquiryId } : "skip",
     ),
-    me = useQuery(
-      api.users.getByClerkId,
-      isAuthenticated && userId ? { clerkId: userId } : "skip",
-    ),
+    me = useCurrentAccount(),
     capabilities = useQuery(api.rentalDocs.capabilities, {});
   const docs = usePaginatedQuery(
     api.rentalDocs.list,
@@ -549,7 +547,7 @@ export default function DocumentsPage({
     inFlight.current = true;
     setBusy(true);
     try {
-      const token = await getToken({ template: "convex" });
+      const token = await convexToken();
       if (!token) throw new Error("Sign in to upload this document.");
       attempt.reservation ??= await reserve({
         inquiryId,
@@ -615,7 +613,7 @@ export default function DocumentsPage({
   }
   async function download(version: NonNullable<Row["latest"]>) {
     try {
-      const token = await getToken({ template: "convex" });
+      const token = await convexToken();
       if (!token) throw new Error("Sign in to download this file.");
       const response = await fetch(
         `${site()}/documents/download?version=${version._id}`,

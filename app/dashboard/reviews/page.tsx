@@ -8,7 +8,6 @@ import {
   useQuery,
   useMutation,
 } from "convex/react";
-import { useAuth } from "@clerk/nextjs";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { ReviewEmailRequests } from "@/components/review-email-requests";
@@ -18,11 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 function ReviewHistory() {
   const { isAuthenticated } = useConvexAuth(),
-    { userId } = useAuth(),
-    me = useQuery(
-      api.users.getByClerkId,
-      isAuthenticated && userId ? { clerkId: userId } : "skip",
-    );
+    { authUserId: userId } = useAuthState(),
+    me = useCurrentAccount();
   const mine = usePaginatedQuery(api.reviews.mine, me ? {} : "skip", {
       initialNumItems: 10,
     }),
@@ -147,6 +143,7 @@ function ReviewHistory() {
 }
 import { toast } from "sonner";
 import { ReviewActions } from "@/components/review-actions";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 function ReviewInvitation({ me }: { me: { _id: Id<"users"> } | null }) {
   const params = useSearchParams(),
     raw = params.get("inquiry"),

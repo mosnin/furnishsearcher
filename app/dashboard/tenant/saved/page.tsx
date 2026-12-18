@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAuth } from "@clerk/nextjs";
 import {
   useQuery,
   useMutation,
@@ -18,14 +17,12 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RemoveSavedDialog } from "@/components/remove-saved-dialog";
 import { toast } from "sonner";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 export default function SavedListingsPage() {
-  const { userId: clerkId } = useAuth();
+  const { authUserId } = useAuthState();
   const { isAuthenticated, isLoading } = useConvexAuth();
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    isAuthenticated && clerkId ? { clerkId } : "skip",
-  );
+  const convexUser = useCurrentAccount();
   const {
     results: saved,
     status,

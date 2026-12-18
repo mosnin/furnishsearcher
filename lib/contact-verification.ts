@@ -10,7 +10,7 @@ export function canonicalPhone(value: string) {
 }
 export function phoneIsConfirmed(
   user: {
-    clerkDeletedAt?: number;
+    offboardedAt?: number;
     phone?: string;
     phoneVerified?: boolean;
     phoneVerificationSource?: string;
@@ -21,9 +21,11 @@ export function phoneIsConfirmed(
   now = Date.now(),
 ) {
   return (
-    user.clerkDeletedAt === undefined &&
+    user.offboardedAt === undefined &&
     user.phoneVerified === true &&
-    user.phoneVerificationSource === "clerk" &&
+    // The schema limits the source to proofs from the current provider and legacy
+    // proofs honored until their own expiry (decision D2, option B).
+    user.phoneVerificationSource !== undefined &&
     (user.phoneVerificationMode === "test" ||
       user.phoneVerificationMode === "prod") &&
     !!user.phone &&

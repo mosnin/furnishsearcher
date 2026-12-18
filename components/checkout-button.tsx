@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { useAuth } from "@clerk/nextjs";
 import { useAction, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
@@ -10,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 
 type Plan = "landlord_pro" | "landlord_premium" | "tenant_plus";
 
@@ -26,15 +26,12 @@ export function SubscriptionCheckoutButton({
   className,
   variant = "default",
 }: Props) {
-  const { userId: clerkId, isSignedIn } = useAuth();
+  const { authUserId, isSignedIn } = useAuthState();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const requestId = useRef<string | null>(null);
 
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    clerkId ? { clerkId } : "skip",
-  ) as { _id: Id<"users">; email: string } | null | undefined;
+  const convexUser = useCurrentAccount() as { _id: Id<"users">; email: string } | null | undefined;
 
   const createCheckout = useAction(api.creem.createSubscriptionCheckout);
 
@@ -102,15 +99,12 @@ export function FeatureListingButton({
   listingId,
   className,
 }: FeatureListingProps) {
-  const { userId: clerkId, isSignedIn } = useAuth();
+  const { authUserId, isSignedIn } = useAuthState();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const requestId = useRef<string | null>(null);
 
-  const convexUser = useQuery(
-    api.users.getByClerkId,
-    clerkId ? { clerkId } : "skip",
-  ) as { _id: Id<"users">; email: string } | null | undefined;
+  const convexUser = useCurrentAccount() as { _id: Id<"users">; email: string } | null | undefined;
 
   const createCheckout = useAction(api.creem.createFeatureListingCheckout);
 
