@@ -2,18 +2,22 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import Link from "next/link";
 import { useQuery, useAction, usePaginatedQuery } from "convex/react";
+import { CalendarBlank } from "@phosphor-icons/react";
 import { api } from "@/convex/_generated/api";
 import { Id, Doc } from "@/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CreditCard, Star, Receipt, Calendar } from "lucide-react";
+import {
+  ActionLink,
+  Button,
+  Empty,
+  PageHeader,
+  Status,
+  Widget,
+} from "@/components/ui-system/primitives";
 import { formatDate } from "@/lib/utils";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 import { errorMessage } from "@/lib/errors";
+import styles from "./page.module.css";
 
 type Subscription = Doc<"subscriptions"> & { paidAccessGranted: boolean };
 type Payment = Doc<"payments">;
@@ -32,29 +36,39 @@ function formatCents(cents: number, currency = "USD") {
   }).format(cents / 100);
 }
 
+const STATUS_TONE: Record<
+  string,
+  "neutral" | "positive" | "caution" | "critical"
+> = {
+  active: "positive",
+  trialing: "positive",
+  completed: "positive",
+  paused: "caution",
+  pending: "caution",
+  partially_refunded: "caution",
+  failed: "critical",
+  disputed: "critical",
+  past_due: "critical",
+  unpaid: "critical",
+};
+
+function sentence(value: string) {
+  const text = value.replace(/_/g, " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function StatusBadge({ status }: { status: string }) {
-  const map: Record<string, string> = {
-    active: "bg-emerald-100 text-emerald-700",
-    trialing: "bg-sky-100 text-sky-700",
-    paused: "bg-amber-100 text-amber-700",
-    canceled: "bg-slate-200 text-slate-600",
-    expired: "bg-slate-100 text-slate-500",
-    completed: "bg-emerald-100 text-emerald-700",
-    pending: "bg-amber-100 text-amber-700",
-    failed: "bg-red-100 text-red-700",
-    refunded: "bg-slate-200 text-slate-600",
-    partially_refunded: "bg-amber-100 text-amber-700",
-    disputed: "bg-red-100 text-red-700",
-    past_due: "bg-red-100 text-red-700",
-    unpaid: "bg-red-100 text-red-700",
-  };
-  const cls = map[status] ?? "bg-slate-100 text-slate-600";
-  return <Badge className={`${cls} capitalize font-medium`}>{status}</Badge>;
+  return (
+    <Status tone={STATUS_TONE[status] ?? "neutral"}>{sentence(status)}</Status>
+  );
 }
 
 export default function LandlordBillingPage() {
   const { authUserId } = useAuthState();
-  const convexUser = useCurrentAccount() as { _id: Id<"users">; email: string } | null | undefined;
+  const convexUser = useCurrentAccount() as
+    | { _id: Id<"users">; email: string }
+    | null
+    | undefined;
 
   const subscription = useQuery(
     api.payments.getSubscription,
@@ -77,9 +91,7 @@ export default function LandlordBillingPage() {
     try {
       window.location.assign(await portal({}));
     } catch (error) {
-      toast.error(
-        errorMessage(error, "Unable to open billing portal"),
-      );
+      toast.error(errorMessage(error, "Unable to open billing portal"));
     } finally {
       setOpeningPortal(false);
     }
@@ -88,140 +100,118 @@ export default function LandlordBillingPage() {
     convexUser === undefined || paymentStatus === "LoadingFirstPage";
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Billing</h1>
-        <p className="text-slate-500 text-sm mt-1">
-          Manage your subscription and view payment history.
-        </p>
-      </div>
-
-      {/* Subscription card */}
-      <Card>
-        <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <Star className="h-5 w-5 text-amber-500" />
-            Current Plan
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+    <div className="ds-page">
+      <PageHeader
+        title="Billing"
+        description="Manage your subscription and view payment history."
+      />
+      <Widget title="Current plan">
+        <div className="ds-widget-body">
           {loading ? (
-            <Skeleton className="h-20 w-full" />
+            <div className={styles.skeleton}>
+              <span className="ds-skeleton" />
+              <span className="ds-skeleton" />
+            </div>
           ) : subscription ? (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <p className="text-xl font-bold text-slate-900">
+            <div className={styles.plan}>
+              <div className={styles.planText}>
+                <div className={styles.planName}>
+                  <strong>
                     {PLAN_LABELS[subscription.plan] ?? subscription.plan}
-                  </p>
+                  </strong>
                   <StatusBadge status={subscription.status} />
                   {!subscription.paidAccessGranted && (
-                    <Badge variant="outline">Paid access not confirmed</Badge>
+                    <Status tone="caution">Paid access not confirmed</Status>
                   )}
                   {subscription.billingHold && (
-                    <Badge variant="outline">Billing review required</Badge>
+                    <Status tone="caution">Billing review required</Status>
                   )}
                   {subscription.mode === "test" && (
-                    <Badge variant="outline">Test billing</Badge>
+                    <Status>Test billing</Status>
                   )}
                 </div>
-                <p className="text-sm text-slate-500 mt-1 flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5" />
+                <p className={styles.period}>
+                  <CalendarBlank size={13} aria-hidden />
                   {subscription.currentPeriodEnd > 0
                     ? `${subscription.cancelAtPeriodEnd ? "Scheduled to cancel" : "Current period ends"} on ${formatDate(subscription.currentPeriodEnd)}`
                     : "Awaiting a confirmed payment period"}
                 </p>
               </div>
-              <div className="flex flex-col gap-2">
+              <div className={styles.actions}>
+                <ActionLink variant="ghost" href="/pricing">
+                  View plans
+                </ActionLink>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   disabled={openingPortal}
                   onClick={openPortal}
                 >
-                  {openingPortal ? "Opening…" : "Manage billing & invoices"}
-                </Button>
-                <Button asChild variant="ghost">
-                  <Link href="/pricing">View plans</Link>
+                  {openingPortal ? "Opening…" : "Manage billing and invoices"}
                 </Button>
               </div>
             </div>
           ) : (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <p className="text-slate-900 font-medium">Free plan</p>
-                <p className="text-sm text-slate-500 mt-1">
+            <div className={styles.plan}>
+              <div className={styles.planText}>
+                <div className={styles.planName}>
+                  <strong>Free plan</strong>
+                </div>
+                <p className={styles.period}>
                   View available plans and their current features.
                 </p>
               </div>
-              <Button asChild className="bg-primary hover:bg-primary">
-                <Link href="/pricing">View plans</Link>
+              <div className={styles.actions}>
+                <ActionLink variant="primary" href="/pricing">
+                  View plans
+                </ActionLink>
+              </div>
+            </div>
+          )}
+        </div>
+      </Widget>
+      <Widget title="Payment history" description="Newest first">
+        {loading ? (
+          <div className={`ds-widget-body ${styles.skeleton}`}>
+            {[1, 2, 3].map((i) => (
+              <span key={i} className="ds-skeleton" />
+            ))}
+          </div>
+        ) : !payments || payments.length === 0 ? (
+          <Empty title="No payments yet">
+            Your payment history will appear here.
+          </Empty>
+        ) : (
+          <ul className={styles.payments}>
+            {payments.map((p: Payment) => (
+              <li key={p._id}>
+                <div>
+                  <strong>{sentence(p.purpose)}</strong>
+                  <small>
+                    {formatDate(p.createdAt)}
+                    {!p.trustedCheckout ? " · Legacy record, unverified" : ""}
+                  </small>
+                </div>
+                <div className={styles.amount}>
+                  <StatusBadge status={p.status} />
+                  <span>{formatCents(p.amountCents, p.currency)}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {(paymentStatus === "CanLoadMore" ||
+          paymentStatus === "LoadingMore") && (
+          <footer className="ds-widget-footer">
+            {paymentStatus === "CanLoadMore" ? (
+              <Button variant="secondary" onClick={() => loadMore(20)}>
+                Load more payments
               </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Payment history */}
-      <Card>
-        <CardHeader className="pb-4">
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <Receipt className="h-5 w-5 text-slate-500" />
-            Payment History
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          ) : !payments || payments.length === 0 ? (
-            <div className="text-center py-10">
-              <CreditCard className="h-10 w-10 text-slate-300 mx-auto mb-3" />
-              <p className="text-slate-600 font-medium">No payments yet</p>
-              <p className="text-slate-500 text-sm mt-1">
-                Your payment history will appear here.
-              </p>
-            </div>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {payments.map((p) => (
-                <li
-                  key={p._id}
-                  className="py-3 flex items-center justify-between gap-4"
-                >
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-slate-900 text-sm capitalize">
-                      {p.purpose.replace(/_/g, " ")}
-                    </p>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      {formatDate(p.createdAt)}
-                      {!p.trustedCheckout ? " · Legacy record, unverified" : ""}
-                    </p>
-                  </div>
-                  <div className="text-right flex items-center gap-3">
-                    <StatusBadge status={p.status} />
-                    <span className="text-sm font-semibold text-slate-900 tabular-nums">
-                      {formatCents(p.amountCents, p.currency)}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          {paymentStatus === "CanLoadMore" && (
-            <Button variant="outline" onClick={() => loadMore(20)}>
-              Load more payments
-            </Button>
-          )}
-          {paymentStatus === "LoadingMore" && (
-            <p role="status" className="text-sm text-slate-500">
-              Loading more payments…
-            </p>
-          )}
-        </CardContent>
-      </Card>
+            ) : (
+              <span role="status">Loading more payments…</span>
+            )}
+          </footer>
+        )}
+      </Widget>
     </div>
   );
 }

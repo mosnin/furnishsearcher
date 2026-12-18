@@ -1,0 +1,32 @@
+/*
+ * Brings the shared identity panel onto the dashboard type scale while its
+ * owner restyles the component itself. Scoped to this page only.
+ */
+.identity > section {
+  border: 1px solid var(--ds-line);
+  border-bottom-color: var(--ds-line-strong);
+  border-radius: 12px;
+  background: var(--ds-raised);
+  padding: 16px 18px;
+  box-shadow: 0 1px 0 #00000005;
+}
+.identity h2 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ds-ink, #1d1d1f);
+}
+.identity p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ds-muted);
+  max-width: 72ch;
+}
+.identity p[role="status"] {
+  color: var(--ds-ink, #1d1d1f);
+}
+.identity p:global(.text-amber-800) {
+  color: #8a4b00;
+}
+.identity p:global(.text-xs) {
+  font-size: 11px;
+}

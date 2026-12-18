@@ -1,0 +1,81 @@
+{
+  "listingId": "000000000000000000010006listings",
+  "auth": {
+    "user": {
+      "id": "0000000000000000000000010000user",
+      "name": "Maya Chen",
+      "email": "maya.chen@example.test"
+    }
+  },
+  "results": {
+    "listings:getById": {
+      "_creationTime": 1796914800001.005,
+      "_id": "000000000000000000010006listings",
+      "address": "915 Kenwood Ave",
+      "amenities": [
+        "WiFi",
+        "Washer",
+        "Dryer",
+        "Air conditioning",
+        "Workspace",
+        "Pet Friendly",
+        "Parking",
+        "Utilities Included"
+      ],
+      "approvalStatus": "approved",
+      "approvedRevision": 1,
+      "availableFrom": 1797724800000,
+      "bathrooms": 1,
+      "bedrooms": 2,
+      "canManage": true,
+      "city": "Austin",
+      "createdAt": 1794063600000,
+      "description": "Two-bedroom bungalow under live oaks with a fenced yard, in-unit laundry and a ten-minute drive to downtown hospitals.",
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "000000000000000000000010001users",
+        "createdAt": 1786546800000,
+        "name": "Maya Chen"
+      },
+      "landlordId": "000000000000000000000010001users",
+      "minStay": 1,
+      "parkingIncluded": true,
+      "petFriendly": true,
+      "photoCaptions": [
+        "",
+        ""
+      ],
+      "photoDrafts": [
+        {
+          "caption": "",
+          "url": "/media/globe-hero-poster.jpg"
+        },
+        {
+          "caption": "",
+          "url": "/brand/globe-concept.png"
+        }
+      ],
+      "photos": [
+        "/media/globe-hero-poster.jpg",
+        "/brand/globe-concept.png"
+      ],
+      "price": 3400,
+      "propertyType": "House",
+      "publicId": "FS-204812",
+      "publicationRequested": true,
+      "revision": 1,
+      "state": "TX",
+      "status": "active",
+      "title": "Quiet Travis Heights bungalow",
+      "utilitiesIncluded": true,
+      "views": 0,
+      "zip": "78704"
+    },
+    "media:forEditor": {
+      "enabled": true,
+      "maxVideos": 1,
+      "videos": []
+    }
+  }
+}

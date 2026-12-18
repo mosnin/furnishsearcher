@@ -1,0 +1,11 @@
+/* Cards on the same row share a height; footers sit on the bottom edge. */
+.grid.grid {
+  align-items: stretch;
+}
+.grid > :global(.ds-panel) {
+  display: flex;
+  flex-direction: column;
+}
+.grid > :global(.ds-panel) > :global(.ds-widget-footer) {
+  margin-top: auto;
+}

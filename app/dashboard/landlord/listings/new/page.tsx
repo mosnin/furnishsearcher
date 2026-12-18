@@ -5,27 +5,30 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useMutation, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { PROPERTY_TYPES, OWNER_AMENITIES } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { OWNER_AMENITIES } from "@/lib/utils";
+import { Button, CheckField, Input } from "@/components/ui-system/primitives";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { ListingPhotoEditor } from "@/components/listing-photo-editor";
 import { photoAssetsFromDrafts, type PhotoDraft } from "@/lib/photos";
-
-import wizard from "@/components/onboardingwizard.module.css";
+import {
+  AmenityGrid,
+  ChoiceField,
+  Field,
+  FieldRow,
+  FormNote,
+  ListingFormShell,
+  ReviewList,
+  ToggleRow,
+  listingFormStyles as ui,
+} from "@/components/listing-form";
+import {
+  BATHROOM_OPTIONS,
+  BEDROOM_OPTIONS,
+  MIN_STAY_OPTIONS,
+  PROPERTY_TYPE_OPTIONS,
+} from "@/lib/listing-form-options";
 
 import { ListingDetailsEditor } from "@/components/listing-details-editor";
 import {
@@ -110,10 +113,6 @@ const STEPS = [
   },
 ];
 
-const BATHROOM_OPTIONS = [
-  0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8,
-];
-
 const initialForm: FormData = {
   details: emptyListingDetails(),
   title: "",
@@ -136,26 +135,15 @@ const initialForm: FormData = {
   photos: [],
 };
 
-function StepIndicator({ currentStep }: { currentStep: number }) {
-  return (
-    <div
-      className={wizard.progress}
-      role="progressbar"
-      aria-label="Listing setup"
-      aria-valuemin={1}
-      aria-valuemax={STEPS.length}
-      aria-valuenow={currentStep}
-    >
-      {STEPS.map((item) => (
-        <span key={item.id} data-active={item.id <= currentStep} />
-      ))}
-    </div>
-  );
-}
-
 export default function NewListingPage() {
   return (
-    <Suspense fallback={<p className="p-6">Loading rental form…</p>}>
+    <Suspense
+      fallback={
+        <p className="ds-caption" role="status">
+          Loading rental form…
+        </p>
+      }
+    >
       <NewListingForm />
     </Suspense>
   );
@@ -200,43 +188,43 @@ function NewListingForm() {
   function validateStep(): boolean {
     if (step === 1) {
       if (!form.title.trim()) {
-        toast.error("Title is required");
+        toast.error("Add a listing title.");
         return false;
       }
       if (!form.propertyType) {
-        toast.error("Property type is required");
+        toast.error("Choose a property type.");
         return false;
       }
       if (!form.description.trim()) {
-        toast.error("Description is required");
+        toast.error("Add a property description.");
         return false;
       }
     }
     if (step === 2 && !parent) {
       if (!form.address.trim()) {
-        toast.error("Address is required");
+        toast.error("Enter the street address.");
         return false;
       }
       if (!form.city.trim()) {
-        toast.error("City is required");
+        toast.error("Enter the city.");
         return false;
       }
       if (!form.state.trim()) {
-        toast.error("State is required");
+        toast.error("Enter the state.");
         return false;
       }
       if (!form.zip.trim()) {
-        toast.error("ZIP code is required");
+        toast.error("Enter the ZIP code.");
         return false;
       }
     }
     if (step === 6) {
       if (!form.price || form.price <= 0) {
-        toast.error("Valid price is required");
+        toast.error("Enter a monthly rent above $0.");
         return false;
       }
       if (!form.availableFrom) {
-        toast.error("Available from date is required");
+        toast.error("Choose the date the home is available.");
         return false;
       }
     }
@@ -244,9 +232,7 @@ function NewListingForm() {
       try {
         validateListingDetails(form.details);
       } catch (error) {
-        toast.error(
-          errorMessage(error, "Review the property details."),
-        );
+        toast.error(errorMessage(error, "Review the property details."));
         return false;
       }
     }
@@ -254,7 +240,12 @@ function NewListingForm() {
   }
 
   const heading = useRef<HTMLHeadingElement>(null);
+  const shownStep = useRef(step);
   useEffect(() => {
+    // Move focus to the heading only when the step actually changes, so the
+    // first render (run twice under Strict Mode) leaves focus alone.
+    if (shownStep.current === step) return;
+    shownStep.current = step;
     heading.current?.focus();
   }, [step]);
 
@@ -268,7 +259,7 @@ function NewListingForm() {
 
   async function handleSubmit() {
     if (!convexUser?._id) {
-      toast.error("User not found. Please try again.");
+      toast.error("Your account is still loading. Try again in a moment.");
       return;
     }
     if (
@@ -331,445 +322,300 @@ function NewListingForm() {
     }
   }
 
+  const current = STEPS[step - 1];
+  const locked = !!parent;
   return (
-    <div className={wizard.shell}>
-      {parent && (
-        <section className="rounded-xl border p-4 space-y-3 mb-6">
-          <h2 className="font-semibold">
-            Add a rental space at {property?.title ?? "this property"}
-          </h2>
-          <p>
-            {property?.address}, {property?.city}, {property?.state}{" "}
-            {property?.zip}
-          </p>
-          <p className="text-sm">
-            This space inherits the shared address and map area. Add its own
-            photos, rent, amenities and availability below. Each unit uses one
-            active listing slot.
-          </p>
-          {property?.issues.map((issue) => (
-            <p key={issue} role="alert">
-              {issue}
-            </p>
-          ))}
-          <Label htmlFor="unit-name">Unit name</Label>
-          <Input
-            id="unit-name"
-            maxLength={80}
-            value={unitName}
-            onChange={(e) => setUnitName(e.target.value)}
-            placeholder="Garden suite or upstairs bedroom"
-          />
-          <label className="flex gap-2">
-            <input
-              type="checkbox"
-              checked={independentSpace}
-              onChange={(e) => setIndependentSpace(e.target.checked)}
-            />
-            This is a distinct space that can be rented independently.
-          </label>
-        </section>
-      )}
-      <div className={wizard.top}>
-        <div>
-          <p className={wizard.eyebrow}>
-            Your property · Step {step} of {STEPS.length}
-          </p>
-          <h1 ref={heading} tabIndex={-1} className={wizard.heading}>
-            {STEPS[step - 1].label}
-          </h1>
-          <p className={wizard.intro}>{STEPS[step - 1].description}</p>
-        </div>
-        <Button asChild variant="ghost">
-          <Link href="/dashboard/landlord">Close</Link>
-        </Button>
-      </div>
-      <StepIndicator currentStep={step} />
-      <Card className={wizard.surface}>
-        <CardContent>
-          <div key={step} className={wizard.step}>
-            {/* Step 1 — Basic Info */}
-            {step === 1 && (
-              <div className="space-y-5">
-                <div className="space-y-2">
-                  <Label htmlFor="title">Listing Title *</Label>
-                  <Input
-                    id="title"
-                    placeholder="e.g. Modern 2BR Apartment in Downtown Austin"
-                    value={form.title}
-                    onChange={(e) => update("title", e.target.value)}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="propertyType">Property Type *</Label>
-                  <Select
-                    value={form.propertyType}
-                    onValueChange={(v) => update("propertyType", v)}
-                  >
-                    <SelectTrigger id="propertyType">
-                      <SelectValue placeholder="Select property type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PROPERTY_TYPES.map((t) => (
-                        <SelectItem key={t} value={t}>
-                          {t}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="description">Description *</Label>
-                  <Textarea
-                    id="description"
-                    placeholder="Describe your property — what makes it special, nearby amenities, neighborhood vibe…"
-                    rows={5}
-                    value={form.description}
-                    onChange={(e) => update("description", e.target.value)}
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Step 2 — Location */}
-            {step === 2 && parent && (
-              <p className="p-4">
-                Shared address: {property?.address}, {property?.city},{" "}
-                {property?.state} {property?.zip}.{" "}
-                <Link
-                  className="underline"
-                  href={`/dashboard/landlord/listings/${property?.primaryListingId ?? parent}/location`}
-                >
-                  Manage property location
-                </Link>
+    <ListingFormShell
+      eyebrow={`Your property · Step ${step} of ${STEPS.length}`}
+      title={current.label}
+      description={current.description}
+      step={step}
+      steps={STEPS.length}
+      closeHref="/dashboard/landlord/listings"
+      headingRef={heading}
+      notice={
+        parent ? (
+          <section className={ui.notice}>
+            <h2>Add a rental space at {property?.title ?? "this property"}</h2>
+            {property && (
+              <p>
+                {property.address}, {property.city}, {property.state}{" "}
+                {property.zip}
               </p>
             )}
-            {step === 2 && !parent && (
-              <div className="space-y-5">
-                <div className="space-y-2">
-                  <Label htmlFor="address">Street Address *</Label>
-                  <Input
-                    id="address"
-                    placeholder="123 Main St, Apt 4B"
-                    value={form.address}
-                    onChange={(e) => update("address", e.target.value)}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="city">City *</Label>
-                    <Input
-                      id="city"
-                      placeholder="Austin"
-                      value={form.city}
-                      onChange={(e) => update("city", e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="state">State *</Label>
-                    <Input
-                      id="state"
-                      placeholder="TX"
-                      maxLength={2}
-                      value={form.state}
-                      onChange={(e) =>
-                        update("state", e.target.value.toUpperCase())
-                      }
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2 max-w-xs">
-                  <Label htmlFor="zip">ZIP Code *</Label>
-                  <Input
-                    id="zip"
-                    placeholder="78701"
-                    maxLength={10}
-                    value={form.zip}
-                    onChange={(e) => update("zip", e.target.value)}
-                  />
-                </div>
-              </div>
-            )}
+            <FormNote>
+              This space inherits the shared address and map area. Add its own
+              photos, rent, amenities and availability below. Each unit uses one
+              active listing slot.
+            </FormNote>
+            {property?.issues.map((issue) => (
+              <p key={issue} role="alert" className={ui.alert}>
+                {issue}
+              </p>
+            ))}
+            <Field label="Unit name">
+              <Input
+                maxLength={80}
+                value={unitName}
+                onChange={(e) => setUnitName(e.target.value)}
+                placeholder="Garden suite or upstairs bedroom"
+              />
+            </Field>
+            <CheckField
+              checked={independentSpace}
+              onCheckedChange={setIndependentSpace}
+            >
+              This is a distinct space that can be rented independently.
+            </CheckField>
+          </section>
+        ) : undefined
+      }
+      footer={
+        <>
+          {step > 1 && (
+            <Button variant="secondary" onClick={prevStep} disabled={photoBusy}>
+              <CaretLeft size={14} />
+              Back
+            </Button>
+          )}
+          {step < STEPS.length ? (
+            <Button onClick={nextStep} disabled={photoBusy}>
+              Continue
+              <CaretRight size={14} />
+            </Button>
+          ) : (
+            <Button onClick={handleSubmit} disabled={submitting || photoBusy}>
+              {submitting ? "Creating…" : "Save property draft"}
+            </Button>
+          )}
+        </>
+      }
+    >
+      {step === 1 && (
+        <>
+          <Field label="Listing title">
+            <Input
+              placeholder="Modern two-bedroom apartment in downtown Austin"
+              value={form.title}
+              onChange={(e) => update("title", e.target.value)}
+            />
+          </Field>
+          <ChoiceField
+            label="Property type"
+            value={form.propertyType}
+            onValueChange={(v) => update("propertyType", v)}
+            options={PROPERTY_TYPE_OPTIONS}
+            placeholder="Choose a property type"
+          />
+          <Field label="Description">
+            <Textarea
+              placeholder="What makes the home comfortable for a monthly stay: the spaces, the neighborhood and what is close by."
+              rows={6}
+              value={form.description}
+              onChange={(e) => update("description", e.target.value)}
+            />
+          </Field>
+        </>
+      )}
 
-            {/* Step 3 — Details */}
-            {step === 3 && (
-              <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="bedrooms">Bedrooms *</Label>
-                    <Select
-                      value={String(form.bedrooms)}
-                      onValueChange={(v) => update("bedrooms", Number(v))}
-                    >
-                      <SelectTrigger id="bedrooms">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-                          <SelectItem key={n} value={String(n)}>
-                            {n} {n === 1 ? "bedroom" : "bedrooms"}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="bathrooms">Bathrooms *</Label>
-                    <Select
-                      value={String(form.bathrooms)}
-                      onValueChange={(v) => update("bathrooms", Number(v))}
-                    >
-                      <SelectTrigger id="bathrooms">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {BATHROOM_OPTIONS.map((n) => (
-                          <SelectItem key={n} value={String(n)}>
-                            {n} {n === 1 ? "bathroom" : "bathrooms"}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </div>
-            )}
+      {step === 2 && locked && (
+        <p>
+          Shared address: {property?.address}, {property?.city},{" "}
+          {property?.state} {property?.zip}.{" "}
+          <Link
+            className={ui.inlineLink}
+            href={`/dashboard/landlord/listings/${property?.primaryListingId ?? parent}/location`}
+          >
+            Manage property location
+          </Link>
+        </p>
+      )}
+      {step === 2 && !locked && (
+        <>
+          <Field label="Street address">
+            <Input
+              placeholder="123 Main St, Apt 4B"
+              value={form.address}
+              onChange={(e) => update("address", e.target.value)}
+            />
+          </Field>
+          <FieldRow>
+            <Field label="City">
+              <Input
+                placeholder="Austin"
+                value={form.city}
+                onChange={(e) => update("city", e.target.value)}
+              />
+            </Field>
+            <Field label="State">
+              <Input
+                placeholder="TX"
+                maxLength={2}
+                value={form.state}
+                onChange={(e) => update("state", e.target.value.toUpperCase())}
+              />
+            </Field>
+          </FieldRow>
+          <Field label="ZIP code" className={ui.narrow}>
+            <Input
+              placeholder="78701"
+              maxLength={10}
+              inputMode="numeric"
+              value={form.zip}
+              onChange={(e) => update("zip", e.target.value)}
+            />
+          </Field>
+        </>
+      )}
 
-            {/* Step 4 — Features */}
-            {step === 4 && (
-              <div className="space-y-6">
-                {/* Toggles */}
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between py-3 border-b border-slate-100">
-                    <div>
-                      <p className="text-sm font-medium text-slate-900">
-                        Pet Friendly
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        Cats and/or dogs allowed
-                      </p>
-                    </div>
-                    <Switch
-                      aria-label="Pet Friendly"
-                      checked={form.petFriendly}
-                      onCheckedChange={(v) => update("petFriendly", v)}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between py-3 border-b border-slate-100">
-                    <div>
-                      <p className="text-sm font-medium text-slate-900">
-                        Utilities Included
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        Electric, gas, water included in rent
-                      </p>
-                    </div>
-                    <Switch
-                      aria-label="Utilities Included"
-                      checked={form.utilitiesIncluded}
-                      onCheckedChange={(v) => update("utilitiesIncluded", v)}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between py-3 border-b border-slate-100">
-                    <div>
-                      <p className="text-sm font-medium text-slate-900">
-                        Parking Included
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        Off-street or garage parking available
-                      </p>
-                    </div>
-                    <Switch
-                      aria-label="Parking Included"
-                      checked={form.parkingIncluded}
-                      onCheckedChange={(v) => update("parkingIncluded", v)}
-                    />
-                  </div>
-                </div>
+      {step === 3 && (
+        <FieldRow>
+          <ChoiceField
+            label="Bedrooms"
+            value={String(form.bedrooms)}
+            onValueChange={(v) => update("bedrooms", Number(v))}
+            options={BEDROOM_OPTIONS}
+          />
+          <ChoiceField
+            label="Bathrooms"
+            value={String(form.bathrooms)}
+            onValueChange={(v) => update("bathrooms", Number(v))}
+            options={BATHROOM_OPTIONS}
+          />
+        </FieldRow>
+      )}
 
-                {/* Amenities grid */}
-                <div>
-                  <p className="text-sm font-medium text-slate-900 mb-3">
-                    Amenities
-                  </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {OWNER_AMENITIES.map((amenity) => (
-                      <label
-                        key={amenity}
-                        className="flex items-center gap-2.5 cursor-pointer"
-                      >
-                        <Checkbox
-                          id={amenity}
-                          checked={form.amenities.includes(amenity)}
-                          onCheckedChange={() => toggleAmenity(amenity)}
-                        />
-                        <span className="text-sm text-slate-700">
-                          {amenity}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Step 5 — Photos */}
-            {step === 5 && (
-              <div className="space-y-5">
-                <ListingPhotoEditor
-                  photos={form.photos}
-                  onChange={(photos) => update("photos", photos)}
-                  busy={photoBusy}
-                  onBusyChange={setPhotoBusy}
-                />
-              </div>
-            )}
-            {step === 6 && (
-              <div className="space-y-5">
-                {" "}
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="price">Monthly Price (USD) *</Label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
-                        $
-                      </span>
-                      <Input
-                        id="price"
-                        type="number"
-                        min={1}
-                        step={1}
-                        placeholder="2500"
-                        className="pl-7"
-                        value={form.price || ""}
-                        onChange={(e) =>
-                          update("price", Number(e.target.value))
-                        }
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="maxOccupancy">
-                      Maximum occupants (optional)
-                    </Label>
-                    <Input
-                      id="maxOccupancy"
-                      type="number"
-                      min={1}
-                      max={30}
-                      value={form.maxOccupancy}
-                      onChange={(e) => update("maxOccupancy", e.target.value)}
-                      placeholder="Not specified"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="minStay">Minimum Stay (months)</Label>
-                    <Select
-                      value={String(form.minStay)}
-                      onValueChange={(v) => update("minStay", Number(v))}
-                    >
-                      <SelectTrigger id="minStay">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => (
-                          <SelectItem key={n} value={String(n)}>
-                            {n} {n === 1 ? "month" : "months"}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div className="space-y-2 max-w-xs">
-                  <Label htmlFor="availableFrom">Available From *</Label>
-                  <Input
-                    id="availableFrom"
-                    type="date"
-                    value={form.availableFrom}
-                    onChange={(e) => update("availableFrom", e.target.value)}
-                  />
-                </div>
-              </div>
-            )}
-            {step === 7 && (
-              <div className="space-y-5">
-                {" "}
-                <ListingDetailsEditor
-                  value={form.details}
-                  onChange={(details) => update("details", details)}
-                />
-              </div>
-            )}
-            {step === 8 && (
-              <div>
-                <dl className={wizard.review}>
-                  {[
-                    ["Property", form.title],
-                    ["Type", form.propertyType],
-                    [
-                      "Location",
-                      parent
-                        ? `${property?.address}, ${property?.city}`
-                        : `${form.address}, ${form.city}, ${form.state} ${form.zip}`,
-                    ],
-                    [
-                      "Rooms",
-                      `${form.bedrooms} bedrooms · ${form.bathrooms} bathrooms`,
-                    ],
-                    [
-                      "Monthly rent",
-                      new Intl.NumberFormat("en-US", {
-                        style: "currency",
-                        currency: "USD",
-                      }).format(form.price),
-                    ],
-                    [
-                      "Minimum stay",
-                      `${form.minStay} month${form.minStay === 1 ? "" : "s"}`,
-                    ],
-                    ["Available from", form.availableFrom],
-                    ["Photos", String(form.photos.length)],
-                    ["Amenities", form.amenities.join(", ") || "None selected"],
-                  ].map(([label, value]) => (
-                    <div key={label}>
-                      <dt>{label}</dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <p className={wizard.note}>
-                  You can edit this draft before requesting publication. Address
-                  verification and publication requirements still apply.
-                </p>
-              </div>
-            )}
+      {step === 4 && (
+        <>
+          <div className={ui.toggles}>
+            <ToggleRow
+              title="Pet friendly"
+              description="Cats or dogs are allowed"
+              checked={form.petFriendly}
+              onCheckedChange={(v) => update("petFriendly", v)}
+            />
+            <ToggleRow
+              title="Utilities included"
+              description="Electricity, gas and water are included in rent"
+              checked={form.utilitiesIncluded}
+              onCheckedChange={(v) => update("utilitiesIncluded", v)}
+            />
+            <ToggleRow
+              title="Parking included"
+              description="Off-street or garage parking is available"
+              checked={form.parkingIncluded}
+              onCheckedChange={(v) => update("parkingIncluded", v)}
+            />
           </div>
-        </CardContent>
-      </Card>
+          <AmenityGrid
+            options={OWNER_AMENITIES}
+            selected={form.amenities}
+            onToggle={toggleAmenity}
+          />
+        </>
+      )}
 
-      {/* Navigation buttons */}
-      <div className={wizard.navigation}>
-        <Button
-          variant="outline"
-          onClick={prevStep}
-          disabled={step === 1 || photoBusy}
-        >
-          <ChevronLeft className="h-4 w-4 mr-1" />
-          Back
-        </Button>
+      {step === 5 && (
+        <ListingPhotoEditor
+          photos={form.photos}
+          onChange={(photos) => update("photos", photos)}
+          busy={photoBusy}
+          onBusyChange={setPhotoBusy}
+        />
+      )}
 
-        {step < STEPS.length ? (
-          <Button onClick={nextStep} disabled={photoBusy}>
-            Continue
-            <ChevronRight className="h-4 w-4 ml-1" />
-          </Button>
-        ) : (
-          <Button onClick={handleSubmit} disabled={submitting || photoBusy}>
-            {submitting ? "Creating…" : "Save property draft"}
-          </Button>
-        )}
-      </div>
-    </div>
+      {step === 6 && (
+        <>
+          <FieldRow>
+            <Field label="Monthly rent (USD)">
+              <span className={ui.money}>
+                <span aria-hidden="true">$</span>
+                <Input
+                  type="number"
+                  min={1}
+                  step={1}
+                  inputMode="numeric"
+                  placeholder="2500"
+                  value={form.price || ""}
+                  onChange={(e) => update("price", Number(e.target.value))}
+                />
+              </span>
+            </Field>
+            <ChoiceField
+              label="Minimum stay"
+              value={String(form.minStay)}
+              onValueChange={(v) => update("minStay", Number(v))}
+              options={MIN_STAY_OPTIONS}
+            />
+          </FieldRow>
+          <FieldRow>
+            <Field label="Available from">
+              <Input
+                type="date"
+                value={form.availableFrom}
+                onChange={(e) => update("availableFrom", e.target.value)}
+              />
+            </Field>
+            <Field label="Maximum occupants" optional>
+              <Input
+                type="number"
+                min={1}
+                max={30}
+                value={form.maxOccupancy}
+                onChange={(e) => update("maxOccupancy", e.target.value)}
+                placeholder="Not specified"
+              />
+            </Field>
+          </FieldRow>
+        </>
+      )}
+
+      {step === 7 && (
+        <ListingDetailsEditor
+          value={form.details}
+          onChange={(details) => update("details", details)}
+        />
+      )}
+
+      {step === 8 && (
+        <>
+          <ReviewList
+            rows={[
+              ["Property", form.title],
+              ["Type", form.propertyType],
+              [
+                "Location",
+                parent
+                  ? `${property?.address}, ${property?.city}`
+                  : `${form.address}, ${form.city}, ${form.state} ${form.zip}`,
+              ],
+              [
+                "Rooms",
+                `${form.bedrooms === 0 ? "Studio" : `${form.bedrooms} bedroom${form.bedrooms === 1 ? "" : "s"}`} · ${form.bathrooms} bathroom${form.bathrooms === 1 ? "" : "s"}`,
+              ],
+              [
+                "Monthly rent",
+                new Intl.NumberFormat("en-US", {
+                  style: "currency",
+                  currency: "USD",
+                }).format(form.price),
+              ],
+              [
+                "Minimum stay",
+                `${form.minStay} month${form.minStay === 1 ? "" : "s"}`,
+              ],
+              ["Available from", form.availableFrom || "Not set"],
+              ["Photos", String(form.photos.length)],
+              ["Amenities", form.amenities.join(", ") || "None selected"],
+            ]}
+          />
+          <FormNote>
+            You can edit this draft before requesting publication. Address
+            verification and publication requirements still apply. Add a video
+            tour from the edit page once the draft is saved.
+          </FormNote>
+        </>
+      )}
+    </ListingFormShell>
   );
 }
