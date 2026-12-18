@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui-system/primitives";
 import { formatPrice } from "@/lib/utils";
+import { amenityLabel } from "../../lib/search-options";
 import {
   Barbell,
   Car,
@@ -62,23 +63,7 @@ export function amenityIcon(name: string): Icon {
   );
 }
 
-/** Acronyms and brand spellings kept as written when a label is sentence-cased. */
-const KEEP_CASE = /^(?:[A-Z0-9]+|WiFi)$/;
-
-/**
- * Display label for an amenity in Globe's sentence case. The search catalogue
- * stores Title Case values ("Pet Friendly", "Utilities Included"); they are shown
- * as "Pet friendly" and "Utilities included". Acronyms ("TV", "WiFi") keep their
- * case, and a label an owner typed in lower case is left as written.
- */
-export function amenityLabel(name: string): string {
-  let first = true;
-  return name.replace(/[A-Za-z0-9][A-Za-z0-9]*/g, (word) => {
-    const keep = first || KEEP_CASE.test(word);
-    first = false;
-    return keep ? word : word.charAt(0).toLowerCase() + word.slice(1);
-  });
-}
+export { amenityLabel };
 
 export function PropertySectionNav({
   price,

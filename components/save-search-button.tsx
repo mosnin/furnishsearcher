@@ -7,6 +7,7 @@ import { useQuery, useMutation } from "convex/react";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
+import { propertyTypeLabel } from "@/lib/search-options";
 import {
   Dialog,
   DialogContent,
@@ -154,7 +155,7 @@ export default function SaveSearchButton(filters: SearchFilters) {
               )}
               {propertyType && (
                 <span className="text-xs bg-slate-100 text-slate-600 rounded-full px-2.5 py-1 font-medium">
-                  {propertyType}
+                  {propertyTypeLabel(propertyType)}
                 </span>
               )}
               {petFriendly && (

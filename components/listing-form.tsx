@@ -6,6 +6,7 @@ import { Switch } from "@base-ui/react/switch";
 import { CaretDown, Check, X } from "@phosphor-icons/react";
 import { ActionLink, CheckField } from "@/components/ui-system/primitives";
 import { cn } from "@/lib/utils";
+import { amenityLabel } from "@/lib/search-options";
 import styles from "./listing-form.module.css";
 
 /**
@@ -220,7 +221,7 @@ export function AmenityGrid({
             checked={selected.includes(amenity)}
             onCheckedChange={() => onToggle(amenity)}
           >
-            {amenity}
+            {amenityLabel(amenity)}
           </CheckField>
         ))}
       </div>

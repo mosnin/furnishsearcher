@@ -10,6 +10,7 @@ import { marketScope, MIN_MARKET_CONTRIBUTORS, type Bucket } from "@/lib/market-
 import { US_STATES } from "@/lib/locations";
 import { buildSearchUrl } from "@/lib/search";
 import { errorMessage } from "@/lib/errors";
+import { amenityLabel, propertyTypeLabel } from "@/lib/search-options";
 
 const LABELS: Record<string, string> = {
   search: "Recorded searches",
@@ -63,7 +64,11 @@ function Breakdown({
             {rows.map((row) => (
               <tr key={row.key}>
                 <th scope="row">
-                  {row.key}
+                  {dimension === "amenity"
+                    ? amenityLabel(row.key)
+                    : dimension === "type"
+                      ? propertyTypeLabel(row.key)
+                      : row.key}
                   <span aria-hidden="true" className="w-market-bar">
                     <span style={{ width: `${(row.count / max) * 100}%` }} />
                   </span>
