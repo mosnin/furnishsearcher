@@ -5,21 +5,18 @@ import { usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { ListingCard } from "@/components/listing-card";
 import { ActionLink, Empty } from "@/components/ui-system/primitives";
+import { CardSkeleton, Reveal } from "@/components/public-experience/motion";
 export default function FeaturedListings() {
   const strip = useRef<HTMLDivElement>(null);
   const { results: listings, status } = usePaginatedQuery(api.search.listings, {sort:"newest"}, {initialNumItems: 36});
   return (
     <section className="w-property-showcase">
-      <header className="w-showcase-header"><h2>Find your next monthly stay</h2><div><button className="w-icon-button" aria-label="Previous properties" onClick={()=>strip.current?.scrollBy({left:-strip.current.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}><CaretLeft size={19}/></button><button className="w-icon-button" aria-label="Next properties" onClick={()=>strip.current?.scrollBy({left:strip.current.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}><CaretRight size={19}/></button></div></header>
+      <Reveal as="header" className="w-showcase-header"><h2>Find your next monthly stay</h2><div><button className="w-icon-button" aria-label="Previous properties" onClick={()=>strip.current?.scrollBy({left:-strip.current.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}><CaretLeft size={19}/></button><button className="w-icon-button" aria-label="Next properties" onClick={()=>strip.current?.scrollBy({left:strip.current.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}><CaretRight size={19}/></button></div></Reveal>
       {status === "LoadingFirstPage" ? (
-        <div className="w-property-strip" ref={strip}>
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="public-rental-card">
-              <div className="public-rental-image animate-pulse" />
-              <div className="public-rental-body">
-                <p>Loading rental…</p>
-              </div>
-            </div>
+        <div className="w-property-strip" ref={strip} role="status">
+          <span className="sr-only">Loading rentals…</span>
+          {Array.from({ length: 5 }, (_, i) => (
+            <CardSkeleton key={i} />
           ))}
         </div>
       ) : !listings.length ? (

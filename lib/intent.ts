@@ -101,7 +101,7 @@ const STOPWORDS = new Set(
     "i im i'm me my we our us want wants looking look find need needs show give get " +
     "some any something somewhere place places spot rental rentals rent renting " +
     "furnished monthly mid midterm mid-term term long short stay stays staying lease " +
-    "please that which who has have having it its this these those there " +
+    "please that which who has have having it its this these those there mentioning mentions " +
     "nice great beautiful lovely good best perfect amazing really very super " +
     "bed beds bath baths per mo month months week weeks " +
     "+ - $ / , . ok okay allowed welcome friendly included"
@@ -482,9 +482,12 @@ export function describeIntent(f: SearchFilters): string {
       t === "Room" ? "room for rent" : t.toLowerCase(),
     ),
   ];
-  if (f.text) words.push(f.text);
-  if (!words.length) return place;
   const head = words.join(" ");
-  const sentence = place ? `${head} in ${place}` : head;
+  let sentence = head ? (place ? `${head} in ${place}` : head) : place;
+  // Free words read as what the listing mentions, after the place.
+  if (f.text)
+    sentence = sentence
+      ? `${sentence}, mentioning “${f.text}”`
+      : `Mentioning “${f.text}”`;
   return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }

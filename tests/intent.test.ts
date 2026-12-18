@@ -205,4 +205,15 @@ describe("intent chips and the search URL", () => {
     expect(describeIntent({ city: "Austin", state: "TX" })).toBe("Austin, TX");
     expect(describeIntent({})).toBe("");
   });
+
+  it("describes free words after the place and still parses back", () => {
+    const filters = normalizeSearch(
+      intentFilters(parseIntent("rustic cabin in Arizona with a blue shutters")),
+    );
+    expect(filters.text).toBe("blue shutters");
+    const sentence = describeIntent(filters);
+    expect(sentence).toBe("Rustic cabin in Arizona, mentioning “blue shutters”");
+    expect(normalizeSearch(intentFilters(parseIntent(sentence)))).toEqual(filters);
+    expect(describeIntent({ text: "loft" })).toBe("Mentioning “loft”");
+  });
 });

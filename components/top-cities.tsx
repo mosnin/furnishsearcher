@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Search, MapPin, ChevronDown } from "lucide-react";
+import { MagnifyingGlass as Search, MapPin, CaretDown as ChevronDown } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { TOP_CITIES, STATES, type City } from "@/lib/cities";
 

@@ -1,30 +1,20 @@
 "use client";
+import { describeIntent } from "@/lib/intent";
 import { useState, useMemo, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import {
-  useQuery,
-  useMutation,
-  usePaginatedQuery,
-  useConvexAuth,
-} from "convex/react";
+import { useQuery, useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
 import Link from "next/link";
 import {
-  Search,
+  MagnifyingGlass,
   SlidersHorizontal,
-  Map,
-  List,
-  Heart,
-  Bed,
-  Bath,
-  MapPin,
-  BookmarkPlus,
-} from "lucide-react";
-import { cn, formatPrice } from "@/lib/utils";
+  MapTrifold,
+  ListBullets,
+  BookmarkSimple,
+} from "@phosphor-icons/react";
+import { Switch } from "@base-ui/react/switch";
 import { toast } from "sonner";
-import { RemoveSavedDialog } from "@/components/remove-saved-dialog";
 import { useRentalSearch } from "@/components/use-rental-search";
 import LeafletMap from "@/components/leaflet-map";
 import type { MapListing } from "@/components/map-view";
@@ -34,13 +24,10 @@ import { LocationSearch } from "@/components/location-search";
 import {
   parseSearchParams,
   buildSearchUrl,
-  normalizeSearch,
-  parseDate,
   type SearchFilters,
 } from "@/lib/search";
 import { ListingCard } from "@/components/listing-card";
 import { ListingFilters } from "@/components/listing-filters";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -50,18 +37,38 @@ import {
 } from "@/components/ui/dialog";
 import { useSearchAppearance } from "@/components/use-listing-observation";
 import { AppliedSearchSummary } from "@/components/applied-search-summary";
-import { DAY } from "@/lib/stays";
-import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
+import { useCurrentAccount } from "@/components/auth/use-account";
 import { errorMessage } from "@/lib/errors";
+import {
+  CardSkeletonGrid,
+  NumberPop,
+  useReveal,
+} from "@/components/public-experience/motion";
+import { cn } from "@/lib/utils";
+
 type Listing = FunctionReturnType<typeof api.search.listings>["page"][number];
 type ViewMode = "list" | "map" | "split";
+const PAGE = 24;
 const date = (value?: number) =>
   value === undefined ? "" : new Date(value).toISOString().slice(0, 10);
+const shortDate = (value: number) =>
+  new Date(value).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+const SORTS: { value: NonNullable<SearchFilters["sort"]>; label: string }[] = [
+  { value: "recommended", label: "Recommended" },
+  { value: "newest", label: "Newest" },
+  { value: "price_asc", label: "Price: low to high" },
+  { value: "price_desc", label: "Price: high to low" },
+  { value: "most_viewed", label: "Most viewed" },
+];
+
 function SearchPageInner() {
   const params = useSearchParams(),
-    router = useRouter(),
-    { authUserId: userId } = useAuthState(),
-    { isAuthenticated } = useConvexAuth();
+    router = useRouter();
   const query = params.toString();
   const parsed = useMemo(() => {
     try {
@@ -78,13 +85,6 @@ function SearchPageInner() {
   }, [query]);
   const applied = parsed.filters;
   const [draft, setDraft] = useState(applied),
-    [location, setLocation] = useState(
-      applied.propertyId ??
-        applied.location ??
-        [applied.city, applied.state].filter(Boolean).join(", "),
-    );
-  const [moveIn, setMoveIn] = useState(date(applied.moveIn)),
-    [moveOut, setMoveOut] = useState(date(applied.moveOut)),
     [error, setError] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("split"),
     [selectedListingId, setSelectedListingId] = useState<string | null>(null),
@@ -95,16 +95,14 @@ function SearchPageInner() {
     [saving, setSaving] = useState(false);
   useEffect(() => {
     setDraft(applied);
-    setLocation(
-      applied.propertyId ??
-        applied.location ??
-        [applied.city, applied.state].filter(Boolean).join(", "),
-    );
-    setMoveIn(date(applied.moveIn));
-    setMoveOut(date(applied.moveOut));
     setError("");
     setSelectedListingId(null);
   }, [query]);
+  // Phones start with the list: the map is one tap away instead of below
+  // every card (05 /search, mobile map placement).
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 760px)").matches) setViewMode("list");
+  }, []);
   const user = useCurrentAccount();
   const save = useMutation(api.savedSearches.save);
   const recommendationsReady = useQuery(api.recommendations.status);
@@ -124,60 +122,26 @@ function SearchPageInner() {
   );
   function apply() {
     try {
-      const original =
-        applied.propertyId ??
-        applied.location ??
-        [applied.city, applied.state].filter(Boolean).join(", ");
-      const filters: SearchFilters = {
-        ...draft,
-        ...(location.trim() === original
-          ? {
-              location: applied.location,
-              city: applied.city,
-              state: applied.state,
-              propertyId: applied.propertyId,
-            }
-          : {
-              location: location.trim() || undefined,
-              mapBounds: undefined,
-              nearLatitude: undefined,
-              nearLongitude: undefined,
-              radiusMiles: undefined,
-              nearLabel: undefined,
-              city: undefined,
-              state: undefined,
-              propertyId: undefined,
-              propertyGroupId: undefined,
-            }),
-        moveIn: undefined,
-        moveOut: undefined,
-      };
-      if (moveIn || moveOut) {
-        if (!moveIn || !moveOut) throw new Error("Choose both stay dates.");
-        filters.moveIn = parseDate(moveIn);
-        filters.moveOut = parseDate(moveOut);
-      } else filters.flexibleDays = undefined;
+      const filters: SearchFilters = { ...draft };
+      if (filters.moveIn === undefined || filters.moveOut === undefined) {
+        filters.moveIn = undefined;
+        filters.moveOut = undefined;
+        filters.flexibleDays = undefined;
+      }
       router.push(buildSearchUrl(filters));
       setError("");
       setShowFilters(false);
     } catch (err) {
-      setError(
-        errorMessage(err, "Check your search fields."),
-      );
+      setError(errorMessage(err, "Check your search fields."));
     }
   }
-  function clearDates() {
-    setMoveIn("");
-    setMoveOut("");
-    router.push(
-      buildSearchUrl({
-        ...applied,
-        moveIn: undefined,
-        moveOut: undefined,
-        flexibleDays: undefined,
-      }),
-    );
-  }
+  const go = (filters: SearchFilters) => {
+    try {
+      router.push(buildSearchUrl(filters));
+    } catch (err) {
+      setError(errorMessage(err, "Check your search fields."));
+    }
+  };
   const locationLabel = applied.propertyGroupId
     ? "Rental spaces at this property"
     : applied.propertyId
@@ -213,110 +177,253 @@ function SearchPageInner() {
   );
   const more = status === "CanLoadMore",
     loading =
-      status === "LoadingFirstPage" || preparingRecommendations || preparingMap;
+      (status === "LoadingFirstPage" ||
+        preparingRecommendations ||
+        preparingMap) &&
+      !parsed.error;
+  // Criteria only the Filters dialog sets; the badge counts them.
+  const filterCount =
+    (applied.propertyTypes?.length ?? 0) +
+    (applied.amenities?.length ?? 0) +
+    (applied.tags?.length ?? 0) +
+    Number(
+      applied.minPrice !== undefined || applied.maxPrice !== undefined,
+    ) +
+    Number(applied.bedrooms !== undefined) +
+    Number(applied.bathrooms !== undefined) +
+    Number(applied.petFriendly !== undefined) +
+    Number(applied.utilitiesIncluded !== undefined) +
+    Number(applied.parkingIncluded !== undefined) +
+    Number(applied.nearLatitude !== undefined);
+  const hasTerms = !!(applied.text || applied.tags?.length);
   const loadControl = (
-    <div className="py-5 text-center space-y-2">
+    <div className="w-load-more">
       {more && (
-        <Button variant="outline" onClick={() => loadMore(24)}>
+        <button
+          type="button"
+          className="w-outline-pill"
+          onClick={() => loadMore(PAGE)}
+        >
           {listings.length ? "Load more matches" : "Continue searching"}
-        </Button>
+        </button>
       )}
       {status === "LoadingMore" && (
-        <p role="status" className="text-sm text-slate-500">
-          Searching more properties…
-        </p>
+        <p role="status">Searching more properties…</p>
       )}
-      {more && (
-        <p className="text-xs text-slate-500">
-          More properties remain to be checked against your criteria.
-        </p>
-      )}
+      {more && <p>More properties remain to be checked against your search.</p>}
     </div>
   );
   const grid = (
     <>
       <ListingsGrid
         listings={listings}
-        loading={loading && !parsed.error}
+        loading={loading}
         exhausted={status === "Exhausted"}
         selectedId={selectedListingId}
         onSelect={setSelectedListingId}
-        userId={user?.role === "tenant" ? user._id : undefined}
+        onClear={() =>
+          go({
+            location: applied.location,
+            city: applied.city,
+            state: applied.state,
+            moveIn: applied.moveIn,
+            moveOut: applied.moveOut,
+            flexibleDays: applied.flexibleDays,
+            occupants: applied.occupants,
+          })
+        }
+        canClear={filterCount > 0 || !!applied.text}
+        columns={viewMode === "list" ? 4 : 3}
       />
       {loadControl}
     </>
   );
   return (
     <div className="public-results min-h-screen flex flex-col">
-      <div className="w-search-tools"><button className="w-filter-trigger" aria-expanded={showFilters} onClick={()=>setShowFilters(true)}><SlidersHorizontal size={17}/>Filters</button><button className="w-save-search" disabled={!!parsed.error || (!!user && user.role!=="tenant")} onClick={()=>{if(!user){router.push(`/sign-in?redirect_url=${encodeURIComponent(buildSearchUrl(applied))}`);return;}setSaveName(locationLabel==='All locations'?'My search':locationLabel);setSaveOpen(true);}}>Save search</button><div className="w-view-controls">{(["list","split","map"] as const).map(mode=><button key={mode} aria-label={`${mode} view`} aria-pressed={viewMode===mode} onClick={()=>setViewMode(mode)}>{mode==='map'?<Map size={17}/>:mode==='list'?<List size={17}/>:<span>List & map</span>}</button>)}</div></div>
-      <Dialog open={showFilters} onOpenChange={setShowFilters}><DialogContent className="w-filter-dialog"><DialogHeader><DialogTitle>Filters</DialogTitle><DialogDescription className="sr-only">Refine your monthly rental search.</DialogDescription></DialogHeader><div className="w-filter-scroll">      <div className="mx-auto max-w-screen-2xl w-full px-4 pb-4">
-        <LocationSearch
-          filters={applied}
-          onChange={(filters) => router.push(buildSearchUrl(filters))}
-        />
+      <div className="w-search-tools">
+        <button
+          className="w-filter-trigger"
+          aria-expanded={showFilters}
+          data-count={filterCount || undefined}
+          aria-label={
+            filterCount ? `Filters, ${filterCount} applied` : "Filters"
+          }
+          onClick={() => setShowFilters(true)}
+        >
+          <SlidersHorizontal size={17} />
+          Filters
+        </button>
+        <div className="w-search-actions">
+          <label className="w-sort">
+            <span>Sort</span>
+            <select
+              aria-label="Sort results"
+              value={applied.sort ?? "newest"}
+              disabled={!!parsed.error}
+              onChange={(e) =>
+                go({
+                  ...applied,
+                  sort: e.target.value as SearchFilters["sort"],
+                })
+              }
+            >
+              {SORTS.map((sort) => (
+                <option
+                  key={sort.value}
+                  value={sort.value}
+                  disabled={sort.value === "recommended" && !recommendationsReady}
+                >
+                  {sort.value === "newest" && hasTerms
+                    ? "Best match"
+                    : sort.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!parsed.error && (!user || user.role === "tenant") && (
+            <button
+              type="button"
+              className="w-save-search"
+              onClick={() => {
+                if (!user) {
+                  router.push(
+                    `/sign-in?redirect_url=${encodeURIComponent(buildSearchUrl(applied))}`,
+                  );
+                  return;
+                }
+                setSaveName(
+                  locationLabel === "All locations" ? "My search" : locationLabel,
+                );
+                setSaveOpen(true);
+              }}
+            >
+              <BookmarkSimple size={16} aria-hidden="true" />
+              <span className="w-save-search-label">Save search</span>
+            </button>
+          )}
+          <div className="w-view-controls" role="group" aria-label="Results view">
+            {(["list", "split", "map"] as const).map((mode) => (
+              <button
+                key={mode}
+                aria-label={`${mode} view`}
+                aria-pressed={viewMode === mode}
+                onClick={() => setViewMode(mode)}
+                title={mode === "split" ? "List and map" : `${mode[0].toUpperCase()}${mode.slice(1)} only`}
+              >
+                {mode === "map" ? (
+                  <MapTrifold size={17} />
+                ) : mode === "list" ? (
+                  <ListBullets size={17} />
+                ) : (
+                  <span>List & map</span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
-            <p className="text-xs text-slate-500 mb-3">
-              Approximate property areas for {mapListings.length} loaded
-              matches. {listings.length - mapListings.length} loaded listings
-              have no confirmed map location. Pins may group nearby listings.
-              Distances use these approximate areas, not travel routes.
-            </p>
-<ListingFilters filters={draft} onFilterChange={setDraft} prices={listings.map(l=>l.price)}/></div><div className="w-filter-footer"><button className="w-text-button" onClick={()=>setDraft({location:applied.location,city:applied.city,state:applied.state,propertyId:applied.propertyId,moveIn:applied.moveIn,moveOut:applied.moveOut,flexibleDays:applied.flexibleDays,sort:applied.sort})}>Clear all</button><button className="w-black-button" onClick={apply}>Show results</button></div></DialogContent></Dialog>
-      {(error||parsed.error)&&<p role="alert" className="w-search-error px-6">{error||parsed.error} <Link href="/search">Clear search</Link></p>}
+      <Dialog open={showFilters} onOpenChange={setShowFilters}>
+        <DialogContent className="w-filter-dialog">
+          <DialogHeader>
+            <DialogTitle>Filters</DialogTitle>
+            <DialogDescription className="sr-only">
+              Refine your monthly rental search.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="w-filter-scroll">
+            <LocationSearch
+              filters={applied}
+              onChange={(filters) => {
+                setShowFilters(false);
+                go(filters);
+              }}
+            />
+            <ListingFilters
+              filters={draft}
+              onFilterChange={setDraft}
+              prices={listings.map((l) => l.price)}
+            />
+            {listings.length > 0 && (
+              <p className="w-filter-note">
+                The map shows approximate areas for {mapListings.length} of{" "}
+                {listings.length} loaded matches. Pins may group nearby rentals.
+                Distances use these approximate areas, not travel routes.
+              </p>
+            )}
+          </div>
+          <div className="w-filter-footer">
+            <button
+              className="w-text-button"
+              onClick={() =>
+                setDraft({
+                  location: applied.location,
+                  city: applied.city,
+                  state: applied.state,
+                  propertyId: applied.propertyId,
+                  moveIn: applied.moveIn,
+                  moveOut: applied.moveOut,
+                  flexibleDays: applied.flexibleDays,
+                  occupants: applied.occupants,
+                  text: applied.text,
+                  sort: applied.sort,
+                })
+              }
+            >
+              Clear all
+            </button>
+            <button className="w-black-button" onClick={apply}>
+              Show results
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      {!parsed.error && (
+        <AppliedSearchSummary filters={applied} onChange={go} />
+      )}
+      {(error || parsed.error) && (
+        <p role="alert" className="w-search-error w-results-note">
+          {error || parsed.error} <Link href="/search">Clear search</Link>
+        </p>
+      )}
       <div className="public-results-header mx-auto w-full flex items-center justify-between gap-3">
         <div>
-          <h1 className="font-semibold">
-            {loading && !parsed.error
-              ? "Searching…"
-              : `${listings.length} ${listings.length === 1 ? "match" : "matches"}${more || status === "LoadingMore" ? " loaded" : ""}`}{" "}
-            · {locationLabel}
+          <h1>
+            {loading ? (
+              "Searching…"
+            ) : (
+              <>
+                <NumberPop value={listings.length} />{" "}
+                {listings.length === 1 ? "match" : "matches"}
+                {more || status === "LoadingMore" ? " loaded" : ""}
+              </>
+            )}
+            <span className="w-results-place">
+              {" "}
+              ·{" "}
+              {!applied.propertyId &&
+              !applied.propertyGroupId &&
+              (hasTerms || applied.propertyTypes?.length)
+                ? describeIntent(applied)
+                : locationLabel}
+            </span>
           </h1>
           {applied.moveIn !== undefined && (
-            <p className="text-xs text-slate-500">
-              Requested {date(applied.moveIn)} → {date(applied.moveOut)}
+            <p className="w-results-dates">
+              {shortDate(applied.moveIn)} – {shortDate(applied.moveOut!)}
               {applied.flexibleDays
                 ? ` · ±${applied.flexibleDays} days`
                 : " · Exact dates"}
             </p>
           )}
         </div>
-        <label className="text-xs text-slate-500">
-          Sort
-          <select
-            className="ml-2 rounded-xl border p-2 text-sm bg-white text-slate-700"
-            value={applied.sort ?? "newest"}
-            onChange={(e) =>
-              router.push(
-                buildSearchUrl({
-                  ...applied,
-                  sort: e.target.value as SearchFilters["sort"],
-                }),
-              )
-            }
-          >
-            <option value="recommended" disabled={!recommendationsReady}>
-              Recommended
-            </option>
-            <option value="newest">Newest</option>
-            <option value="price_asc">Price: Low–High</option>
-            <option value="price_desc">Price: High–Low</option>
-            <option value="most_viewed">Most viewed</option>
-          </select>
-        </label>
       </div>
       {preparingMap && (
-        <p
-          className="mx-auto max-w-screen-2xl w-full px-4 pb-4 text-sm text-slate-600"
-          role="status"
-        >
+        <p className="w-results-note" role="status">
           Preparing map search. You can use a list search while it finishes.
         </p>
       )}
       {applied.sort === "recommended" && (
-        <p
-          className="mx-auto max-w-screen-2xl w-full px-4 pb-4 text-sm text-slate-600"
-          role="status"
-        >
+        <p className="w-results-note" role="status">
           {preparingRecommendations
             ? "Preparing recommended order. You can use another sort while it finishes."
             : "Matching rentals ordered by measured reply history, then recency. New rentals start with a neutral score."}
@@ -327,43 +434,39 @@ function SearchPageInner() {
           grid
         ) : (
           <>
-            <div
-              className="w-search-split"
-              style={{ minHeight: "60vh" }}
-            >
-              {viewMode === "split" && <div className="w-search-cards">{grid}</div>}
+            <div className="w-search-split" data-mode={viewMode}>
+              {viewMode === "split" && (
+                <div className="w-search-cards">{grid}</div>
+              )}
               <div className="w-search-map">
-                <div className="flex gap-2 mb-2">
-                  <Button
-                    variant="outline"
+                <div className="w-map-tools">
+                  <button
+                    type="button"
+                    className="w-map-button"
                     disabled={!viewport}
                     onClick={() =>
                       viewport &&
-                      router.push(
-                        buildSearchUrl({
-                          ...applied,
-                          mapBounds: viewport,
-                          city: undefined,
-                          state: undefined,
-                          location: undefined,
-                          propertyId: undefined,
-                        }),
-                      )
+                      go({
+                        ...applied,
+                        mapBounds: viewport,
+                        city: undefined,
+                        state: undefined,
+                        location: undefined,
+                        propertyId: undefined,
+                      })
                     }
                   >
-                    Search this map area
-                  </Button>
+                    <MagnifyingGlass size={15} />
+                    Search this area
+                  </button>
                   {applied.mapBounds && (
-                    <Button
-                      variant="outline"
-                      onClick={() =>
-                        router.push(
-                          buildSearchUrl({ ...applied, mapBounds: undefined }),
-                        )
-                      }
+                    <button
+                      type="button"
+                      className="w-map-button"
+                      onClick={() => go({ ...applied, mapBounds: undefined })}
                     >
                       Clear map area
-                    </Button>
+                    </button>
                   )}
                 </div>
                 <LeafletMap
@@ -401,16 +504,15 @@ function SearchPageInner() {
         )}
       </main>
       <Dialog open={saveOpen} onOpenChange={setSaveOpen}>
-        <DialogContent>
+        <DialogContent className="w-save-dialog">
           <DialogHeader>
             <DialogTitle>Save this search</DialogTitle>
             <DialogDescription>
-              Save every applied filter, including dates, amenities and sorting.
-              Alerts check the same criteria.
+              Every applied filter is saved, including dates, amenities and
+              sorting. Alerts check the same criteria.
             </DialogDescription>
           </DialogHeader>
           <form
-            className="space-y-4"
             onSubmit={async (e) => {
               e.preventDefault();
               if (!user) return;
@@ -425,35 +527,37 @@ function SearchPageInner() {
                 setSaveOpen(false);
                 toast.success("Search saved");
               } catch (err) {
-                toast.error(
-                  errorMessage(err, "Unable to save search."),
-                );
+                toast.error(errorMessage(err, "Unable to save search."));
               } finally {
                 setSaving(false);
               }
             }}
           >
-            <label className="text-sm">
+            <label className="w-field">
               Search name
               <input
                 required
                 maxLength={100}
                 value={saveName}
                 onChange={(e) => setSaveName(e.target.value)}
-                className="block w-full rounded-md border p-2 mt-2"
               />
             </label>
-            <label className="flex gap-2 text-sm">
-              <input
-                type="checkbox"
+            <label className="w-switch-row">
+              <span>
+                Email me about new matches
+                <small>A message when a new rental fits this search.</small>
+              </span>
+              <Switch.Root
+                className="w-switch"
                 checked={emailAlerts}
-                onChange={(e) => setEmailAlerts(e.target.checked)}
-              />
-              Email me about new matching listings
+                onCheckedChange={setEmailAlerts}
+              >
+                <Switch.Thumb className="w-switch-thumb" />
+              </Switch.Root>
             </label>
-            <Button disabled={saving}>
+            <button className="w-black-button" disabled={saving}>
               {saving ? "Saving…" : "Save search"}
-            </Button>
+            </button>
           </form>
         </DialogContent>
       </Dialog>
@@ -462,7 +566,13 @@ function SearchPageInner() {
 }
 export default function SearchPage() {
   return (
-    <Suspense fallback={<div className="p-8">Loading search…</div>}>
+    <Suspense
+      fallback={
+        <div className="public-results-main">
+          <CardSkeletonGrid count={6} columns={3} label="Loading search…" />
+        </div>
+      }
+    >
       <SearchPageInner />
     </Suspense>
   );
@@ -473,49 +583,57 @@ function ListingsGrid({
   exhausted,
   selectedId,
   onSelect,
-  userId,
+  onClear,
+  canClear,
+  columns,
 }: {
   listings: Listing[];
   loading: boolean;
   exhausted: boolean;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
-  userId?: Id<"users">;
+  onClear: () => void;
+  canClear: boolean;
+  columns: number;
 }) {
   if (loading)
     return (
-      <div className="w-results-grid">
-        {Array.from({ length: 6 }, (_, i) => (
-          <div
-            key={i}
-            className="h-72 rounded-2xl bg-slate-200 animate-pulse"
-          />
-        ))}
-      </div>
+      <CardSkeletonGrid
+        count={6}
+        columns={columns}
+        className="w-results-skeleton"
+      />
     );
   if (!listings.length)
     return (
-      <div className="text-center py-16 text-slate-500">
-        <Search className="w-10 h-10 mx-auto mb-3 text-slate-300" />
-        <h2 className="font-semibold">
+      <div className="w-search-empty">
+        <MagnifyingGlass size={32} />
+        <h2>
           {exhausted
-            ? "No matching listings"
+            ? "No matching rentals"
             : "No matches in the properties checked yet"}
         </h2>
-        <p className="text-sm mt-2">
+        <p>
           {exhausted
-            ? "Adjust your dates, location or filters."
+            ? "Try other dates, a wider area or fewer filters."
             : "Continue searching to check more properties."}
         </p>
+        {exhausted && canClear && (
+          <button type="button" className="w-black-button" onClick={onClear}>
+            Clear filters
+          </button>
+        )}
       </div>
     );
   return (
-    <div className="w-results-grid">
-      {listings.map((l) => (
+    <div
+      className={cn("w-results-grid", columns === 4 && "w-results-grid--wide")}
+    >
+      {listings.map((l, index) => (
         <SearchListingCard
           key={l._id}
           listing={l}
-          userId={userId}
+          appended={index >= PAGE}
           selected={selectedId === l._id}
           onSelect={() => onSelect(selectedId === l._id ? null : l._id)}
         />
@@ -523,8 +641,54 @@ function ListingsGrid({
     </div>
   );
 }
-function SearchListingCard({listing,selected,onSelect}:{listing:Listing;selected:boolean;onSelect:()=>void;userId?:Id<"users">}) {
- const appearanceRef=useSearchAppearance(listing._id);
- const stay=new URLSearchParams();if(listing.matchedMoveIn!==undefined){stay.set('moveIn',date(listing.matchedMoveIn));stay.set('moveOut',date(listing.matchedMoveOut));}
- return <article ref={appearanceRef} className="w-search-result" data-selected={selected}><ListingCard listing={listing} href={`/listings/${listing._id}${stay.size?`?${stay}`:''}`}/>{listing.matchedMoveIn!==undefined&&<p className="w-matched-stay">{date(listing.matchedMoveIn)} – {date(listing.matchedMoveOut)}</p>}{listing.distanceMiles!==undefined&&<p className="w-matched-stay">About {listing.distanceMiles.toFixed(1)} miles from your reference</p>}{listing.mapLatitude!==undefined&&<button className="w-show-on-map" aria-pressed={selected} onClick={onSelect}>Show on map</button>}</article>;
+function SearchListingCard({
+  listing,
+  selected,
+  onSelect,
+  appended,
+}: {
+  listing: Listing;
+  selected: boolean;
+  onSelect: () => void;
+  appended: boolean;
+}) {
+  const appearanceRef = useSearchAppearance(listing._id);
+  const revealRef = useReveal<HTMLElement>();
+  const stay = new URLSearchParams();
+  if (listing.matchedMoveIn !== undefined) {
+    stay.set("moveIn", date(listing.matchedMoveIn));
+    stay.set("moveOut", date(listing.matchedMoveOut));
+  }
+  return (
+    <article
+      ref={(node) => {
+        appearanceRef.current = node;
+        // Only results appended by "load more" settle in (01 section 12).
+        if (appended) revealRef.current = node;
+      }}
+      className={cn("w-search-result", appended && "t-reveal")}
+      data-selected={selected}
+    >
+      <ListingCard
+        listing={listing}
+        href={`/listings/${listing._id}${stay.size ? `?${stay}` : ""}`}
+      />
+      {listing.matchedMoveIn !== undefined && (
+        <p className="w-matched-stay">
+          Available {shortDate(listing.matchedMoveIn)} –{" "}
+          {shortDate(listing.matchedMoveOut!)}
+        </p>
+      )}
+      {listing.distanceMiles !== undefined && (
+        <p className="w-matched-stay">
+          About {listing.distanceMiles.toFixed(1)} miles from your reference
+        </p>
+      )}
+      {listing.mapLatitude !== undefined && (
+        <button className="w-show-on-map" aria-pressed={selected} onClick={onSelect}>
+          {selected ? "Shown on map" : "Show on map"}
+        </button>
+      )}
+    </article>
+  );
 }

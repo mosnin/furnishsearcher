@@ -1,8 +1,11 @@
 "use client";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useAction } from "convex/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { Popover } from "@base-ui/react/popover";
+import { Switch } from "@base-ui/react/switch";
+import { ArrowLeft, Sparkle, X } from "@phosphor-icons/react";
 import { api } from "@/convex/_generated/api";
 import {
   normalizeSearch,
@@ -12,16 +15,126 @@ import {
   type SearchFilters,
 } from "@/lib/search";
 import { searchSummary } from "@/lib/guided-search";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  hasIntent,
+  intentChips,
+  intentFilters,
+  parseIntent,
+  removeChip,
+} from "@/lib/intent";
 import { ListingFilters } from "@/components/listing-filters";
 import { LocationSearch } from "@/components/location-search";
+import { DateRangeCalendar } from "@/components/public-experience/search-pill";
 import { useAuthState } from "@/components/auth/use-account";
+import Footer from "@/components/footer";
 import { errorMessage } from "@/lib/errors";
 const date = (value?: number) =>
   value === undefined ? "" : new Date(value).toISOString().slice(0, 10);
 const area = (f: SearchFilters) =>
   f.propertyId ?? f.location ?? [f.city, f.state].filter(Boolean).join(", ");
+const shortDate = (value: string) =>
+  new Date(value + "T12:00:00Z").toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+/** Fields a written request replaces: where to look and what kind of place. */
+const PLACE_CLEARED: SearchFilters = {
+  location: undefined,
+  city: undefined,
+  state: undefined,
+  propertyId: undefined,
+  propertyGroupId: undefined,
+  mapBounds: undefined,
+  nearLatitude: undefined,
+  nearLongitude: undefined,
+  radiusMiles: undefined,
+  nearLabel: undefined,
+  propertyType: undefined,
+  propertyTypes: undefined,
+  tags: undefined,
+  text: undefined,
+};
+function DateFields({
+  moveIn,
+  moveOut,
+  flexibleDays,
+  onDates,
+  onFlexibility,
+}: {
+  moveIn: string;
+  moveOut: string;
+  flexibleDays: number;
+  onDates: (start: string, end: string) => void;
+  onFlexibility: (days: number) => void;
+}) {
+  return (
+    <Popover.Root>
+      <div className="w-date-fields">
+        {(
+          [
+            ["Move-in", moveIn],
+            ["Move-out", moveOut],
+          ] as const
+        ).map(([label, value]) => (
+          <Popover.Trigger
+            key={label}
+            className="w-date-button"
+            data-empty={!value}
+            aria-label={`${label}: ${value ? shortDate(value) : "not set"}`}
+          >
+            <small>{label}</small>
+            <span>{value ? shortDate(value) : "Add date"}</span>
+          </Popover.Trigger>
+        ))}
+      </div>
+      <Popover.Portal>
+        <Popover.Positioner
+          side="bottom"
+          align="start"
+          sideOffset={8}
+          collisionPadding={16}
+          className="w-search-positioner"
+        >
+          <Popover.Popup className="furnish-ui w-search-popover w-guided-dates">
+            <DateRangeCalendar start={moveIn} end={moveOut} onChange={onDates} />
+            <div className="w-date-flex" role="group" aria-label="Date flexibility">
+              {[0, 7, 14, 30].map((n) => (
+                <button
+                  type="button"
+                  key={n}
+                  aria-pressed={flexibleDays === n}
+                  onClick={() => onFlexibility(n)}
+                >
+                  {n ? `±${n} days` : "Exact dates"}
+                </button>
+              ))}
+            </div>
+            <div className="w-date-foot">
+              <span>
+                {moveIn && moveOut
+                  ? `${shortDate(moveIn)} to ${shortDate(moveOut)}`
+                  : "Choose a stay of 30 days or more."}
+              </span>
+              <span>
+                <button
+                  type="button"
+                  className="w-text-button"
+                  disabled={!moveIn && !moveOut}
+                  onClick={() => onDates("", "")}
+                >
+                  Clear
+                </button>{" "}
+                <Popover.Close className="w-black-button">Done</Popover.Close>
+              </span>
+            </div>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
 function AccountSearch() {
   const { isSignedIn, isLoaded: authLoaded } = useAuthState();
   const params = useSearchParams(),
@@ -38,6 +151,7 @@ function AccountSearch() {
   const [moveIn, setMoveIn] = useState(date(initial.moveIn)),
     [moveOut, setMoveOut] = useState(date(initial.moveOut));
   const [description, setDescription] = useState(""),
+    [excluded, setExcluded] = useState<string[]>([]),
     [consent, setConsent] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -68,6 +182,23 @@ function AccountSearch() {
       run.current++;
     };
   }, [probe]);
+  /** The written request read without AI: instant, private and always available. */
+  const reading = useMemo(() => {
+    const text = description.trim().slice(0, 300);
+    if (!text) return null;
+    const parsed = excluded.reduce(
+      (f, key) => removeChip(f, key),
+      intentFilters(parseIntent(text)),
+    );
+    return hasIntent(parsed) ? parsed : null;
+  }, [description, excluded]);
+  const readingChips = reading ? intentChips(reading) : [];
+  function load(filters: SearchFilters) {
+    setDraft(filters);
+    setLocation(area(filters));
+    setMoveIn(date(filters.moveIn));
+    setMoveOut(date(filters.moveOut));
+  }
   function edited() {
     let filters = { ...draft };
     if (location !== area(draft))
@@ -96,6 +227,25 @@ function AccountSearch() {
   } catch (e) {
     reviewError = errorMessage(e, "Review your filters.");
   }
+  function applyReading() {
+    if (!reading) return;
+    // A request that names no place keeps the place already chosen.
+    const places =
+      reading.city || reading.state || reading.location
+        ? PLACE_CLEARED
+        : {
+            propertyType: undefined,
+            propertyTypes: undefined,
+            tags: undefined,
+            text: undefined,
+          };
+    try {
+      load(normalizeSearch({ ...draft, ...places, ...reading }));
+      setError("");
+    } catch (e) {
+      setError(errorMessage(e, "Could not use this request."));
+    }
+  }
   async function submit() {
     const current = ++run.current;
     setBusy(true);
@@ -111,246 +261,223 @@ function AccountSearch() {
         requestId: crypto.randomUUID(),
       });
       if (current !== run.current) return;
-      setDraft(result.filters);
-      setLocation(area(result.filters));
-      setMoveIn(date(result.filters.moveIn));
-      setMoveOut(date(result.filters.moveOut));
+      load(result.filters);
       setUnapplied(result.unapplied);
       setAcknowledged(false);
       setInterpreted(true);
       setChanged(false);
     } catch (e) {
       if (current === run.current)
-        setError(
-          errorMessage(e, "Could not interpret this description."),
-        );
+        setError(errorMessage(e, "Could not interpret this description."));
     } finally {
       if (current === run.current) setBusy(false);
     }
   }
+  const aiReady = !!isSignedIn && !!availability?.available;
   return (
-    <main className="max-w-4xl mx-auto p-4 sm:p-8 space-y-6">
-      <div className="flex justify-between gap-4">
-        <Link href="/" className="font-semibold text-primary">
-          globe
-        </Link>
-        <Link href={buildSearchUrl(initial)} className="underline">
+    <main className="w-guided">
+      <header className="w-guided-head">
+        <div>
+          <h1>Describe your ideal stay</h1>
+          <p>
+            Tell us what you need in your own words. We turn it into search
+            filters you can check and change before you see any listings.
+          </p>
+        </div>
+        <Link href={buildSearchUrl(initial)} className="w-back-link">
+          <ArrowLeft size={16} aria-hidden="true" />
           Standard search
         </Link>
-      </div>
-      <header className="space-y-2">
-        <h1 className="text-3xl font-semibold">Describe your ideal stay</h1>
-        <p className="text-slate-600">
-          Describe one search, review the interpretation, then see real listing
-          matches. You can change every applied filter. This is a search tool
-          with one request at a time.
-        </p>
       </header>
-      <form
-        className="rounded-xl border bg-white p-4 space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        <label className="block font-medium" htmlFor="stay-description">
-          What are you looking for?
-        </label>
-        <textarea
-          id="stay-description"
-          className="w-full min-h-32 rounded-md border p-3"
-          minLength={10}
-          maxLength={2000}
-          required
-          value={description}
-          disabled={busy}
-          onChange={(e) => {
-            setDescription(e.target.value);
-            if (interpreted) setChanged(true);
-          }}
-          placeholder="For example: a pet-friendly one-bedroom in Phoenix, AZ, from May 1 next year for 8 weeks, up to $2,500 per month, with WiFi."
-        />
-        <p className="text-sm text-slate-600">
-          Use USD monthly rent and stays of at least 30 days. Avoid private
-          contact, financial or medical information. AI can misunderstand
-          preferences; review the summary and listing details.
+      <section className="w-guided-section" aria-labelledby="request-heading">
+        <h2 id="request-heading">Your request</h2>
+        <p>
+          For example, a rustic winter cabin in Arizona under $2,500 with
+          parking. Leave out contact, financial or medical details.
         </p>
-        <label className="flex gap-2 text-sm items-start">
-          <input
-            type="checkbox"
-            checked={consent}
-            disabled={busy}
-            onChange={(e) => setConsent(e.target.checked)}
-          />
-          <span>
-            Process my description and current search filters with AI through
-            Convex and its model providers. Standard search works without AI.
-          </span>
-        </label>
-        {authLoaded && !isSignedIn ? (
-          <p role="status" className="text-sm text-gray-700">
-            AI search is for signed-in accounts.{" "}
-            <Link
-              className="underline"
-              href="/sign-in?redirect=%2Fsearch%2Fguided"
-            >
-              Log in
-            </Link>{" "}
-            to use it, or set the filters below and use standard search.
-          </p>
-        ) : availability === null ? (
-          <p role="status">Checking AI availability…</p>
-        ) : !availability.available ? (
-          <p role="status" className="text-sm text-amber-800">
-            AI interpretation is unavailable in this environment. You can set
-            the filters below or use standard search.
-          </p>
-        ) : null}
-        <div className="flex gap-3 flex-wrap">
-          <Button
-            type="submit"
-            disabled={
-              busy ||
-              !consent ||
-              !isSignedIn ||
-              !availability?.available ||
-              description.trim().length < 10
-            }
-          >
-            {busy
-              ? "Interpreting…"
-              : interpreted
-                ? "Refine preferences"
-                : "Review my search"}
-          </Button>
-          <Button
-            variant="outline"
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              run.current++;
-              setDescription("");
-              setDraft({});
-              setLocation("");
-              setMoveIn("");
-              setMoveOut("");
-              setUnapplied([]);
-              setAcknowledged(false);
-              setInterpreted(false);
-              setChanged(false);
-              setError("");
-            }}
-          >
-            Start over
-          </Button>
-        </div>
-        {error && (
-          <p role="alert" className="text-red-700">
-            {error}
-          </p>
-        )}
-        {changed && (
-          <p role="status" className="text-amber-800">
-            The description changed. Interpret it again to update this summary,
-            or use standard search.
-          </p>
-        )}
-      </form>
-      <section
-        aria-labelledby="review-heading"
-        className="rounded-xl border bg-white p-4 space-y-4"
-      >
-        <fieldset disabled={busy} className="space-y-4">
-          <h2 id="review-heading" className="text-xl font-semibold">
-            {interpreted ? "Review your search" : "Choose your search filters"}
-          </h2>
-          <p className="text-sm text-slate-600">
-            Only the filters shown here will affect results. No matching
-            listings are generated by AI. Owner-described amenities and
-            approximate distances need your review.
-          </p>
-          {summary.length ? (
-            <ul
-              aria-label="Applied search filters"
-              className="flex flex-wrap gap-2"
-            >
-              {summary.map((text, i) => (
-                <li
-                  className="rounded-md bg-slate-100 px-3 py-1 text-sm"
-                  key={`${i}:${text}`}
-                >
-                  {text}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>All locations, dates and monthly budgets.</p>
-          )}
-          {unapplied.length > 0 && (
-            <div className="rounded-lg border border-amber-300 p-3 space-y-3">
-              <h3 className="font-medium">Not applied — needs your review</h3>
-              <ul className="list-disc pl-5">
-                {unapplied.map((note, i) => (
-                  <li key={i}>{note}</li>
+        <form
+          className="w-guided-request"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (aiReady && consent) void submit();
+            else applyReading();
+          }}
+        >
+          <label className="w-field">
+            What are you looking for?
+            <textarea
+              id="stay-description"
+              maxLength={2000}
+              value={description}
+              disabled={busy}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                setExcluded([]);
+                if (interpreted) setChanged(true);
+              }}
+              placeholder="A quiet two-bedroom near the hospital in Phoenix, pets allowed, from May for three months"
+            />
+          </label>
+          {reading && (
+            <div className="w-intent-preview" aria-live="polite">
+              <p>We read this as</p>
+              <div className="w-intent-chips">
+                {readingChips.map((chip) => (
+                  <button
+                    type="button"
+                    key={chip.key}
+                    className="w-intent-chip"
+                    aria-label={`Remove ${chip.label}`}
+                    onClick={() => setExcluded((keys) => [...keys, chip.key])}
+                  >
+                    <span>{chip.label}</span>
+                    <X size={13} weight="bold" aria-hidden="true" />
+                  </button>
                 ))}
-              </ul>
-              <p className="text-sm">
-                Use the controls below to resolve what you can. The app cannot
-                guarantee the remaining preferences.
-              </p>
-              <label className="flex items-start gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={acknowledged}
-                  onChange={(e) => setAcknowledged(e.target.checked)}
-                />
-                I have reviewed these notes and agree to search using only the
-                filters shown.
-              </label>
+              </div>
+              <button
+                type="button"
+                className="w-outline-pill"
+                disabled={busy}
+                onClick={applyReading}
+              >
+                Use these filters
+              </button>
             </div>
           )}
-          <label className="block text-sm">
+          <div className="w-guided-ai">
+            <h3>
+              <Sparkle size={16} aria-hidden="true" /> Read it with AI
+            </h3>
+            <p>
+              AI can pick up dates, stay length and details the quick reading
+              misses. It can also misunderstand you, so every filter stays
+              editable below.
+            </p>
+            {authLoaded && !isSignedIn ? (
+              <p role="status">
+                AI reading is for signed-in accounts.{" "}
+                <Link href="/sign-in?redirect=%2Fsearch%2Fguided">Log in</Link>{" "}
+                to use it. The filters below work without an account.
+              </p>
+            ) : availability === null ? (
+              <p role="status">Checking AI availability…</p>
+            ) : !availability.available ? (
+              <p role="status">
+                AI reading is not available right now. The quick reading and
+                the filters below still work.
+              </p>
+            ) : (
+              <>
+                <label className="w-switch-row">
+                  <span>
+                    Send my request and current filters to our AI providers
+                    <small>Standard search never uses AI.</small>
+                  </span>
+                  <Switch.Root
+                    className="w-switch"
+                    checked={consent}
+                    disabled={busy}
+                    onCheckedChange={setConsent}
+                  >
+                    <Switch.Thumb className="w-switch-thumb" />
+                  </Switch.Root>
+                </label>
+                <div className="w-inline-actions">
+                  <button
+                    type="submit"
+                    className="w-black-button"
+                    disabled={
+                      busy || !consent || description.trim().length < 10
+                    }
+                  >
+                    {busy
+                      ? "Reading your request…"
+                      : interpreted
+                        ? "Read it again"
+                        : "Read with AI"}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+          {error && (
+            <p role="alert" className="w-status" data-tone="error">
+              {error}
+            </p>
+          )}
+          {changed && (
+            <p role="status" className="w-status" data-tone="caution">
+              Your request changed. Read it again to update the filters, or
+              adjust them yourself below.
+            </p>
+          )}
+        </form>
+      </section>
+      <section className="w-guided-section" aria-labelledby="review-heading">
+        <h2 id="review-heading">
+          {interpreted ? "Review your search" : "Your search filters"}
+        </h2>
+        <p>Only these filters decide which listings you see.</p>
+        {summary.length ? (
+          <ul aria-label="Applied search filters" className="w-intent-chips">
+            {summary.map((text, i) => (
+              <li className="w-summary-chip" key={`${i}:${text}`}>
+                {text}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="w-field-note">
+            Any location, any dates and any monthly budget.
+          </p>
+        )}
+        {unapplied.length > 0 && (
+          <div className="w-guided-notes">
+            <h3>Not applied yet</h3>
+            <ul>
+              {unapplied.map((note, i) => (
+                <li key={i}>{note}</li>
+              ))}
+            </ul>
+            <p>
+              Set what you can with the filters below. Listings are not checked
+              against the rest.
+            </p>
+            <label className="w-switch-row">
+              <span>Search with only the filters shown</span>
+              <Switch.Root
+                className="w-switch"
+                checked={acknowledged}
+                onCheckedChange={setAcknowledged}
+              >
+                <Switch.Thumb className="w-switch-thumb" />
+              </Switch.Root>
+            </label>
+          </div>
+        )}
+        <fieldset disabled={busy} className="w-guided-fields">
+          <label className="w-field">
             City, state or property ID
-            <Input
+            <input
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               maxLength={200}
+              placeholder="Anywhere"
             />
           </label>
-          <div className="flex flex-wrap gap-4">
-            <label className="text-sm">
-              Move-in
-              <Input
-                type="date"
-                value={moveIn}
-                onChange={(e) => setMoveIn(e.target.value)}
-              />
-            </label>
-            <label className="text-sm">
-              Move-out (checkout)
-              <Input
-                type="date"
-                value={moveOut}
-                onChange={(e) => setMoveOut(e.target.value)}
-              />
-            </label>
-            <label className="text-sm">
-              Date flexibility
-              <select
-                className="block rounded-md border p-2"
-                value={draft.flexibleDays ?? 0}
-                onChange={(e) =>
-                  setDraft({ ...draft, flexibleDays: Number(e.target.value) })
-                }
-              >
-                {[0, 7, 14, 30].map((days) => (
-                  <option key={days} value={days}>
-                    {days ? `±${days} days` : "Exact dates"}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <DateFields
+            moveIn={moveIn}
+            moveOut={moveOut}
+            flexibleDays={draft.flexibleDays ?? 0}
+            onDates={(start, end) => {
+              setMoveIn(start);
+              setMoveOut(end);
+            }}
+            onFlexibility={(days) =>
+              setDraft({ ...draft, flexibleDays: days || undefined })
+            }
+          />
           <LocationSearch
             filters={draft}
             onChange={(next) => {
@@ -359,31 +486,54 @@ function AccountSearch() {
             }}
           />
           <ListingFilters filters={draft} onFilterChange={setDraft} />
-          {reviewError && (
-            <p role="alert" className="text-red-700">
-              {reviewError}
-            </p>
-          )}
-          <Button
-            disabled={
-              busy ||
-              !!reviewError ||
-              changed ||
-              (unapplied.length > 0 && !acknowledged)
-            }
-            onClick={() => {
-              try {
-                router.push(buildSearchUrl(edited()));
-              } catch (e) {
-                setError(
-                  errorMessage(e, "Check your filters."),
-                );
-              }
-            }}
-          >
-            {interpreted ? "See my matches" : "Search with these filters"}
-          </Button>
         </fieldset>
+        <div className="w-guided-submit">
+          <p role={reviewError ? "alert" : undefined}>
+            {reviewError ||
+              (summary.length
+                ? `${summary.length} ${summary.length === 1 ? "filter" : "filters"} set`
+                : "No filters set")}
+          </p>
+          <span className="w-inline-actions">
+            <button
+              type="button"
+              className="w-text-button"
+              disabled={busy}
+              onClick={() => {
+                run.current++;
+                setDescription("");
+                setExcluded([]);
+                load({});
+                setUnapplied([]);
+                setAcknowledged(false);
+                setInterpreted(false);
+                setChanged(false);
+                setError("");
+              }}
+            >
+              Start over
+            </button>
+            <button
+              type="button"
+              className="w-black-button"
+              disabled={
+                busy ||
+                !!reviewError ||
+                changed ||
+                (unapplied.length > 0 && !acknowledged)
+              }
+              onClick={() => {
+                try {
+                  router.push(buildSearchUrl(edited()));
+                } catch (e) {
+                  setError(errorMessage(e, "Check your filters."));
+                }
+              }}
+            >
+              {interpreted ? "See my matches" : "Search with these filters"}
+            </button>
+          </span>
+        </div>
       </section>
     </main>
   );
@@ -397,14 +547,17 @@ function GuidedSearch() {
 }
 export default function GuidedSearchPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="p-8" role="status">
-          Loading guided search…
-        </main>
-      }
-    >
-      <GuidedSearch />
-    </Suspense>
+    <>
+      <Suspense
+        fallback={
+          <main className="w-guided" role="status">
+            Loading guided search…
+          </main>
+        }
+      >
+        <GuidedSearch />
+      </Suspense>
+      <Footer />
+    </>
   );
 }
