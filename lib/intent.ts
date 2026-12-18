@@ -122,6 +122,31 @@ function take(s: string, re: RegExp): [RegExpMatchArray | null, string] {
   return [m, s.slice(0, m.index) + " " + s.slice(m.index + m[0].length)];
 }
 
+/** "no", "not", "without" (and up to two words between) right before a mention. */
+const NEGATION = /(?<![a-z0-9])(?:no|not|without|non|nor)[\s-]+(?:[a-z']+[\s-]+){0,2}$/i;
+
+/**
+ * Like `take`, for a feature the traveler may ask for or rule out: returns the
+ * first mention that is not negated ("no pets", "without a pool", "not pet
+ * friendly" do not count). Every mention is removed, a negated one with its
+ * negation words, so neither becomes free text.
+ */
+function takeWanted(s: string, re: RegExp): [RegExpMatchArray | null, string] {
+  const all = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
+  let wanted: RegExpMatchArray | null = null;
+  let rest = "";
+  let last = 0;
+  for (const m of s.matchAll(all)) {
+    const index = m.index ?? 0;
+    if (index < last) continue;
+    const negation = s.slice(last, index).match(NEGATION);
+    if (!negation && !wanted) wanted = m;
+    rest += s.slice(last, negation ? index - negation[0].length : index) + " ";
+    last = index + m[0].length;
+  }
+  return [wanted, rest + s.slice(last)];
+}
+
 // Longest phrases first: "west virginia" before "virginia", "log cabin"
 // before "cabin", "work from home" before "home".
 const byLength = <T extends { phrase: string }>(list: T[]) =>
@@ -202,7 +227,7 @@ export function parseIntent(query: string): SearchIntent {
     [m, s] = take(
       s,
       new RegExp(
-        `(?:under|below|less than|max(?:imum)?|up to|no more than|cheaper than|budget(?: of| is)?|<)\\s*${MONEY}(?!\\s*(?:bed|br|bd|bath|ba|month|week|mo\\b))`,
+        `(?:under|below|less than|max(?:imum)?|up to|no more than|cheaper than|budget(?: of| is)?|<)\\s*${MONEY}(?!\\s*(?:bed|br|bd|bath|ba|month|week|mo\\b|guest|people|person|adult|traveler|traveller|night|day))`,
         "i",
       ),
     );
@@ -255,17 +280,17 @@ export function parseIntent(query: string): SearchIntent {
   );
 
   // Yes/no preferences
-  [m, s] = take(
+  [m, s] = takeWanted(
     s,
     /(?<![a-z])(?:pets?[\s-]*(?:friendly|ok|okay|allowed|welcome)|(?:dog|cat|pet)s?[\s-]friendly|with (?:my |our |a )?(?:dog|cat|pet|puppy)s?|allows? (?:dog|cat|pet)s?|(?:dog|cat)s? (?:ok|allowed|welcome))(?![a-z])/i,
   );
   if (m) intent.petFriendly = true;
-  [m, s] = take(
+  [m, s] = takeWanted(
     s,
     /(?<![a-z])(?:(?:all )?utilities (?:included|paid)|bills included|all bills paid|all[\s-]inclusive)(?![a-z])/i,
   );
   if (m) intent.utilitiesIncluded = true;
-  [m, s] = take(
+  [m, s] = takeWanted(
     s,
     /(?<![a-z])(?:(?:free|with|includes?|included) parking|parking (?:included|spot|space))(?![a-z])/i,
   );
@@ -326,21 +351,15 @@ export function parseIntent(query: string): SearchIntent {
   // as a tag before "home" can be read as a house.
   const amenities: string[] = [];
   for (const { phrase, amenity } of AMENITY_PHRASES) {
-    const re = phraseRe(phrase, "gi");
-    if (re.test(s)) {
-      s = s.replace(re, " ");
-      if (!amenities.includes(amenity)) amenities.push(amenity);
-    }
+    [m, s] = takeWanted(s, phraseRe(phrase, "gi"));
+    if (m && !amenities.includes(amenity)) amenities.push(amenity);
   }
   if (amenities.length) intent.amenities = amenities;
 
   const tags: string[] = [];
   for (const { phrase, id } of TAG_PHRASES) {
-    const re = phraseRe(phrase, "gi");
-    if (re.test(s)) {
-      s = s.replace(re, " ");
-      if (!tags.includes(id)) tags.push(id);
-    }
+    [m, s] = takeWanted(s, phraseRe(phrase, "gi"));
+    if (m && !tags.includes(id)) tags.push(id);
   }
   if (tags.length) intent.tags = tags.slice(0, MAX_SEARCH_TAGS);
 

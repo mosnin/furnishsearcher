@@ -36,6 +36,7 @@ vi.mock("@/lib/auth-proxy", () => vi.importActual("../lib/auth-proxy"));
 vi.mock("@/lib/cities", () => vi.importActual("../lib/cities"));
 vi.mock("@/lib/errors", () => vi.importActual("../lib/errors"));
 vi.mock("@/lib/legal", () => vi.importActual("../lib/legal"));
+vi.mock("@/lib/intent", () => vi.importActual("../lib/intent"));
 vi.mock("@/lib/locations", () => vi.importActual("../lib/locations"));
 vi.mock("@/lib/search", () => vi.importActual("../lib/search"));
 vi.mock("@/lib/search-options", () => vi.importActual("../lib/search-options"));

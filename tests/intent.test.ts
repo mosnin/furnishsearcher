@@ -229,3 +229,27 @@ describe("intent chips and the search URL", () => {
     expect(describeIntent({ text: "loft" })).toBe("Mentioning “loft”");
   });
 });
+
+describe("negated features and guest counts", () => {
+  it("does not read a ruled-out feature as a wish, or keep it as free text", () => {
+    const notPets = parseIntent("not pet friendly please");
+    expect(notPets.petFriendly).toBeUndefined();
+    expect(notPets.text).toBeUndefined();
+    const noPool = parseIntent("loft in Austin without a pool");
+    expect(noPool.amenities).toBeUndefined();
+    expect(noPool.text).toBeUndefined();
+    expect(parseIntent("with parking, no pets")).toMatchObject({ parkingIncluded: true });
+    expect(parseIntent("no smoking, pets ok").petFriendly).toBe(true);
+    // A later positive mention still counts.
+    expect(parseIntent("no gym but a pool and a gym nearby").amenities).toEqual(
+      expect.arrayContaining(["Pool", "Gym"]),
+    );
+  });
+
+  it("reads 'max 2 guests' as occupants, not a price", () => {
+    const intent = parseIntent("max 2 guests in Austin");
+    expect(intent.maxPrice).toBeUndefined();
+    expect(intent.occupants).toBe(2);
+    expect(parseIntent("max $2,500 for 2 guests").maxPrice).toBe(2500);
+  });
+});
