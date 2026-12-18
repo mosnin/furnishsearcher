@@ -1,0 +1,77 @@
+/* Message-email settings on the dashboard scale (01 section 3). It is embedded
+   in the profile page and the settings page, so it carries its own type. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+.heading,
+.subheading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ds-ink);
+}
+.state {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ds-ink);
+}
+.note,
+.caution,
+.error {
+  margin: 0;
+  max-width: 640px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ds-muted);
+}
+/* Caution and danger text tones (01 section 2.2). */
+.caution {
+  color: #684b00;
+}
+.error {
+  color: #b42318;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.codeForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.code {
+  width: 128px;
+  letter-spacing: 0.2em;
+}
+.activity {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ds-line);
+}
+.replies {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.replies li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--ds-line);
+  border-radius: 8px;
+}
+.more {
+  align-self: flex-start;
+}

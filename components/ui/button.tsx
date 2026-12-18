@@ -1,6 +1,5 @@
 "use client";
 import * as React from "react";
-import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Button as SharedButton } from "@/components/ui-system/primitives";
 import { cn } from "@/lib/utils";
@@ -23,20 +22,12 @@ const buttonVariants = cva("ds-button", {
   },
   defaultVariants: { variant: "default", size: "default" },
 });
-export interface ButtonProps
-  extends
-    React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
-  asChild?: boolean;
-}
+export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> &
+  VariantProps<typeof buttonVariants>;
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  (
-    { className, variant = "default", size, asChild = false, type, ...props },
-    ref,
-  ) => {
+  ({ className, variant = "default", size, type, ...props }, ref) => {
     const classes = cn(buttonVariants({ variant, size, className }));
-    // Compatibility links stay anchors. Ordinary controls use the shared Base UI button.
-    if (asChild) return <Slot ref={ref} className={classes} {...props} />;
+    // Links use ActionLink from the shared primitives; this is buttons only.
     const kind =
       variant === "destructive"
         ? "danger"
