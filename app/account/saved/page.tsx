@@ -109,7 +109,7 @@ export default function WishlistPage() {
         )}
       </div>
       {!results.length && status !== "Exhausted" && (
-        <p>More saved records remain to be checked.</p>
+        <p>Load more to see the rest of your wishlist.</p>
       )}
       {(status === "CanLoadMore" || status === "LoadingMore") && (
         <button

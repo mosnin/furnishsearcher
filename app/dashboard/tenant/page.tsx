@@ -122,13 +122,13 @@ export default function TravelerHome() {
           <Metric
             label="Active stays"
             value={dashboard.active}
-            detail="Accepted records loaded"
+            detail="From accepted stay requests"
             loading={dashboard.loading}
           />
           <Metric
             label="Upcoming stays"
             value={dashboard.upcoming}
-            detail="Accepted records loaded"
+            detail="From accepted stay requests"
             loading={dashboard.loading}
           />
         </div>

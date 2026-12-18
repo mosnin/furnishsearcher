@@ -161,7 +161,7 @@ export default function SavedListingsPage() {
         {!loading && saved.length > 0 && (
           <footer className="ds-directory-foot">
             <span role="status">
-              {`${saved.length} saved ${saved.length === 1 ? "rental" : "rentals"} loaded.`}
+              {`${saved.length} saved ${saved.length === 1 ? "rental" : "rentals"}${more ? " shown. More remain." : "."}`}
             </span>
             {more && (
               <Button

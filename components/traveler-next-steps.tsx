@@ -191,7 +191,9 @@ export function TravelerStays({ dashboard }: { dashboard: Dashboard }) {
       <footer className="ds-widget-footer" role="status">
         {dashboard.loading
           ? "Checking dates…"
-          : `${dashboard.stays.length} accepted records loaded. ${more ? "More records remain." : "All current and future records checked."}`}{" "}
+          : more
+            ? `${dashboard.stays.length} ${dashboard.stays.length === 1 ? "stay" : "stays"} shown. More remain.`
+            : ""}{" "}
         Accepted inquiries do not confirm a signed lease or payment.
       </footer>
     </Widget>

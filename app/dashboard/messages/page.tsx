@@ -397,7 +397,7 @@ function AccountMessages() {
                     }
                   >
                     {inboxStatus === "CanLoadMore" || !inboxSummary?.ready
-                      ? "No conversations loaded yet. More history may still be available."
+                      ? "No conversations shown yet. Older conversations may still be on the way."
                       : folder === "all"
                         ? "Messages with travelers and property owners appear here."
                         : "Conversations you move to this folder appear here."}

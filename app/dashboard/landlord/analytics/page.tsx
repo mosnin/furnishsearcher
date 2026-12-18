@@ -205,9 +205,9 @@ function AccountPerformance() {
               {report.startedAt === null
                 ? "No dated activity has been recorded for this owner and rental space. Earlier daily history is unavailable."
                 : `First recorded activity: ${new Date(report.startedAt).toISOString().replace("T", " ").slice(0, 19)} UTC. The first collection day may be partial; earlier days are unavailable.`}{" "}
-              {report.mode === "test"
-                ? "Test-environment activity; production figures are separate."
-                : "Production-environment activity."}
+              {process.env.NODE_ENV !== "production" && report.mode === "test"
+                ? "Development data; production figures are separate."
+                : ""}
             </p>
             <p className={styles.note}>
               {report.phoneStartedAt === null
