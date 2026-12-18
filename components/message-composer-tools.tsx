@@ -3,19 +3,9 @@ import { useEffect, useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import { Button, Input, Modal } from "@/components/ui-system/primitives";
 import { toast } from "sonner";
+import { GearSix } from "@phosphor-icons/react";
 import { errorMessage } from "@/lib/errors";
 export function MessageComposerTools({
   draft,
@@ -50,14 +40,19 @@ export function MessageComposerTools({
       setBusy(false);
     }
   }
+  const clearEditor = () => {
+    setEditing(undefined);
+    setName("");
+    setBody("");
+  };
   return (
-    <div className="flex flex-wrap gap-2 items-center mb-2">
+    <div className="ds-composer-tools">
       <label className="sr-only" htmlFor="message-template">
         Insert a saved template
       </label>
       <select
         id="message-template"
-        className="border rounded-md p-2 text-xs max-w-52"
+        className="ds-composer-select"
         disabled={disabled || !settings?.templates.length}
         value=""
         onChange={(e) => {
@@ -81,9 +76,7 @@ export function MessageComposerTools({
         ))}
       </select>
       <Button
-        type="button"
-        variant="outline"
-        size="sm"
+        variant="secondary"
         disabled={disabled || !settings?.signature}
         onClick={() => {
           const next = [draft.trimEnd(), settings?.signature]
@@ -100,95 +93,94 @@ export function MessageComposerTools({
       >
         Add signature
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild>
-          <Button type="button" variant="ghost" size="sm">
-            Manage templates & signature
-          </Button>
-        </DialogTrigger>
-        <DialogContent className="max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Templates & signature</DialogTitle>
-            <DialogDescription>
-              Save up to ten reusable messages. Inserting a template replaces
-              the draft; your signature is added only when you choose it.
-            </DialogDescription>
-          </DialogHeader>
-          <ul className="space-y-2">
-            {settings?.templates.map((t) => (
-              <li key={t._id} className="flex gap-2 items-center text-sm">
-                <span className="flex-1 break-words">{t.name}</span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => {
-                    setEditing(t._id);
-                    setName(t.name);
-                    setBody(t.body);
-                  }}
-                >
-                  Edit
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => {
-                    if (window.confirm(`Delete template “${t.name}”?`))
-                      perform(async () => {
-                        await remove({ id: t._id });
-                        if (editing === t._id) {
-                          setEditing(undefined);
-                          setName("");
-                          setBody("");
-                        }
-                      }, "Template deleted");
-                  }}
-                >
-                  Delete
-                </Button>
-              </li>
-            ))}
-          </ul>
+      <Button
+        variant="ghost"
+        onClick={() => setOpen(true)}
+        aria-label="Manage templates and signature"
+      >
+        <GearSix size={14} aria-hidden="true" />
+        <span className="ds-wide-only">Manage</span>
+      </Button>
+      <Modal
+        open={open}
+        onOpenChange={setOpen}
+        title="Templates and signature"
+        description="Save up to ten reusable messages. Inserting a template replaces the draft; your signature is added only when you choose it."
+      >
+        <div className="ds-dialog-body ds-messaging-dialog">
+          {!!settings?.templates.length && (
+            <ul className="ds-template-list">
+              {settings.templates.map((t) => (
+                <li key={t._id}>
+                  <span>{t.name}</span>
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => {
+                      setEditing(t._id);
+                      setName(t.name);
+                      setBody(t.body);
+                    }}
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => {
+                      if (window.confirm(`Delete template “${t.name}”?`))
+                        perform(async () => {
+                          await remove({ id: t._id });
+                          if (editing === t._id) clearEditor();
+                        }, "Template deleted");
+                    }}
+                  >
+                    Delete
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
           <form
-            className="space-y-3 border-t pt-4"
+            className="ds-form-stack"
             onSubmit={(e) => {
               e.preventDefault();
               perform(async () => {
                 await save({ id: editing, name, body });
-                setEditing(undefined);
-                setName("");
-                setBody("");
+                clearEditor();
               }, "Template saved");
             }}
           >
-            <h3 className="font-semibold">
+            <h3>
               {editing
                 ? "Edit template"
                 : `New template (${settings?.templates.length ?? 0}/10)`}
             </h3>
-            <Label htmlFor="template-name">Name</Label>
-            <Input
-              id="template-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              maxLength={80}
-            />
-            <Label htmlFor="template-body">Message</Label>
-            <Textarea
-              id="template-body"
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              required
-              maxLength={2000}
-              rows={4}
-            />
-            <div className="flex gap-2">
+            <label className="ds-field" htmlFor="template-name">
+              Name
+              <Input
+                id="template-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                maxLength={80}
+              />
+            </label>
+            <label className="ds-field" htmlFor="template-body">
+              Message
+              <textarea
+                id="template-body"
+                className="ds-textarea"
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                required
+                maxLength={2000}
+                rows={4}
+              />
+            </label>
+            <div className="ds-search-actions">
               <Button
+                type="submit"
                 disabled={
                   busy || (!editing && (settings?.templates.length ?? 0) >= 10)
                 }
@@ -196,42 +188,39 @@ export function MessageComposerTools({
                 Save template
               </Button>
               {editing && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => {
-                    setEditing(undefined);
-                    setName("");
-                    setBody("");
-                  }}
-                >
+                <Button variant="ghost" onClick={clearEditor}>
                   Cancel editing
                 </Button>
               )}
             </div>
           </form>
           <form
-            className="space-y-3 border-t pt-4"
+            className="ds-form-stack"
             onSubmit={(e) => {
               e.preventDefault();
               perform(() => saveSignature({ signature }), "Signature saved");
             }}
           >
-            <Label htmlFor="message-signature">Your signature</Label>
-            <Textarea
-              id="message-signature"
-              value={signature}
-              onChange={(e) => setSignature(e.target.value)}
-              maxLength={500}
-              rows={3}
-            />
-            <p className="text-xs text-slate-500">
-              Clear and save to remove your signature.
-            </p>
-            <Button disabled={busy}>Save signature</Button>
+            <label className="ds-field" htmlFor="message-signature">
+              Your signature
+              <textarea
+                id="message-signature"
+                className="ds-textarea"
+                value={signature}
+                onChange={(e) => setSignature(e.target.value)}
+                maxLength={500}
+                rows={3}
+              />
+            </label>
+            <p className="ds-caption">Clear and save to remove your signature.</p>
+            <div className="ds-search-actions">
+              <Button type="submit" disabled={busy}>
+                Save signature
+              </Button>
+            </div>
           </form>
-        </DialogContent>
-      </Dialog>
+        </div>
+      </Modal>
     </div>
   );
 }

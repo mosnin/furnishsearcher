@@ -5,8 +5,8 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { prepareMessageSearch } from "@/lib/message-search";
 import { formatDate } from "@/lib/utils";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+import { MagnifyingGlass } from "@phosphor-icons/react";
+import { Button, CheckField, Input } from "./ui-system/primitives";
 import { errorMessage } from "@/lib/errors";
 type Folder = "all" | "unread" | "archived" | "blocked";
 export function MessageSearch({
@@ -59,9 +59,10 @@ export function MessageSearch({
     onActiveChange(false);
   }
   return (
-    <div className="border-b p-3 space-y-3">
+    <div className="ds-inbox-search">
       <form
-        className="space-y-2"
+        className="ds-search-form"
+        role="search"
         onSubmit={(event) => {
           event.preventDefault();
           try {
@@ -74,102 +75,91 @@ export function MessageSearch({
           }
         }}
       >
-        <label className="text-xs font-medium" htmlFor="inbox-search">
+        <label className="sr-only" htmlFor="inbox-search">
           Search messages and participant names
         </label>
-        <Input
-          id="inbox-search"
-          type="search"
-          maxLength={200}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder="Keyword or participant name"
-        />
-        <div className="flex gap-2">
-          <Button type="submit" size="sm">
-            Search
-          </Button>
-          {query && (
-            <Button type="button" size="sm" variant="outline" onClick={clear}>
-              Clear search
-            </Button>
-          )}
-        </div>
-        <label className="flex gap-2 items-center text-xs">
-          <input
-            type="checkbox"
-            checked={everywhere}
-            onChange={(event) => setEverywhere(event.target.checked)}
+        <div className="ds-search-field">
+          <MagnifyingGlass size={14} aria-hidden="true" />
+          <Input
+            id="inbox-search"
+            type="search"
+            maxLength={200}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="Search messages or names"
           />
-          Search all folders, including archived and blocked history
-        </label>
+        </div>
+        {(draft || query) && (
+          <>
+            <CheckField checked={everywhere} onCheckedChange={setEverywhere}>
+              Include archived and blocked history
+            </CheckField>
+            <div className="ds-search-actions">
+              <Button type="submit" variant="primary">
+                Search
+              </Button>
+              {query && (
+                <Button type="button" variant="secondary" onClick={clear}>
+                  Clear search
+                </Button>
+              )}
+            </div>
+          </>
+        )}
         {error && (
-          <p role="alert" className="text-xs text-red-700">
+          <p role="alert" className="ds-form-error">
             {error}
           </p>
         )}
       </form>
       {query && (
-        <div className="space-y-4" aria-live="polite">
-          <p className="text-xs text-slate-500">
+        <div className="ds-search-results" aria-live="polite">
+          <p className="ds-caption">
             Results for “{query}”, ranked by relevance in each section. The
             final word also matches word beginnings; spelling variants are not
             expanded. Profile-name changes update in the background.
           </p>
           {readiness && (!readiness.namesReady || !readiness.historyReady) && (
-            <p role="status" className="text-xs text-slate-500">
+            <p role="status" className="ds-caption">
               Search indexes or folder changes are still updating. Current
               matches may be incomplete.
             </p>
           )}
-          {loading && (
-            <p role="status" className="text-sm">
-              Searching saved history…
-            </p>
-          )}
+          {loading && <p role="status">Searching saved history…</p>}
           {!loading && noMatches && (
-            <p className="text-sm">
+            <p>
               {complete
                 ? "No matches found."
                 : "No matches loaded yet. More history may still be available."}
             </p>
           )}
-          <section className="space-y-2">
-            <h2 className="text-xs font-semibold">Participant matches</h2>
+          <section>
+            <h2>Participant matches</h2>
             {people.results.map((conv) => (
               <button
                 type="button"
                 key={conv._id}
                 onClick={() => onSelect(conv._id)}
-                className="w-full rounded-lg border p-3 text-left text-sm hover:bg-slate-50"
+                className="ds-search-hit"
               >
-                <span className="block font-medium">
-                  {conv.otherUser?.name ?? "Unavailable account"}
-                </span>
-                <span className="block text-xs text-slate-500">
-                  {conv.listing?.title ?? "Unavailable property"}
-                </span>
+                <strong>{conv.otherUser?.name ?? "Unavailable account"}</strong>
+                <small>{conv.listing?.title ?? "Unavailable property"}</small>
               </button>
             ))}
             {people.status === "CanLoadMore" && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => people.loadMore(20)}
-              >
+              <Button variant="secondary" onClick={() => people.loadMore(20)}>
                 More participant matches
               </Button>
             )}
             {people.status === "LoadingMore" && (
-              <p role="status" className="text-xs">
+              <p role="status" className="ds-caption">
                 Loading participant matches…
               </p>
             )}
           </section>
           {results.map((result, index) => (
-            <section key={index} className="space-y-2">
-              <h2 className="text-xs font-semibold">
+            <section key={index}>
+              <h2>
                 {index === 0
                   ? "Received message matches"
                   : "Sent message matches"}
@@ -179,32 +169,28 @@ export function MessageSearch({
                   type="button"
                   key={hit.messageId}
                   onClick={() => onSelect(hit.conversation._id, hit.messageId)}
-                  className="w-full rounded-lg border p-3 text-left text-sm hover:bg-slate-50"
+                  className="ds-search-hit"
                 >
-                  <span className="block font-medium">
+                  <strong>
                     {hit.conversation.otherUser?.name ?? "Unavailable account"}
-                  </span>
-                  <span className="block text-xs text-slate-500">
+                  </strong>
+                  <small>
                     {hit.conversation.listing?.title ?? "Unavailable property"}{" "}
                     · {formatDate(hit.createdAt)}
-                  </span>
-                  <span className="block whitespace-pre-wrap break-words mt-1">
-                    {hit.excerpt}
-                  </span>
+                  </small>
+                  <span>{hit.excerpt}</span>
                 </button>
               ))}
               {result.status === "CanLoadMore" && (
                 <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => result.loadMore(20)}
                 >
                   More {index === 0 ? "received" : "sent"} matches
                 </Button>
               )}
               {result.status === "LoadingMore" && (
-                <p role="status" className="text-xs">
+                <p role="status" className="ds-caption">
                   Loading message matches…
                 </p>
               )}

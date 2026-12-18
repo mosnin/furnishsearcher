@@ -1,0 +1,13 @@
+{
+  "results": {
+    "inbox:list": { "page": [], "isDone": true, "continueCursor": "" },
+    "inbox:summary": {
+      "ready": true,
+      "unread": 0,
+      "inbox": 0,
+      "archived": 0,
+      "blocked": 0,
+      "recent": []
+    }
+  }
+}
