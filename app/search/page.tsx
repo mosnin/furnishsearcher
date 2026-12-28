@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   MapTrifold,
   ListBullets,
+  Columns,
   BookmarkSimple,
 } from "@phosphor-icons/react";
 import { Switch } from "@base-ui/react/switch";
@@ -333,7 +334,7 @@ function SearchPageInner() {
                 ) : mode === "list" ? (
                   <ListBullets size={17} />
                 ) : (
-                  <span>List & map</span>
+                  <Columns size={18} aria-hidden />
                 )}
               </button>
             ))}

@@ -16,8 +16,8 @@ export default async function AuthPage({
     <AuthFrame
       returnTo={first(params.redirect)}
       referralCode={first(params.ref)}
-      title="Make yourself at home."
-      description="Create your account, then choose traveler or property owner."
+      title="Create an account"
+      description="Choose traveler or property owner next."
     >
       <AuthForm
         mode="sign-up"

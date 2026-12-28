@@ -1,17 +1,26 @@
 "use client";
 
+import { SignIn, UserPlus } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { previewOnly } from "@/lib/preview-services";
 
+const modes = [
+  { href: "/sign-in", label: "Log in", icon: SignIn },
+  { href: "/sign-up", label: "Sign up", icon: UserPlus },
+];
+
 export function AuthTabs({ query }: { query: string }) {
   const path = usePathname();
-  if (!previewOnly || (path !== "/sign-in" && path !== "/sign-up")) return null;
-  const signup = path === "/sign-up";
+  if (!previewOnly || !modes.some(({ href }) => href === path)) return null;
   return (
-    <nav className="getaway-auth-tabs" aria-label="Account access" data-signup={signup}>
-      <Link href={"/sign-in" + query} aria-current={!signup ? "page" : undefined}>Log in</Link>
-      <Link href={"/sign-up" + query} aria-current={signup ? "page" : undefined}>Sign up</Link>
+    <nav className="getaway-auth-tabs" aria-label="Account access" data-signup={path === "/sign-up"}>
+      {modes.map(({ href, label, icon: Icon }) => (
+        <Link key={href} href={href + query} title={label} aria-label={label}
+          aria-current={path === href ? "page" : undefined}>
+          <Icon size={22} weight={path === href ? "fill" : "regular"} aria-hidden />
+        </Link>
+      ))}
     </nav>
   );
 }

@@ -49,8 +49,9 @@ export default function MobileTabs() {
         const destination = needsLogin
           ? i === 4 ? "/sign-in" : "/sign-in?redirect=" + encodeURIComponent(href)
           : href;
+        const name = i === 4 && !isSignedIn ? "Log in" : label;
         return (
-          <Link key={label} prefetch={false} href={destination}
+          <Link key={label} aria-label={name} title={name} prefetch={false} href={destination}
             aria-current={selected === i ? "page" : undefined}
             onClick={(event) => {
               if (!isLoaded && i !== 0) event.preventDefault();
@@ -59,8 +60,7 @@ export default function MobileTabs() {
                 window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
               }
             }}>
-            <Icon size={23} weight={i === selected ? "fill" : "regular"} aria-hidden />
-            <span>{i === 4 && !isSignedIn ? "Log in" : label}</span>
+            <Icon size={24} weight={i === selected ? "fill" : "regular"} aria-hidden />
           </Link>
         );
       })}

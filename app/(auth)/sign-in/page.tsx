@@ -17,8 +17,8 @@ export default async function AuthPage({
     <AuthFrame
       returnTo={first(params.redirect)}
       referralCode={first(params.ref)}
-      title="Welcome back."
-      description={previewOnly ? "Log in with your email and password." : "Log in with a code sent to your email."}
+      title="Log in"
+      description={previewOnly ? "Enter your email and password." : "Log in with a code sent to your email."}
     >
       <AuthForm
         mode="sign-in"
