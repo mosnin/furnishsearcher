@@ -1,4 +1,6 @@
 "use client";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useConvexAuth, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { authClient } from "@/lib/auth-client";
@@ -26,8 +28,18 @@ export function useCurrentAccount() {
   return useQuery(api.users.current, isAuthenticated ? {} : "skip");
 }
 
-/** Signs out everywhere in this browser, then leaves the page. */
-export async function signOutTo(path = "/") {
-  await authClient.signOut();
-  window.location.assign(path);
+/** Let Better Auth finish notifying subscribers before the next view loads.
+ * A full document navigation can interrupt its session refresh in WebKit. */
+export function useSignOutTo() {
+  const router = useRouter();
+  return async (path = "/") => {
+    try {
+      const { error } = await authClient.signOut();
+      if (error) throw error;
+      router.replace(path);
+      router.refresh();
+    } catch {
+      toast.error("Couldn’t log out. Check your connection and try again.");
+    }
+  };
 }

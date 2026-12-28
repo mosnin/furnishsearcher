@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useAuthState, signOutTo } from "@/components/auth/use-account";
+import { useAuthState, useSignOutTo } from "@/components/auth/use-account";
 import { usePathname } from "next/navigation";
 import { Menu } from "@base-ui/react/menu";
 import { List, X } from "@phosphor-icons/react";
@@ -11,6 +11,7 @@ import { usePublicAuth } from "@/components/public-experience/auth-context";
 import { NotificationBell } from "@/components/notification-bell";
 import { SkipLink } from "@/components/skip-link";
 export default function Navbar(){
+  const signOutTo = useSignOutTo();
  const {isSignedIn,user}=useAuthState(),path=usePathname();
  const [scrolled,setScrolled]=useState(false),[menuOpen,setMenuOpen]=useState(false);
  useEffect(()=>{const update=()=>setScrolled(window.scrollY>8);update();window.addEventListener('scroll',update,{passive:true});return()=>window.removeEventListener('scroll',update);},[]);

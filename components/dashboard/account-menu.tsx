@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Menu } from "@base-ui/react/menu";
 import { SignOut, ShieldCheck, UserCircle } from "@phosphor-icons/react";
-import { signOutTo } from "@/components/auth/use-account";
+import { useSignOutTo } from "@/components/auth/use-account";
 
 /** The dashboard bar's account menu (replaces the previous provider's user button). */
 export function DashboardAccountMenu({
@@ -12,6 +12,7 @@ export function DashboardAccountMenu({
   name?: string;
   email?: string;
 }) {
+  const signOutTo = useSignOutTo();
   const initial = (name || email || "A").trim().charAt(0).toUpperCase();
   return (
     <Menu.Root>

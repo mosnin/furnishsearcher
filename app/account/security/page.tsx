@@ -5,7 +5,7 @@ import { previewOnly } from "@/lib/preview-services";
 import { Modal, Button, Input } from "@/components/ui-system/primitives";
 import { OtpInput } from "@/components/auth/otp-input";
 import { authErrorMessage } from "@/components/auth/auth-errors";
-import { signOutTo, useAuthState } from "@/components/auth/use-account";
+import { useSignOutTo, useAuthState } from "@/components/auth/use-account";
 import { authClient } from "@/lib/auth-client";
 import { Turnstile, captchaHeaders, turnstileEnabled } from "@/components/turnstile";
 import {
@@ -57,6 +57,7 @@ function device(agent?: string | null) {
 }
 
 function ReauthNote() {
+  const signOutTo = useSignOutTo();
   return (
     <p className="w-auth-note">
       For your security, this needs a recent sign-in.{" "}
@@ -488,6 +489,7 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
 }
 
 function SetPassword({ email }: { email: string }) {
+  const signOutTo = useSignOutTo();
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");

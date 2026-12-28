@@ -10,6 +10,7 @@ type Playback = "poster" | "video" | "animation" | "paused";
 export default function Hero() {
   const stage = useRef<HTMLElement>(null);
   const toggle = useRef<() => void>(() => {});
+  const [fallbackSrc, setFallbackSrc] = useState("");
   const [playback, setPlayback] = useState<Playback>("poster");
 
   useEffect(() => {
@@ -40,6 +41,7 @@ export default function Hero() {
       if (!ready()) return;
       pause();
       // Same moving footage, including the white transitions, when iOS disallows autoplay.
+      setFallbackSrc(compact.matches ? "/media/mobile/loop.webp" : "/media/wide/loop.webp");
       setPlayback("animation");
     }
     function play() {
@@ -171,11 +173,8 @@ export default function Hero() {
           aria-hidden="true" disablePictureInPicture disableRemotePlayback />
       ))}
       {playback === "animation" && (
-        <picture>
-          <source media={compactQuery} srcSet="/media/mobile/loop.webp" />
-          <img className="w-hero-media w-hero-motion" src="/media/wide/loop.webp"
-            fetchPriority="high" alt="" onError={() => toggle.current()} />
-        </picture>
+        <img className="w-hero-media w-hero-motion" src={fallbackSrc}
+          fetchPriority="high" alt="" onError={() => toggle.current()} />
       )}
       <div className="w-hero-shade" />
       <div className="w-hero-dissolve" aria-hidden="true" />

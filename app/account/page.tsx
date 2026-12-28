@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signOutTo } from "@/components/auth/use-account";
+import { useSignOutTo } from "@/components/auth/use-account";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import {
@@ -28,6 +28,7 @@ import {
 } from "@/components/public-experience/account-state";
 import { errorMessage } from "@/lib/errors";
 export default function AccountPage() {
+  const signOutTo = useSignOutTo();
   const { account, loading, signedIn } = usePublicAccount(),
     router = useRouter();
   const update = useMutation(api.users.updateProfile);
