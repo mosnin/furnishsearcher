@@ -17,6 +17,13 @@ const extraSources = `
 `;
 const overlay = new Map([
   [
+    "lib/auth-client.ts",
+    readFileSync("lib/auth-client.ts", "utf8").replace(
+      /  const result = await authClient.convex.token\(\);[\s\S]*?return result.data\?\.token \?\? null;/,
+      '  const session = (window as Window & { Clerk?: { session?: { getToken: (options: {template: string}) => Promise<string | null> } } }).Clerk?.session; return session?.getToken({template: "convex"}) ?? null;',
+    ),
+  ],
+  [
     "lib/security-headers.ts",
     'import { issuer } from "../vercel-preview/identity";\n' +
       readFileSync("lib/security-headers.ts", "utf8").replace(
@@ -78,6 +85,8 @@ for (const key of Object.keys(env)) {
   if (key.startsWith("NEXT_PUBLIC_") || key.startsWith("CONVEX_"))
     delete env[key];
 }
+env.NEXT_PUBLIC_CONVEX_URL = "https://greedy-koala-657.convex.cloud";
+env.NEXT_PUBLIC_CONVEX_SITE_URL = "https://greedy-koala-657.convex.site";
 if (env.VERCEL_URL) env.NEXT_PUBLIC_SITE_URL = "https://" + env.VERCEL_URL;
 try {
   for (const [file, contents] of overlay) {

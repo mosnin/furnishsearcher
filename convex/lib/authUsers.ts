@@ -1,5 +1,6 @@
 import type { QueryCtx, MutationCtx } from "../_generated/server";
 import { components } from "../_generated/api";
+import { globePreview, previewIssuer } from "./globePreview";
 type Ctx = QueryCtx | MutationCtx;
 
 export type AuthUser = {
@@ -20,6 +21,23 @@ export type AuthUser = {
  */
 export async function currentAuthUser(ctx: Ctx): Promise<AuthUser | null> {
   const identity = await ctx.auth.getUserIdentity();
+  // Convex verifies the dedicated Clerk issuer and audience. The 60-second
+  // token contains the provider's verified primary email, never a client role.
+  if (globePreview) {
+    if (
+      !identity ||
+      identity.issuer !== previewIssuer ||
+      typeof identity.email !== "string" ||
+      identity.emailVerified !== true
+    ) return null;
+    return {
+      _id: identity.subject,
+      name: typeof identity.name === "string" ? identity.name : "",
+      email: identity.email,
+      emailVerified: true,
+      createdAt: 0,
+    };
+  }
   // Tokens minted by the convex() plugin always carry the session id; anything else
   // has no session to check and therefore no server-side proof.
   if (!identity || typeof identity.sessionId !== "string") return null;

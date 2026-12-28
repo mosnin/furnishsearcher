@@ -1,3 +1,4 @@
+import { globePreview } from "./globePreview";
 import { syncRecommendation } from "./recommendations";
 import { isActiveDoc } from "./auth";
 import { recordMapEligibility } from "./mapEligibility";
@@ -76,14 +77,16 @@ export async function readiness(ctx: Ctx, listing: Doc<"listings">) {
     );
   const owner = await ctx.db.get(listing.landlordId);
   if (owner && owner.role !== "landlord") issues.push("This property requires a property owner account.");
-  if (!owner || !(await identityPassed(ctx, owner)))
+  // In the demo, staff approval is still required. No ID or payment provider is connected.
+  if (!owner || !(await isActiveDoc(ctx, owner)) || owner.identityHold ||
+      (!globePreview && !(await identityPassed(ctx, owner))))
     issues.push("Complete owner identity verification.");
   const subscription = await activePaidSubscription(
     ctx,
     listing.landlordId,
     true,
   );
-  if (!subscription)
+  if (!globePreview && !subscription)
     issues.push("Confirm an active paid landlord subscription.");
   if (subscription?.plan === "landlord_pro") {
     const slots = await ctx.db

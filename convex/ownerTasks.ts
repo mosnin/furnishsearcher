@@ -7,6 +7,7 @@ import { query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import { requireUser } from "./lib/auth";
 import { contentIssues, identityPassed, readiness } from "./lib/publication";
+import { globePreview } from "./lib/globePreview";
 import { activePaidSubscription } from "./lib/billing";
 import { propertyIssues } from "./lib/units";
 import { userError } from "./lib/errors";
@@ -53,7 +54,7 @@ export const account = query({
         .withIndex("by_landlord", (q) => q.eq("landlordId", user._id))
         .first(),
     ]);
-    if (!verified)
+    if (!globePreview && !verified)
       tasks.push({
         id: "identity",
         title: user.identityHold
@@ -65,7 +66,7 @@ export const account = query({
         priority: "attention",
         issues: [],
       });
-    if (!paid)
+    if (!globePreview && !paid)
       tasks.push({
         id: "billing",
         title: "Review paid listing access",
@@ -75,7 +76,7 @@ export const account = query({
         priority: "attention",
         issues: [],
       });
-    else {
+    else if (paid) {
       const end = Math.min(paid.paidThrough!, paid.currentPeriodEnd);
       if (end <= now + 35 * 86400000)
         tasks.push({

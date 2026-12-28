@@ -6,6 +6,9 @@ import { useAuth, useUser, useSignIn, useSignUp } from "@clerk/react";
 import { Button, Input } from "@/components/ui-system/primitives";
 import { OtpInput } from "@/components/auth/otp-input";
 import { safeReturnTo } from "@/lib/auth-redirect";
+import { useConvexAuth, useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { errorMessage } from "@/lib/errors";
 import { dashboardHome } from "@/lib/dashboard-access";
 
 type Props = {
@@ -42,6 +45,8 @@ function message(error: unknown) {
 
 export function AuthForm({ mode, returnTo, onDone }: Props) {
   const { getToken } = useAuth();
+  const { isAuthenticated } = useConvexAuth();
+  const ensureCurrent = useMutation(api.users.ensureCurrent);
   const { signIn } = useSignIn();
   const { signUp } = useSignUp();
   const { user, isLoaded, isSignedIn } = useUser();
@@ -74,8 +79,18 @@ export function AuthForm({ mode, returnTo, onDone }: Props) {
   }, [wait]);
   useEffect(() => {
     if (!isSignedIn || !user || leaving.current) return;
+    if (!isAuthenticated) {
+      const handle = setTimeout(
+        () =>
+          setError(
+            "Your account is taking longer to open. Reload this page to try again.",
+          ),
+        18000,
+      );
+      return () => clearTimeout(handle);
+    }
     let stopped = false;
-    const role = user.unsafeMetadata.accountType;
+
     async function finish() {
       // A fresh token prevents an expired session from bouncing between pages.
       try {
@@ -86,8 +101,10 @@ export function AuthForm({ mode, returnTo, onDone }: Props) {
         const session = await response.json();
         if (!response.ok || session?.user?.id !== user?.id) throw new Error();
         if (stopped || leaving.current) return;
+        const { status, user: account } = await ensureCurrent({});
+        if (stopped || leaving.current) return;
         leaving.current = true;
-        if (role !== "landlord" && role !== "tenant") {
+        if (!account || status !== "ready") {
           window.location.replace(
             "/onboarding" +
               (target && !target.startsWith("/onboarding")
@@ -95,11 +112,14 @@ export function AuthForm({ mode, returnTo, onDone }: Props) {
                 : ""),
           );
         } else if (onDone) onDone();
-        else window.location.replace(target || dashboardHome(role));
-      } catch {
+        else window.location.replace(target || dashboardHome(account.role));
+      } catch (cause) {
         if (!stopped)
           setError(
-            "We couldn’t open your session. Reload this page to try again.",
+            errorMessage(
+              cause,
+              "We couldn’t open your session. Reload this page to try again.",
+            ),
           );
       }
     }
@@ -107,7 +127,15 @@ export function AuthForm({ mode, returnTo, onDone }: Props) {
     return () => {
       stopped = true;
     };
-  }, [isSignedIn, user, onDone, target, getToken]);
+  }, [
+    isSignedIn,
+    user,
+    onDone,
+    target,
+    getToken,
+    isAuthenticated,
+    ensureCurrent,
+  ]);
 
   const startCode = (step: Step) => {
     setPassword("");
