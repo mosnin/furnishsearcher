@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "node vercel-preview/build.mjs",
+  "env": {"VERCEL_PREVIEW_FEEDBACK_ENABLED": "0"},
   "headers": [
     {
       "source": "/(.*)",

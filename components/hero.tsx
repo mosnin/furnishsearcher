@@ -29,7 +29,9 @@ export default function Hero() {
         media.load();
         return;
       }
-      media.src = compact.matches ? "/media/globe-coast-mobile.mp4" : "/media/globe-coast.mp4";
+      media.src = compact.matches
+        ? "/media/globe-coast-mobile.mp4"
+        : "/media/globe-coast.mp4";
       play();
     };
     load();
@@ -50,16 +52,30 @@ export default function Hero() {
   return (
     <section className="w-hero">
       <picture>
-        <source media="(max-width: 760px)" srcSet="/media/globe-coast-mobile.webp" type="image/webp" />
+        <source
+          media="(max-width: 760px)"
+          srcSet="/media/globe-coast-mobile.webp"
+          type="image/webp"
+        />
         <source srcSet="/media/globe-coast.webp" type="image/webp" />
-        <img className="w-hero-media" src="/media/globe-hero-poster.jpg" fetchPriority="high" alt="" />
+        <img
+          className="w-hero-media"
+          src="/media/globe-hero-poster.jpg"
+          fetchPriority="high"
+          alt=""
+        />
       </picture>
       <video
         ref={video}
         className="w-hero-media"
-        muted autoPlay playsInline loop preload="none" aria-hidden="true"
+        muted
+        autoPlay
+        playsInline
+        loop
+        preload="none"
+        aria-hidden="true"
         disablePictureInPicture
-        style={{opacity: playing ? 1 : 0, pointerEvents: "none"}}
+        style={{ opacity: playing ? 1 : 0, pointerEvents: "none" }}
         onPlaying={() => setPlaying(true)}
         onError={() => setPlaying(false)}
         onEmptied={() => setPlaying(false)}
@@ -67,7 +83,10 @@ export default function Hero() {
       <div className="w-hero-shade" />
       <div className="w-hero-copy">
         <h1>The future of monthly stays is direct</h1>
-        <p>Furnished homes for your next chapter, connected directly with property owners</p>
+        <p>
+          Furnished homes for your next chapter, connected directly with
+          property owners
+        </p>
       </div>
     </section>
   );

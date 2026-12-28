@@ -12,13 +12,20 @@ export function useAuthState() {
     isLoaded,
     isSignedIn: Boolean(isSignedIn),
     authUserId: user?.id ?? null,
-    user: user ? {
-      id: user.id, email: email?.emailAddress ?? "",
-      emailVerified: email?.verification.status === "verified",
-      name: user.fullName || email?.emailAddress.split("@")[0] || "Globe member",
-      image: user.hasImage ? user.imageUrl : null,
-      createdAt: user.createdAt ?? new Date(0), updatedAt: user.updatedAt ?? new Date(0),
-    } : null,
+    user: user
+      ? {
+          id: user.id,
+          email: email?.emailAddress ?? "",
+          emailVerified: email?.verification.status === "verified",
+          name:
+            user.fullName ||
+            email?.emailAddress.split("@")[0] ||
+            "Globe member",
+          image: user.hasImage ? user.imageUrl : null,
+          createdAt: user.createdAt ?? new Date(0),
+          updatedAt: user.updatedAt ?? new Date(0),
+        }
+      : null,
   };
 }
 export function useCurrentAccount() {
@@ -27,6 +34,7 @@ export function useCurrentAccount() {
 }
 export async function signOutTo(path = "/") {
   const redirectUrl = safeReturnTo(path, "/");
-  const clerk = (window as Window & {Clerk?:ReturnType<typeof useClerk>}).Clerk;
-  if (clerk) await clerk.signOut({redirectUrl});
+  const clerk = (window as Window & { Clerk?: ReturnType<typeof useClerk> })
+    .Clerk;
+  if (clerk) await clerk.signOut({ redirectUrl });
 }
