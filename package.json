@@ -38,6 +38,7 @@
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
+    "@clerk/react": "6.22.4",
     "@convex-dev/better-auth": "0.13.1",
     "@convex-dev/geospatial": "0.2.1",
     "@mux/mux-player-react": "3.14.1",
@@ -53,6 +54,7 @@
     "geospatial-legacy": "npm:@convex-dev/geospatial@0.2.1",
     "html-to-text": "9.0.5",
     "ical.js": "^2.2.1",
+    "jose": "6.3.1",
     "leaflet": "^1.9.4",
     "next": "^16.5.3",
     "next-themes": "^0.4.4",
