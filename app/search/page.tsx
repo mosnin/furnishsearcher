@@ -38,7 +38,7 @@ import {
 } from "@/components/ui/dialog";
 import { useSearchAppearance } from "@/components/use-listing-observation";
 import { AppliedSearchSummary } from "@/components/applied-search-summary";
-import { useCurrentAccount } from "@/components/auth/use-account";
+import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 import { errorMessage } from "@/lib/errors";
 import {
   CardSkeletonGrid,
@@ -114,6 +114,7 @@ function SearchPageInner() {
   useEffect(() => {
     if (window.matchMedia("(max-width: 760px)").matches) setViewMode("list");
   }, []);
+  const { isLoaded, isSignedIn } = useAuthState();
   const user = useCurrentAccount();
   const save = useMutation(api.savedSearches.save);
   const recommendationsReady = useQuery(api.recommendations.status);
@@ -300,6 +301,7 @@ function SearchPageInner() {
             <button
               type="button"
               className="w-save-search"
+              disabled={!isLoaded || (isSignedIn && user === undefined)}
               onClick={() => {
                 if (!user) {
                   router.push(
