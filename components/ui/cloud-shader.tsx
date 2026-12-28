@@ -8,6 +8,8 @@ export type CloudShaderProps = {
   children?: React.ReactNode;
   /** Animation speed multiplier. 1 = default drift. */
   speed?: number;
+  /** Cap GPU work when the sky is shown out of focus. */
+  pixelBudget?: number;
   /** Number of clouds (1-6). */
   count?: number;
   /** Cloud tint color (hex or rgb string). */
@@ -227,6 +229,7 @@ export const CloudShader = ({
   className,
   children,
   speed = 1,
+  pixelBudget = 560_000,
   count = 6,
   cloudColor = "#fbf8f2",
   skyTopColor = "#3876ba",
@@ -306,7 +309,7 @@ export const CloudShader = ({
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.25,
-        Math.sqrt(560000 / Math.max(1, canvas.clientWidth * canvas.clientHeight)));
+        Math.sqrt(pixelBudget / Math.max(1, canvas.clientWidth * canvas.clientHeight)));
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
       const w = Math.max(1, Math.floor(width * dpr));
@@ -365,7 +368,7 @@ export const CloudShader = ({
       gl.deleteShader(vert);
       gl.deleteShader(frag);
     };
-  }, []);
+  }, [pixelBudget]);
 
   return (
     <div

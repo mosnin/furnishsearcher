@@ -268,8 +268,8 @@ function SearchPageInner() {
           }
           onClick={() => setShowFilters(true)}
         >
-          <SlidersHorizontal size={17} />
-          Filters
+          <SlidersHorizontal size={18} aria-hidden />
+          <span>Filters</span>
         </button>
         <div className="w-search-actions">
           <label className="w-sort">

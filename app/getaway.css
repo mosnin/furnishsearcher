@@ -5,8 +5,8 @@
   --glass-ease: cubic-bezier(.22, .8, .24, 1);
   --glass-stroke: inset 0 0 0 1px #132c400f, inset 0 1px 1px #fff;
   --glass-shadow: var(--glass-stroke), 0 2px 6px #10293808, 0 8px 22px #1029380b;
-  background: #fff;
 }
+body.furnish-ui { background: #fff; }
 .furnish-ui :is(.public-site,.public-content,.public-results,.public-detail,.w-site,
   .dashboard-shell,.dashboard-main,.dashboard-rail,.ds-panel,.ds-widget-footer,.ds-directory-foot,
   .ds-table th,.ds-dialog-header,.ds-legacy-dialog-header,.ds-expanded-property,.w-legal-toc,
@@ -153,7 +153,39 @@
 .getaway-auth .public-auth-card > p { margin: 6px 0 20px; color: #455360; line-height: 1.48; }
 .getaway-auth input { background: white; }
 .getaway-auth .w-auth-form [type=submit] { background: #111a20; color: #fff; border-radius: 50px; min-height: 46px; }
-.getaway-auth .w-auth-form [type=submit]:disabled { opacity: .55; }
+/* Inline sign-in keeps the selected property underneath the same glass. */
+.ds-portal:has(.w-auth-dialog:not(.w-contact-dialog)) .ds-backdrop {
+  background: rgba(255,255,255,.28);
+  -webkit-backdrop-filter: saturate(145%) blur(18px);
+  backdrop-filter: saturate(145%) blur(18px);
+}
+.ds-portal .w-auth-dialog:not(.w-contact-dialog) {
+  background: rgba(255,255,255,.97);
+  border: 1px solid white;
+  border-radius: 26px;
+  box-shadow: var(--glass-stroke), 0 16px 68px #15334726;
+}
+.ds-portal .w-auth-dialog:not(.w-contact-dialog) .w-auth-form [type=submit] {
+  background: #111a20;
+  color: white;
+  border-radius: 50px;
+  min-height: 46px;
+}
+.getaway-auth .w-auth-form [type=submit]:disabled,
+.ds-portal .w-auth-dialog:not(.w-contact-dialog) .w-auth-form [type=submit]:disabled,
+.getaway-onboarding-card > main > div:last-of-type button:disabled {
+  background: white;
+  color: #56636c;
+  border-color: transparent;
+  opacity: 1;
+  box-shadow: inset 0 0 0 1px #17293824;
+  cursor: not-allowed;
+}
+.getaway-auth .w-auth-form [type=submit], .getaway-onboarding-card button[aria-pressed] {
+  transition: background-color .2s, color .2s, box-shadow .2s, border-color .2s, scale .17s var(--glass-ease);
+}
+.getaway-auth .w-auth-legal, .w-auth-dialog .w-auth-legal { color: #636c74; }
+.getaway-auth .w-auth-form .ds-input { border-radius: 13px; }
 .getaway-auth > .ds-caption {
   color: #162d3b;
   font-weight: 550;
@@ -283,9 +315,38 @@
   body:has(.getaway-tabs) :is(.dashboard-main,.dashboard-page) { scroll-padding-bottom:86px; }
   body:has(.getaway-tabs) .dashboard-main { padding-bottom:calc(78px + env(safe-area-inset-bottom)); }
   body:has(input:focus,textarea:focus,[role=dialog][data-open]) .getaway-tabs { visibility:hidden; }
-  .furnish-ui .w-search-actions .w-view-controls { --items: 2; }
+  .furnish-ui .w-search-tools { padding-inline: clamp(12px, 4vw, 20px); gap: 6px; }
+  .furnish-ui .w-filter-trigger {
+    flex: none;
+    height: 44px;
+    position: relative;
+    padding: 0 11px;
+    gap: 5px;
+  }
+  .furnish-ui .w-filter-trigger[data-count]::after {
+    position: absolute;
+    top: -4px;
+    right: -3px;
+    padding-inline: 4px;
+    min-width: 18px;
+    height: 18px;
+    border: 1px solid #fff;
+    box-sizing: border-box;
+    font-size: 10px;
+  }
+  .furnish-ui .w-search-actions { gap: 6px; }
+  .furnish-ui .w-search-actions .w-sort { min-width: 0; }
+  .furnish-ui .w-sort select {
+    width: 112px;
+    min-width: 0;
+    max-width: 100%;
+    height: 44px;
+    border-radius: 999px;
+  }
+  .furnish-ui .w-search-actions .w-save-search { width: 44px; height: 44px; flex: none; }
+  .furnish-ui .w-search-actions .w-view-controls { --items: 2; flex: none; padding-block: 0; }
   .furnish-ui .w-search-actions .w-view-controls button[aria-label="split view"] { display: none; }
-  .furnish-ui .w-search-actions .w-view-controls button[aria-pressed] { width: 37px; }
+  .furnish-ui .w-search-actions .w-view-controls button[aria-pressed] { width: 44px; height: 44px; }
   .w-view-controls[data-mode=map]::before { transform:translateX(100%); }
   .w-view-controls[data-mode=split]::before { transform:translateX(0); }
   .getaway-auth { gap: 21px; padding: max(26px,env(safe-area-inset-top)) 16px max(22px,env(safe-area-inset-bottom)); }
@@ -303,11 +364,13 @@
 @media (max-width:374px) {
   .getaway-tabs { width:calc(100% - 32px); }
   .getaway-auth .public-auth-card { padding:19px 16px; }
-  .furnish-ui .w-search-actions .w-view-controls button[aria-pressed] {width:32px;}
+  .furnish-ui .w-filter-trigger { width: 44px; justify-content: center; padding: 0; }
+  .furnish-ui .w-filter-trigger span { display: none; }
 }
 @media (prefers-reduced-motion:reduce) {
   .getaway-auth-tabs::before, .getaway-tab-lens, .getaway-tabs a, .w-view-controls::before,
   .w-hero video, .getaway-sky canvas, .w-header,
+  .getaway-auth .w-auth-form [type=submit], .getaway-onboarding-card button[aria-pressed],
   :is(.getaway-auth-tabs,.getaway-tabs,.w-view-controls) :is(svg,button,a) { transition:none; }
   :is(.getaway-auth-tabs,.getaway-tabs,.w-view-controls) :active svg { transform:none; }
 }
