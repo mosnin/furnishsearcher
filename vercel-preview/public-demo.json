@@ -1,0 +1,2923 @@
+{
+  "listings": [
+    {
+      "_id": "k9726w5421zxzx17xb3qz6eq318h7h0b",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Austin",
+      "createdAt": 1793313707790.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Austin, TX; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 30.265,
+      "mapLongitude": -97.745,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2700.0,
+      "propertyGroupId": "q57d97da9tn902t7k00wyjgc1s8h6b0w",
+      "propertyType": "Apartment",
+      "publicId": "FS-100080",
+      "state": "TX",
+      "status": "active",
+      "title": "[DEMO] Austin Lakeside Townhouse",
+      "unitName": "Demo Townhouse",
+      "utilitiesIncluded": true,
+      "views": 1.0,
+      "zip": ""
+    },
+    {
+      "_id": "k979998c53b9snyjaw8zw0m2jh8h6mp7",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Miami",
+      "createdAt": 1793313707565.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Miami, FL; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 25.725,
+      "mapLongitude": -80.235,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2830.0,
+      "propertyGroupId": "q575h0eqmafcmzky9awm2em8mn8h7k3p",
+      "propertyType": "Apartment",
+      "publicId": "FS-100079",
+      "state": "FL",
+      "status": "active",
+      "title": "[DEMO] Miami Coastal Townhouse",
+      "unitName": "Demo Townhouse",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k976be2jfm98pxg4zqhayc4ys98h6x9b",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Austin",
+      "createdAt": 1793313707034.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Austin, TX; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 30.265,
+      "mapLongitude": -97.745,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2480.0,
+      "propertyGroupId": "q57d97da9tn902t7k00wyjgc1s8h6b0w",
+      "propertyType": "Apartment",
+      "publicId": "FS-100078",
+      "state": "TX",
+      "status": "active",
+      "title": "[DEMO] Austin Lakeside Garden Suite",
+      "unitName": "Demo Garden Suite",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97bbnmxea1kvp9knecctz8q198h6r1j",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Miami",
+      "createdAt": 1793313706775.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Miami, FL; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 25.725,
+      "mapLongitude": -80.235,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2610.0,
+      "propertyGroupId": "q575h0eqmafcmzky9awm2em8mn8h7k3p",
+      "propertyType": "Apartment",
+      "publicId": "FS-100077",
+      "state": "FL",
+      "status": "active",
+      "title": "[DEMO] Miami Coastal Garden Suite",
+      "unitName": "Demo Garden Suite",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97dpn86ssq3k68j1aqnfa950d8h70vg",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Austin",
+      "createdAt": 1793313706116.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Austin, TX; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 30.265,
+      "mapLongitude": -97.745,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2260.0,
+      "propertyGroupId": "q57d97da9tn902t7k00wyjgc1s8h6b0w",
+      "propertyType": "Apartment",
+      "publicId": "FS-100076",
+      "state": "TX",
+      "status": "active",
+      "title": "[DEMO] Austin Lakeside Loft",
+      "unitName": "Demo Loft",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k9722q4ff6vfx3tenpz2vqe8318h7dt9",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Miami",
+      "createdAt": 1793313705825.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Miami, FL; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 25.725,
+      "mapLongitude": -80.235,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2390.0,
+      "propertyGroupId": "q575h0eqmafcmzky9awm2em8mn8h7k3p",
+      "propertyType": "Apartment",
+      "publicId": "FS-100075",
+      "state": "FL",
+      "status": "active",
+      "title": "[DEMO] Miami Coastal Loft",
+      "unitName": "Demo Loft",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k9792pzykrf6k858nebkpmx32s8h6b31",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Pet Friendly",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 2.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Boston",
+      "createdAt": 1793313495698.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Boston, MA; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 42.345,
+      "mapLongitude": -71.075,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": true,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 3470.0,
+      "propertyGroupId": "q5774cbk6ta5f2m1vzmqg7yg2x8h7wyd",
+      "propertyType": "House",
+      "publicId": "FS-100074",
+      "state": "MA",
+      "status": "active",
+      "title": "[DEMO] Boston Back Bay Residence",
+      "unitName": "Demo Residence",
+      "utilitiesIncluded": true,
+      "views": 1.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97951vby8ere7xmv4wtnxffc58h6emj",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 1.0,
+      "canManage": false,
+      "city": "Boston",
+      "createdAt": 1793313495446.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Boston, MA; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "Queen bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 42.345,
+      "mapLongitude": -71.075,
+      "maxOccupancy": 2.0,
+      "minStay": 1.0,
+      "parkingIncluded": false,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 3250.0,
+      "propertyGroupId": "q5774cbk6ta5f2m1vzmqg7yg2x8h7wyd",
+      "propertyType": "Apartment",
+      "publicId": "FS-100073",
+      "state": "MA",
+      "status": "active",
+      "title": "[DEMO] Boston Back Bay Studio",
+      "unitName": "Demo Studio",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k974tsj1k203z5t782esz5nwyx8h6en9",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Pet Friendly",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 2.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Phoenix",
+      "createdAt": 1793313494873.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Phoenix, AZ; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 33.445,
+      "mapLongitude": -112.075,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": true,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 3340.0,
+      "propertyGroupId": "q575xqx3jt1xpk6yx63y3f1med8h67e5",
+      "propertyType": "House",
+      "publicId": "FS-100072",
+      "state": "AZ",
+      "status": "active",
+      "title": "[DEMO] Phoenix Desert Residence",
+      "unitName": "Demo Residence",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97az940b0tkt8rpp06mcmqr6n8h794j",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Pet Friendly",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 2.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Chicago",
+      "createdAt": 1793313494815.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Chicago, IL; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 41.885,
+      "mapLongitude": -87.635,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": true,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 3080.0,
+      "propertyGroupId": "q57cvajwwhgfjjvb7p104hj6658h7bxp",
+      "propertyType": "House",
+      "publicId": "FS-100071",
+      "state": "IL",
+      "status": "active",
+      "title": "[DEMO] Chicago Skyline Residence",
+      "unitName": "Demo Residence",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k975j0rpekczh0htktphbztr3h8h74jp",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Pet Friendly",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 2.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Portland",
+      "createdAt": 1793313494768.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Portland, OR; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 45.515,
+      "mapLongitude": -122.675,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": true,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2950.0,
+      "propertyGroupId": "q5773zacpn049acfhx6bstcfjx8h6f1g",
+      "propertyType": "House",
+      "publicId": "FS-100070",
+      "state": "OR",
+      "status": "active",
+      "title": "[DEMO] Portland Garden Residence",
+      "unitName": "Demo Residence",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k970xyahzqc0rcydggeg1kh7m58h7f5w",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 1.0,
+      "canManage": false,
+      "city": "Phoenix",
+      "createdAt": 1793313494254.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Phoenix, AZ; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "Queen bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 33.445,
+      "mapLongitude": -112.075,
+      "maxOccupancy": 2.0,
+      "minStay": 1.0,
+      "parkingIncluded": false,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 3120.0,
+      "propertyGroupId": "q575xqx3jt1xpk6yx63y3f1med8h67e5",
+      "propertyType": "Apartment",
+      "publicId": "FS-100069",
+      "state": "AZ",
+      "status": "active",
+      "title": "[DEMO] Phoenix Desert Studio",
+      "unitName": "Demo Studio",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97c82zwrsaa82802h81teq4fd8h7y39",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 1.0,
+      "canManage": false,
+      "city": "Chicago",
+      "createdAt": 1793313494166.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Chicago, IL; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "Queen bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 41.885,
+      "mapLongitude": -87.635,
+      "maxOccupancy": 2.0,
+      "minStay": 1.0,
+      "parkingIncluded": false,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2860.0,
+      "propertyGroupId": "q57cvajwwhgfjjvb7p104hj6658h7bxp",
+      "propertyType": "Apartment",
+      "publicId": "FS-100068",
+      "state": "IL",
+      "status": "active",
+      "title": "[DEMO] Chicago Skyline Studio",
+      "unitName": "Demo Studio",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97540egk6dy86rp7rjtqg6nbd8h7dg9",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 1.0,
+      "canManage": false,
+      "city": "Portland",
+      "createdAt": 1793313494083.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Portland, OR; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "Queen bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 45.515,
+      "mapLongitude": -122.675,
+      "maxOccupancy": 2.0,
+      "minStay": 1.0,
+      "parkingIncluded": false,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2730.0,
+      "propertyGroupId": "q5773zacpn049acfhx6bstcfjx8h6f1g",
+      "propertyType": "Apartment",
+      "publicId": "FS-100067",
+      "state": "OR",
+      "status": "active",
+      "title": "[DEMO] Portland Garden Studio",
+      "unitName": "Demo Studio",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97a2t3axzjs75h3gx217rvsax8h6w6g",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Pet Friendly",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 2.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Seattle",
+      "createdAt": 1793313492876.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Seattle, WA; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 47.605,
+      "mapLongitude": -122.335,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": true,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2820.0,
+      "propertyGroupId": "q574kct89h1fc64yg2rgqb23618h6h7q",
+      "propertyType": "House",
+      "publicId": "FS-100066",
+      "state": "WA",
+      "status": "active",
+      "title": "[DEMO] Seattle Rainier Residence",
+      "unitName": "Demo Residence",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k974h2kwqczhzgwbyk6kaz7e918h7aek",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Pet Friendly",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 2.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Denver",
+      "createdAt": 1793313492820.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Denver, CO; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 39.735,
+      "mapLongitude": -104.995,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": true,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2690.0,
+      "propertyGroupId": "q5773s6tx8n0b46qvxt4c1xd8d8h7aq5",
+      "propertyType": "House",
+      "publicId": "FS-100065",
+      "state": "CO",
+      "status": "active",
+      "title": "[DEMO] Denver Mountain Residence",
+      "unitName": "Demo Residence",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k977n4ptk51s7p44h8spgx8qnn8h6pzg",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Pet Friendly",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 2.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "San Diego",
+      "createdAt": 1793313492486.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in San Diego, CA; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 32.715,
+      "mapLongitude": -117.165,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": true,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2560.0,
+      "propertyGroupId": "q5732r1z4qz3zfknerj9hfh0s98h7apy",
+      "propertyType": "House",
+      "publicId": "FS-100064",
+      "state": "CA",
+      "status": "active",
+      "title": "[DEMO] San Diego Pacific Residence",
+      "unitName": "Demo Residence",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k970a88wcx83kwy13mmgq6x38d8h616r",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 1.0,
+      "canManage": false,
+      "city": "Seattle",
+      "createdAt": 1793313492399.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Seattle, WA; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "Queen bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 47.605,
+      "mapLongitude": -122.335,
+      "maxOccupancy": 2.0,
+      "minStay": 1.0,
+      "parkingIncluded": false,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2600.0,
+      "propertyGroupId": "q574kct89h1fc64yg2rgqb23618h6h7q",
+      "propertyType": "Apartment",
+      "publicId": "FS-100063",
+      "state": "WA",
+      "status": "active",
+      "title": "[DEMO] Seattle Rainier Studio",
+      "unitName": "Demo Studio",
+      "utilitiesIncluded": true,
+      "views": 1.0,
+      "zip": ""
+    },
+    {
+      "_id": "k9738sqazn113nqmc87t25gk1d8h6c3k",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 1.0,
+      "canManage": false,
+      "city": "Denver",
+      "createdAt": 1793313492312.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Denver, CO; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "Queen bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 39.735,
+      "mapLongitude": -104.995,
+      "maxOccupancy": 2.0,
+      "minStay": 1.0,
+      "parkingIncluded": false,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2470.0,
+      "propertyGroupId": "q5773s6tx8n0b46qvxt4c1xd8d8h7aq5",
+      "propertyType": "Apartment",
+      "publicId": "FS-100062",
+      "state": "CO",
+      "status": "active",
+      "title": "[DEMO] Denver Mountain Studio",
+      "unitName": "Demo Studio",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97bn3s3v36fq6gs5xy0pw1bdh8h7hrp",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 1.0,
+      "canManage": false,
+      "city": "San Diego",
+      "createdAt": 1793313491634.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in San Diego, CA; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "Queen bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 32.715,
+      "mapLongitude": -117.165,
+      "maxOccupancy": 2.0,
+      "minStay": 1.0,
+      "parkingIncluded": false,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2340.0,
+      "propertyGroupId": "q5732r1z4qz3zfknerj9hfh0s98h7apy",
+      "propertyType": "Apartment",
+      "publicId": "FS-100061",
+      "state": "CA",
+      "status": "active",
+      "title": "[DEMO] San Diego Pacific Studio",
+      "unitName": "Demo Studio",
+      "utilitiesIncluded": true,
+      "views": 1.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97b8qffgecbeqagwvz10sw7v58h71ny",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Pet Friendly",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 2.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Los Angeles",
+      "createdAt": 1793313491176.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Los Angeles, CA; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 34.055,
+      "mapLongitude": -118.245,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": true,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2430.0,
+      "propertyGroupId": "q57c0h8y3rnzccszvcqs0s3bqx8h6st3",
+      "propertyType": "House",
+      "publicId": "FS-100060",
+      "state": "CA",
+      "status": "active",
+      "title": "[DEMO] Los Angeles Sunset Residence",
+      "unitName": "Demo Residence",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97bdf27z6e1cpqrwdccwj5rbx8h6tps",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Pet Friendly",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 2.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Miami",
+      "createdAt": 1793313491133.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Miami, FL; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 25.725,
+      "mapLongitude": -80.235,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": true,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2170.0,
+      "propertyGroupId": "q575h0eqmafcmzky9awm2em8mn8h7k3p",
+      "propertyType": "House",
+      "publicId": "FS-100059",
+      "state": "FL",
+      "status": "active",
+      "title": "[DEMO] Miami Coastal Residence",
+      "unitName": "Demo Residence",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k976bghybtsnd0fntn4m6es6cd8h7cvd",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Pet Friendly",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 2.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Austin",
+      "createdAt": 1793313490690.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Austin, TX; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 30.265,
+      "mapLongitude": -97.745,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": true,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2040.0,
+      "propertyGroupId": "q57d97da9tn902t7k00wyjgc1s8h6b0w",
+      "propertyType": "House",
+      "publicId": "FS-100058",
+      "state": "TX",
+      "status": "active",
+      "title": "[DEMO] Austin Lakeside Residence",
+      "unitName": "Demo Residence",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k9712pkq0qrwbk71bqcpa67va98h75g3",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 1.0,
+      "canManage": false,
+      "city": "Los Angeles",
+      "createdAt": 1793313490575.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Los Angeles, CA; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "Queen bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 34.055,
+      "mapLongitude": -118.245,
+      "maxOccupancy": 2.0,
+      "minStay": 1.0,
+      "parkingIncluded": false,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2210.0,
+      "propertyGroupId": "q57c0h8y3rnzccszvcqs0s3bqx8h6st3",
+      "propertyType": "Apartment",
+      "publicId": "FS-100057",
+      "state": "CA",
+      "status": "active",
+      "title": "[DEMO] Los Angeles Sunset Studio",
+      "unitName": "Demo Studio",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k974nyvhehav0xmcfeqvpg82cn8h62nh",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 1.0,
+      "canManage": false,
+      "city": "Miami",
+      "createdAt": 1793313490259.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Miami, FL; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "Queen bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 25.725,
+      "mapLongitude": -80.235,
+      "maxOccupancy": 2.0,
+      "minStay": 1.0,
+      "parkingIncluded": false,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 1950.0,
+      "propertyGroupId": "q575h0eqmafcmzky9awm2em8mn8h7k3p",
+      "propertyType": "Apartment",
+      "publicId": "FS-100056",
+      "state": "FL",
+      "status": "active",
+      "title": "[DEMO] Miami Coastal Studio",
+      "unitName": "Demo Studio",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k970mcazb1xrd19fg1wn7eqrjn8h71p1",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Boston",
+      "createdAt": 1793312810104.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Boston, MA; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 42.345,
+      "mapLongitude": -71.075,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 3030.0,
+      "propertyGroupId": "q5774cbk6ta5f2m1vzmqg7yg2x8h7wyd",
+      "propertyType": "Apartment",
+      "publicId": "FS-100055",
+      "state": "MA",
+      "status": "active",
+      "title": "[DEMO] Boston Back Bay Retreat",
+      "unitName": "Main rental space",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97e9s9a20xvdxnmggxaqdbp198h721v",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Phoenix",
+      "createdAt": 1793312810089.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Phoenix, AZ; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 33.445,
+      "mapLongitude": -112.075,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2900.0,
+      "propertyGroupId": "q575xqx3jt1xpk6yx63y3f1med8h67e5",
+      "propertyType": "Apartment",
+      "publicId": "FS-100054",
+      "state": "AZ",
+      "status": "active",
+      "title": "[DEMO] Phoenix Desert Retreat",
+      "unitName": "Main rental space",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97aej5x36vk093y2j090vjkvn8h6q7x",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Chicago",
+      "createdAt": 1793312809799.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Chicago, IL; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 41.885,
+      "mapLongitude": -87.635,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2640.0,
+      "propertyGroupId": "q57cvajwwhgfjjvb7p104hj6658h7bxp",
+      "propertyType": "Apartment",
+      "publicId": "FS-100052",
+      "state": "IL",
+      "status": "active",
+      "title": "[DEMO] Chicago Skyline Retreat",
+      "unitName": "Main rental space",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97bz8t4jr62bwpb5epf1m32dx8h7qps",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Portland",
+      "createdAt": 1793312809733.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Portland, OR; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 45.515,
+      "mapLongitude": -122.675,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2510.0,
+      "propertyGroupId": "q5773zacpn049acfhx6bstcfjx8h6f1g",
+      "propertyType": "Apartment",
+      "publicId": "FS-100051",
+      "state": "OR",
+      "status": "active",
+      "title": "[DEMO] Portland Garden Retreat",
+      "unitName": "Main rental space",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97dwwczpessc59y15eknzzj158h68z2",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Seattle",
+      "createdAt": 1793312809414.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Seattle, WA; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 47.605,
+      "mapLongitude": -122.335,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2380.0,
+      "propertyGroupId": "q574kct89h1fc64yg2rgqb23618h6h7q",
+      "propertyType": "Apartment",
+      "publicId": "FS-100050",
+      "state": "WA",
+      "status": "active",
+      "title": "[DEMO] Seattle Rainier Retreat",
+      "unitName": "Main rental space",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k971cg8p85181h4qxxazxzw8bx8h6fzd",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Denver",
+      "createdAt": 1793312809299.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Denver, CO; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 39.735,
+      "mapLongitude": -104.995,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2250.0,
+      "propertyGroupId": "q5773s6tx8n0b46qvxt4c1xd8d8h7aq5",
+      "propertyType": "Apartment",
+      "publicId": "FS-100049",
+      "state": "CO",
+      "status": "active",
+      "title": "[DEMO] Denver Mountain Retreat",
+      "unitName": "Main rental space",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97atb6yb0c45t0jwm21aqy55d8h7z4h",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "San Diego",
+      "createdAt": 1793312809280.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in San Diego, CA; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 32.715,
+      "mapLongitude": -117.165,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 2120.0,
+      "propertyGroupId": "q5732r1z4qz3zfknerj9hfh0s98h7apy",
+      "propertyType": "Apartment",
+      "publicId": "FS-100048",
+      "state": "CA",
+      "status": "active",
+      "title": "[DEMO] San Diego Pacific Retreat",
+      "unitName": "Main rental space",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97dbt5m8nh5j7zybptfxd1wgn8h6qjj",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 1.0,
+      "canManage": false,
+      "city": "Austin",
+      "createdAt": 1793312809176.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Austin, TX; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "Queen bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 30.265,
+      "mapLongitude": -97.745,
+      "maxOccupancy": 2.0,
+      "minStay": 1.0,
+      "parkingIncluded": false,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 1820.0,
+      "propertyGroupId": "q57d97da9tn902t7k00wyjgc1s8h6b0w",
+      "propertyType": "Apartment",
+      "publicId": "FS-100047",
+      "state": "TX",
+      "status": "active",
+      "title": "[DEMO] Austin Lakeside Studio",
+      "unitName": "Demo Studio",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k975xtgeacshya9vge3yh0y7098h7tcr",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Los Angeles",
+      "createdAt": 1793312808422.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Los Angeles, CA; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 34.055,
+      "mapLongitude": -118.245,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 1990.0,
+      "propertyGroupId": "q57c0h8y3rnzccszvcqs0s3bqx8h6st3",
+      "propertyType": "Apartment",
+      "publicId": "FS-100046",
+      "state": "CA",
+      "status": "active",
+      "title": "[DEMO] Los Angeles Sunset Retreat",
+      "unitName": "Main rental space",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k973v3x5q5z5excadge2chbhzd8h7abt",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Miami",
+      "createdAt": 1793312808021.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Miami, FL; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 25.725,
+      "mapLongitude": -80.235,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 1730.0,
+      "propertyGroupId": "q575h0eqmafcmzky9awm2em8mn8h7k3p",
+      "propertyType": "Apartment",
+      "publicId": "FS-100044",
+      "state": "FL",
+      "status": "active",
+      "title": "[DEMO] Miami Coastal Retreat",
+      "unitName": "Main rental space",
+      "utilitiesIncluded": true,
+      "views": 0.0,
+      "zip": ""
+    },
+    {
+      "_id": "k97bw8qk9z1hzbxtsbjdrgtynn8h749x",
+      "address": "",
+      "amenities": [
+        "WiFi",
+        "Dedicated Workspace",
+        "Air Conditioning",
+        "Washer",
+        "Dryer",
+        "Parking",
+        "Utilities Included"
+      ],
+      "availableFrom": 1790812800000.0,
+      "bathrooms": 1.0,
+      "bedrooms": 2.0,
+      "canManage": false,
+      "city": "Austin",
+      "createdAt": 1793312807967.0,
+      "description": "Synthetic local demo for visual review only. No rental is offered. Photos are unrelated illustrative stock images. The approximate map area uses a public civic address in Austin, TX; no property ownership, availability or endorsement is claimed.",
+      "details": {
+        "facilities": [],
+        "fees": [],
+        "rooms": [
+          {
+            "beds": "King bed",
+            "name": "Bedroom"
+          }
+        ],
+        "rules": "Demonstration only. This is not an offer to rent.",
+        "smoking": "prohibited"
+      },
+      "featured": false,
+      "isPublic": true,
+      "landlord": {
+        "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+        "createdAt": 1792879727213.0,
+        "name": "globe Demo Properties"
+      },
+      "landlordId": "n572xckmnha1c5n3y28gp78g918gwyqx",
+      "mapLatitude": 30.265,
+      "mapLongitude": -97.745,
+      "maxOccupancy": 4.0,
+      "minStay": 1.0,
+      "parkingIncluded": true,
+      "petFriendly": false,
+      "photoCaptions": [
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered.",
+        "Illustrative demo stock photo. No rental is offered."
+      ],
+      "photos": [
+        "https://images.pexels.com/photos/1396122/pexels-photo-1396122.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/1643383/pexels-photo-1643383.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        "https://images.pexels.com/photos/259962/pexels-photo-259962.jpeg?auto=compress&cs=tinysrgb&w=1400"
+      ],
+      "price": 1600.0,
+      "propertyGroupId": "q57d97da9tn902t7k00wyjgc1s8h6b0w",
+      "propertyType": "Apartment",
+      "publicId": "FS-100043",
+      "state": "TX",
+      "status": "active",
+      "title": "[DEMO] Austin Lakeside Retreat",
+      "unitName": "Main rental space",
+      "utilitiesIncluded": true,
+      "views": 8.0,
+      "zip": ""
+    }
+  ],
+  "owner": {
+    "_id": "n572xckmnha1c5n3y28gp78g918gwyqx",
+    "createdAt": 1792879727213.0,
+    "identityTestMode": true,
+    "identityVerified": true,
+    "linkedinVerified": false,
+    "name": "globe Demo Properties"
+  },
+  "overview": {
+    "collectedSince": 1798486116486.0,
+    "demand": [
+      {
+        "buckets": [],
+        "count": null,
+        "kind": "search",
+        "visible": false
+      },
+      {
+        "buckets": [],
+        "count": null,
+        "kind": "inquiry",
+        "visible": false
+      },
+      {
+        "buckets": [],
+        "count": null,
+        "kind": "conversation",
+        "visible": false
+      },
+      {
+        "buckets": [],
+        "count": null,
+        "kind": "housing_request",
+        "visible": false
+      }
+    ],
+    "from": 1795910400000.0,
+    "mode": "test",
+    "scope": "all",
+    "supply": {
+      "avgCents": 253667.0,
+      "buckets": [
+        {
+          "count": 36.0,
+          "dimension": "amenity",
+          "key": "Air Conditioning"
+        },
+        {
+          "count": 36.0,
+          "dimension": "amenity",
+          "key": "Dedicated Workspace"
+        },
+        {
+          "count": 26.0,
+          "dimension": "amenity",
+          "key": "Parking"
+        },
+        {
+          "count": 10.0,
+          "dimension": "amenity",
+          "key": "Pet Friendly"
+        },
+        {
+          "count": 36.0,
+          "dimension": "amenity",
+          "key": "Utilities Included"
+        },
+        {
+          "count": 36.0,
+          "dimension": "amenity",
+          "key": "WiFi"
+        },
+        {
+          "count": 10.0,
+          "dimension": "bedrooms",
+          "key": "1"
+        },
+        {
+          "count": 26.0,
+          "dimension": "bedrooms",
+          "key": "2"
+        },
+        {
+          "count": 26.0,
+          "dimension": "type",
+          "key": "Apartment"
+        },
+        {
+          "count": 10.0,
+          "dimension": "type",
+          "key": "House"
+        }
+      ],
+      "cities": 10.0,
+      "completedAt": 1798486116924.0,
+      "listings": 36.0,
+      "owners": 1.0,
+      "startedAt": 1798486116545.0
+    },
+    "through": 1798490636725.0
+  },
+  "prices": [
+    {
+      "avgPrice": 3250.0,
+      "city": "Boston",
+      "count": 3.0,
+      "state": "MA"
+    },
+    {
+      "avgPrice": 3120.0,
+      "city": "Phoenix",
+      "count": 3.0,
+      "state": "AZ"
+    },
+    {
+      "avgPrice": 2860.0,
+      "city": "Chicago",
+      "count": 3.0,
+      "state": "IL"
+    },
+    {
+      "avgPrice": 2730.0,
+      "city": "Portland",
+      "count": 3.0,
+      "state": "OR"
+    },
+    {
+      "avgPrice": 2600.0,
+      "city": "Seattle",
+      "count": 3.0,
+      "state": "WA"
+    },
+    {
+      "avgPrice": 2470.0,
+      "city": "Denver",
+      "count": 3.0,
+      "state": "CO"
+    },
+    {
+      "avgPrice": 2340.0,
+      "city": "San Diego",
+      "count": 3.0,
+      "state": "CA"
+    },
+    {
+      "avgPrice": 2280.0,
+      "city": "Miami",
+      "count": 6.0,
+      "state": "FL"
+    },
+    {
+      "avgPrice": 2210.0,
+      "city": "Los Angeles",
+      "count": 3.0,
+      "state": "CA"
+    },
+    {
+      "avgPrice": 2150.0,
+      "city": "Austin",
+      "count": 6.0,
+      "state": "TX"
+    }
+  ],
+  "featuredIds": [
+    "k9726w5421zxzx17xb3qz6eq318h7h0b",
+    "k979998c53b9snyjaw8zw0m2jh8h6mp7",
+    "k976be2jfm98pxg4zqhayc4ys98h6x9b",
+    "k97bbnmxea1kvp9knecctz8q198h6r1j",
+    "k97dpn86ssq3k68j1aqnfa950d8h70vg",
+    "k9722q4ff6vfx3tenpz2vqe8318h7dt9"
+  ],
+  "orderedIds": {
+    "recommended": [
+      "k9726w5421zxzx17xb3qz6eq318h7h0b",
+      "k979998c53b9snyjaw8zw0m2jh8h6mp7",
+      "k976be2jfm98pxg4zqhayc4ys98h6x9b",
+      "k97bbnmxea1kvp9knecctz8q198h6r1j",
+      "k97dpn86ssq3k68j1aqnfa950d8h70vg",
+      "k9722q4ff6vfx3tenpz2vqe8318h7dt9",
+      "k9792pzykrf6k858nebkpmx32s8h6b31",
+      "k97951vby8ere7xmv4wtnxffc58h6emj",
+      "k974tsj1k203z5t782esz5nwyx8h6en9",
+      "k97az940b0tkt8rpp06mcmqr6n8h794j",
+      "k975j0rpekczh0htktphbztr3h8h74jp",
+      "k970xyahzqc0rcydggeg1kh7m58h7f5w",
+      "k97c82zwrsaa82802h81teq4fd8h7y39",
+      "k97540egk6dy86rp7rjtqg6nbd8h7dg9",
+      "k97a2t3axzjs75h3gx217rvsax8h6w6g",
+      "k974h2kwqczhzgwbyk6kaz7e918h7aek",
+      "k977n4ptk51s7p44h8spgx8qnn8h6pzg",
+      "k970a88wcx83kwy13mmgq6x38d8h616r",
+      "k9738sqazn113nqmc87t25gk1d8h6c3k",
+      "k97bn3s3v36fq6gs5xy0pw1bdh8h7hrp",
+      "k97b8qffgecbeqagwvz10sw7v58h71ny",
+      "k97bdf27z6e1cpqrwdccwj5rbx8h6tps",
+      "k976bghybtsnd0fntn4m6es6cd8h7cvd",
+      "k9712pkq0qrwbk71bqcpa67va98h75g3",
+      "k974nyvhehav0xmcfeqvpg82cn8h62nh",
+      "k970mcazb1xrd19fg1wn7eqrjn8h71p1",
+      "k97e9s9a20xvdxnmggxaqdbp198h721v",
+      "k97aej5x36vk093y2j090vjkvn8h6q7x",
+      "k97bz8t4jr62bwpb5epf1m32dx8h7qps",
+      "k97dwwczpessc59y15eknzzj158h68z2",
+      "k971cg8p85181h4qxxazxzw8bx8h6fzd",
+      "k97atb6yb0c45t0jwm21aqy55d8h7z4h",
+      "k97dbt5m8nh5j7zybptfxd1wgn8h6qjj",
+      "k975xtgeacshya9vge3yh0y7098h7tcr",
+      "k973v3x5q5z5excadge2chbhzd8h7abt",
+      "k97bw8qk9z1hzbxtsbjdrgtynn8h749x"
+    ],
+    "newest": [
+      "k9726w5421zxzx17xb3qz6eq318h7h0b",
+      "k979998c53b9snyjaw8zw0m2jh8h6mp7",
+      "k976be2jfm98pxg4zqhayc4ys98h6x9b",
+      "k97bbnmxea1kvp9knecctz8q198h6r1j",
+      "k97dpn86ssq3k68j1aqnfa950d8h70vg",
+      "k9722q4ff6vfx3tenpz2vqe8318h7dt9",
+      "k9792pzykrf6k858nebkpmx32s8h6b31",
+      "k97951vby8ere7xmv4wtnxffc58h6emj",
+      "k974tsj1k203z5t782esz5nwyx8h6en9",
+      "k97az940b0tkt8rpp06mcmqr6n8h794j",
+      "k975j0rpekczh0htktphbztr3h8h74jp",
+      "k970xyahzqc0rcydggeg1kh7m58h7f5w",
+      "k97c82zwrsaa82802h81teq4fd8h7y39",
+      "k97540egk6dy86rp7rjtqg6nbd8h7dg9",
+      "k97a2t3axzjs75h3gx217rvsax8h6w6g",
+      "k974h2kwqczhzgwbyk6kaz7e918h7aek",
+      "k977n4ptk51s7p44h8spgx8qnn8h6pzg",
+      "k970a88wcx83kwy13mmgq6x38d8h616r",
+      "k9738sqazn113nqmc87t25gk1d8h6c3k",
+      "k97bn3s3v36fq6gs5xy0pw1bdh8h7hrp",
+      "k97b8qffgecbeqagwvz10sw7v58h71ny",
+      "k97bdf27z6e1cpqrwdccwj5rbx8h6tps",
+      "k976bghybtsnd0fntn4m6es6cd8h7cvd",
+      "k9712pkq0qrwbk71bqcpa67va98h75g3",
+      "k974nyvhehav0xmcfeqvpg82cn8h62nh",
+      "k970mcazb1xrd19fg1wn7eqrjn8h71p1",
+      "k97e9s9a20xvdxnmggxaqdbp198h721v",
+      "k97aej5x36vk093y2j090vjkvn8h6q7x",
+      "k97bz8t4jr62bwpb5epf1m32dx8h7qps",
+      "k97dwwczpessc59y15eknzzj158h68z2",
+      "k971cg8p85181h4qxxazxzw8bx8h6fzd",
+      "k97atb6yb0c45t0jwm21aqy55d8h7z4h",
+      "k97dbt5m8nh5j7zybptfxd1wgn8h6qjj",
+      "k975xtgeacshya9vge3yh0y7098h7tcr",
+      "k973v3x5q5z5excadge2chbhzd8h7abt",
+      "k97bw8qk9z1hzbxtsbjdrgtynn8h749x"
+    ],
+    "price_asc": [
+      "k97bw8qk9z1hzbxtsbjdrgtynn8h749x",
+      "k973v3x5q5z5excadge2chbhzd8h7abt",
+      "k97dbt5m8nh5j7zybptfxd1wgn8h6qjj",
+      "k974nyvhehav0xmcfeqvpg82cn8h62nh",
+      "k975xtgeacshya9vge3yh0y7098h7tcr",
+      "k976bghybtsnd0fntn4m6es6cd8h7cvd",
+      "k97atb6yb0c45t0jwm21aqy55d8h7z4h",
+      "k97bdf27z6e1cpqrwdccwj5rbx8h6tps",
+      "k9712pkq0qrwbk71bqcpa67va98h75g3",
+      "k971cg8p85181h4qxxazxzw8bx8h6fzd",
+      "k97dpn86ssq3k68j1aqnfa950d8h70vg",
+      "k97bn3s3v36fq6gs5xy0pw1bdh8h7hrp",
+      "k97dwwczpessc59y15eknzzj158h68z2",
+      "k9722q4ff6vfx3tenpz2vqe8318h7dt9",
+      "k97b8qffgecbeqagwvz10sw7v58h71ny",
+      "k9738sqazn113nqmc87t25gk1d8h6c3k",
+      "k976be2jfm98pxg4zqhayc4ys98h6x9b",
+      "k97bz8t4jr62bwpb5epf1m32dx8h7qps",
+      "k977n4ptk51s7p44h8spgx8qnn8h6pzg",
+      "k970a88wcx83kwy13mmgq6x38d8h616r",
+      "k97bbnmxea1kvp9knecctz8q198h6r1j",
+      "k97aej5x36vk093y2j090vjkvn8h6q7x",
+      "k974h2kwqczhzgwbyk6kaz7e918h7aek",
+      "k9726w5421zxzx17xb3qz6eq318h7h0b",
+      "k97540egk6dy86rp7rjtqg6nbd8h7dg9",
+      "k97a2t3axzjs75h3gx217rvsax8h6w6g",
+      "k979998c53b9snyjaw8zw0m2jh8h6mp7",
+      "k97c82zwrsaa82802h81teq4fd8h7y39",
+      "k97e9s9a20xvdxnmggxaqdbp198h721v",
+      "k975j0rpekczh0htktphbztr3h8h74jp",
+      "k970mcazb1xrd19fg1wn7eqrjn8h71p1",
+      "k97az940b0tkt8rpp06mcmqr6n8h794j",
+      "k970xyahzqc0rcydggeg1kh7m58h7f5w",
+      "k97951vby8ere7xmv4wtnxffc58h6emj",
+      "k974tsj1k203z5t782esz5nwyx8h6en9",
+      "k9792pzykrf6k858nebkpmx32s8h6b31"
+    ],
+    "price_desc": [
+      "k9792pzykrf6k858nebkpmx32s8h6b31",
+      "k974tsj1k203z5t782esz5nwyx8h6en9",
+      "k97951vby8ere7xmv4wtnxffc58h6emj",
+      "k970xyahzqc0rcydggeg1kh7m58h7f5w",
+      "k97az940b0tkt8rpp06mcmqr6n8h794j",
+      "k970mcazb1xrd19fg1wn7eqrjn8h71p1",
+      "k975j0rpekczh0htktphbztr3h8h74jp",
+      "k97e9s9a20xvdxnmggxaqdbp198h721v",
+      "k97c82zwrsaa82802h81teq4fd8h7y39",
+      "k979998c53b9snyjaw8zw0m2jh8h6mp7",
+      "k97a2t3axzjs75h3gx217rvsax8h6w6g",
+      "k97540egk6dy86rp7rjtqg6nbd8h7dg9",
+      "k9726w5421zxzx17xb3qz6eq318h7h0b",
+      "k974h2kwqczhzgwbyk6kaz7e918h7aek",
+      "k97aej5x36vk093y2j090vjkvn8h6q7x",
+      "k97bbnmxea1kvp9knecctz8q198h6r1j",
+      "k970a88wcx83kwy13mmgq6x38d8h616r",
+      "k977n4ptk51s7p44h8spgx8qnn8h6pzg",
+      "k97bz8t4jr62bwpb5epf1m32dx8h7qps",
+      "k976be2jfm98pxg4zqhayc4ys98h6x9b",
+      "k9738sqazn113nqmc87t25gk1d8h6c3k",
+      "k97b8qffgecbeqagwvz10sw7v58h71ny",
+      "k9722q4ff6vfx3tenpz2vqe8318h7dt9",
+      "k97dwwczpessc59y15eknzzj158h68z2",
+      "k97bn3s3v36fq6gs5xy0pw1bdh8h7hrp",
+      "k97dpn86ssq3k68j1aqnfa950d8h70vg",
+      "k971cg8p85181h4qxxazxzw8bx8h6fzd",
+      "k9712pkq0qrwbk71bqcpa67va98h75g3",
+      "k97bdf27z6e1cpqrwdccwj5rbx8h6tps",
+      "k97atb6yb0c45t0jwm21aqy55d8h7z4h",
+      "k976bghybtsnd0fntn4m6es6cd8h7cvd",
+      "k975xtgeacshya9vge3yh0y7098h7tcr",
+      "k974nyvhehav0xmcfeqvpg82cn8h62nh",
+      "k97dbt5m8nh5j7zybptfxd1wgn8h6qjj",
+      "k973v3x5q5z5excadge2chbhzd8h7abt",
+      "k97bw8qk9z1hzbxtsbjdrgtynn8h749x"
+    ],
+    "most_viewed": [
+      "k97bw8qk9z1hzbxtsbjdrgtynn8h749x",
+      "k9726w5421zxzx17xb3qz6eq318h7h0b",
+      "k9792pzykrf6k858nebkpmx32s8h6b31",
+      "k970a88wcx83kwy13mmgq6x38d8h616r",
+      "k97bn3s3v36fq6gs5xy0pw1bdh8h7hrp",
+      "k979998c53b9snyjaw8zw0m2jh8h6mp7",
+      "k976be2jfm98pxg4zqhayc4ys98h6x9b",
+      "k97bbnmxea1kvp9knecctz8q198h6r1j",
+      "k97dpn86ssq3k68j1aqnfa950d8h70vg",
+      "k9722q4ff6vfx3tenpz2vqe8318h7dt9",
+      "k97951vby8ere7xmv4wtnxffc58h6emj",
+      "k974tsj1k203z5t782esz5nwyx8h6en9",
+      "k97az940b0tkt8rpp06mcmqr6n8h794j",
+      "k975j0rpekczh0htktphbztr3h8h74jp",
+      "k970xyahzqc0rcydggeg1kh7m58h7f5w",
+      "k97c82zwrsaa82802h81teq4fd8h7y39",
+      "k97540egk6dy86rp7rjtqg6nbd8h7dg9",
+      "k97a2t3axzjs75h3gx217rvsax8h6w6g",
+      "k974h2kwqczhzgwbyk6kaz7e918h7aek",
+      "k977n4ptk51s7p44h8spgx8qnn8h6pzg",
+      "k9738sqazn113nqmc87t25gk1d8h6c3k",
+      "k97b8qffgecbeqagwvz10sw7v58h71ny",
+      "k97bdf27z6e1cpqrwdccwj5rbx8h6tps",
+      "k976bghybtsnd0fntn4m6es6cd8h7cvd",
+      "k9712pkq0qrwbk71bqcpa67va98h75g3",
+      "k974nyvhehav0xmcfeqvpg82cn8h62nh",
+      "k970mcazb1xrd19fg1wn7eqrjn8h71p1",
+      "k97e9s9a20xvdxnmggxaqdbp198h721v",
+      "k97aej5x36vk093y2j090vjkvn8h6q7x",
+      "k97bz8t4jr62bwpb5epf1m32dx8h7qps",
+      "k97dwwczpessc59y15eknzzj158h68z2",
+      "k971cg8p85181h4qxxazxzw8bx8h6fzd",
+      "k97atb6yb0c45t0jwm21aqy55d8h7z4h",
+      "k97dbt5m8nh5j7zybptfxd1wgn8h6qjj",
+      "k975xtgeacshya9vge3yh0y7098h7tcr",
+      "k973v3x5q5z5excadge2chbhzd8h7abt"
+    ]
+  }
+}

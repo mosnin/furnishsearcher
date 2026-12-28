@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node vercel-preview/build.mjs",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [{"key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive"}]
+    }
+  ]
+}
