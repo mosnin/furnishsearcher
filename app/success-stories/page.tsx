@@ -3,7 +3,7 @@ import { ContentActions, ContentSection, PublicFrame, PublicHeader } from "@/com
 
 export const metadata: Metadata = {
   title: "Customer stories",
-  description: "Customer stories and property reviews on globe.",
+  description: "Customer stories and property reviews on Getaway.",
 };
 
 export default function SuccessStoriesPage() {

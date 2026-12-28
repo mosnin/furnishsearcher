@@ -68,7 +68,7 @@ export function WaitlistForm() {
       <section className="w-form-panel w-form-done w-waitlist-done" role="status">
         <h2>You are on the list</h2>
         <p>
-          You are number <NumberPop value={result.position} /> of <NumberPop value={result.total} /> on the globe
+          You are number <NumberPop value={result.position} /> of <NumberPop value={result.total} /> on the Getaway
           waitlist. We will write to {email.trim()}.
         </p>
         <div className="public-content-actions">
@@ -150,7 +150,7 @@ export function WaitlistForm() {
         {submitting ? "Joining…" : "Join the waitlist"}
       </button>
       <p className="w-form-hint">
-        We use your email only for globe updates. Read the <Link href="/privacy">Privacy Policy</Link>.
+        We use your email only for Getaway updates. Read the <Link href="/privacy">Privacy Policy</Link>.
       </p>
     </form>
   );

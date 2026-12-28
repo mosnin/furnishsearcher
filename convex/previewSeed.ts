@@ -8,7 +8,7 @@ import fixtures from "./demoSeedData.json";
 import catalog from "../vercel-preview/public-demo.json";
 
 // One-time setup for the isolated, empty preview. Called from the deployment
-// CLI with the three presenter's verified Clerk subjects, never from the web.
+// CLI with the three presenters’ Better Auth user IDs, never from the web.
 const account = v.object({
   authUserId: v.string(),
   email: v.string(),
@@ -22,7 +22,7 @@ export const setup = internalMutation({
       (await ctx.db.query("users").first()) ||
       (await ctx.db.query("listings").first())
     ) {
-      throw new Error("An empty Globe preview is required");
+      throw new Error("An empty Getaway preview is required");
     }
     if (new Set([owner, traveler, staff].map((x) => x.authUserId)).size !== 3)
       throw new Error("Use three separate accounts");

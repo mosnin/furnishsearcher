@@ -123,7 +123,7 @@ export const CANCELLATION_POLICIES: Record<
   },
 };
 export const CANCELLATION_POLICY_NOTE =
-  "This is the owner’s stated policy. Refunds are arranged directly with the owner; globe does not take payment.";
+  "This is the owner’s stated policy. Refunds are arranged directly with the owner; Getaway does not take payment.";
 export const CHECK_IN_MAX = 2000;
 
 export type StayPolicy = {

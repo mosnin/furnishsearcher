@@ -5,7 +5,7 @@ import ContactForm from "./contact-form";
 
 export const metadata: Metadata = {
   title: "Contact us",
-  description: "Get in touch with globe. We help travelers and property owners with questions and issues.",
+  description: "Get in touch with Getaway. We help travelers and property owners with questions and issues.",
 };
 
 const NOTES = [
@@ -31,7 +31,7 @@ export default function ContactPage() {
       <main className="public-content-width">
         <PublicHeader
           title="Contact us"
-          description="Send a message to the globe team. Submit a case at any time and follow it in your dashboard."
+          description="Send a message to the Getaway team. Submit a case at any time and follow it in your dashboard."
         />
         <div className="w-contact-layout">
           <section className="w-form-panel" aria-labelledby="contact-form-title">

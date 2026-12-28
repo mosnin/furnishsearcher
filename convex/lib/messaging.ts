@@ -287,7 +287,7 @@ export async function sendListingMessage(
     await notify(ctx, {
       userId: receiver._id,
       kind: "message",
-      title: `New message from ${sender.name.trim() || "a globe member"}`,
+      title: `New message from ${sender.name.trim() || "a Getaway member"}`,
       body: content.slice(0, 160),
       href: conversationHref(conversationId),
       groupKey: `message:${conversationId}`,

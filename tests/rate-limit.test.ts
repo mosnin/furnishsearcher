@@ -373,9 +373,9 @@ describe("saved searches and profiles (04 L11, L2)", () => {
     );
     expect((long as Error).message).toBe("Bio can be at most 2000 characters.");
     const staff = await attempt(
-      tenant.mutation(api.users.updateProfile, { userId: ids.tenant, displayName: "Globe Support" }),
+      tenant.mutation(api.users.updateProfile, { userId: ids.tenant, displayName: "Getaway Support" }),
     );
-    expect((staff as Error).message).toContain("does not look like globe staff");
+    expect((staff as Error).message).toContain("does not look like Getaway staff");
     expect(
       await attempt(
         tenant.mutation(api.users.updateProfile, { userId: ids.tenant, displayName: "Jordan" }),

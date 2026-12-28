@@ -56,7 +56,7 @@ export const sendNewMessageNotification = internalAction({
       await resend.emails.send({
         from: config.from,
         to: args.toEmail,
-        subject: `New message about "${args.listingTitle}" on globe`,
+        subject: `New message about "${args.listingTitle}" on Getaway`,
         html: newMessageEmailHtml(
           { ...args, conversationId },
           config.link(
@@ -99,7 +99,7 @@ export const sendWelcomeEmail = action({
         {
           from: process.env.EMAIL_FROM,
           to: recipient.email,
-          subject: "Welcome to globe",
+          subject: "Welcome to Getaway",
           text: `Hi ${recipient.name},\n\nWelcome! Your account is ready. Sign in to your dashboard to manage your rental search or properties.`,
         },
         { idempotencyKey: `account-welcome-${recipient.userId}` },
@@ -161,12 +161,12 @@ export const sendListingApprovedEmail = internalAction({
       await resend.emails.send({
         from: config.from,
         to: recipient,
-        subject: `Your listing "${args.listingTitle}" is live on globe`,
+        subject: `Your listing "${args.listingTitle}" is live on Getaway`,
         html: noticeHtml({
           title: "Your listing is live",
           greeting: args.toName,
           paragraphs: [
-            `Staff approved <strong>${escapeHtml(args.listingTitle)}</strong>, and it is now visible to travelers on globe.`,
+            `Staff approved <strong>${escapeHtml(args.listingTitle)}</strong>, and it is now visible to travelers on Getaway.`,
             "Travelers can message you about it. You get an email for each new message when message emails are on.",
           ],
           action: {
@@ -206,32 +206,32 @@ export const sendWaitlistEmail = internalAction({
     const content =
       args.kind === "invite"
         ? {
-            subject: "Your globe invite is ready",
+            subject: "Your Getaway invite is ready",
             title: "Your invite is ready",
             paragraphs: [
-              "Thanks for waiting. You can now create your globe account with this email address.",
+              "Thanks for waiting. You can now create your Getaway account with this email address.",
               "Sign up to search monthly stays or list a furnished home.",
             ],
             action: { label: "Create your account", href: config.link("/sign-up") },
           }
         : args.kind === "already"
           ? {
-              subject: "You are already on the globe waitlist",
+              subject: "You are already on the Getaway waitlist",
               title: "You are already on the list",
               paragraphs: [
                 `Someone, probably you, tried to join again with this address. You are still number ${place} on the waitlist, and nothing changed.`,
                 "We will email you when your invite is ready.",
               ],
-              action: { label: "Visit globe", href: config.link("/") },
+              action: { label: "Visit Getaway", href: config.link("/") },
             }
           : {
-              subject: "You are on the globe waitlist",
+              subject: "You are on the Getaway waitlist",
               title: "You are on the list",
               paragraphs: [
                 `Thanks for joining. You are number ${place} on the waitlist.`,
                 "We will email you when your invite is ready.",
               ],
-              action: { label: "Visit globe", href: config.link("/") },
+              action: { label: "Visit Getaway", href: config.link("/") },
             };
     try {
       await resend.emails.send(
@@ -244,7 +244,7 @@ export const sendWaitlistEmail = internalAction({
             greeting: args.name ?? "there",
             paragraphs: content.paragraphs,
             action: content.action,
-            footer: "You are receiving this because this address joined the globe waitlist.",
+            footer: "You are receiving this because this address joined the Getaway waitlist.",
           }),
         },
         { idempotencyKey: args.key },
@@ -279,7 +279,7 @@ export const sendListingRejectedEmail = internalAction({
       await resend.emails.send({
         from: config.from,
         to: recipient,
-        subject: `Update on your listing "${args.listingTitle}" on globe`,
+        subject: `Update on your listing "${args.listingTitle}" on Getaway`,
         html: noticeHtml({
           title: "Your listing needs changes",
           greeting: args.toName,
@@ -325,7 +325,7 @@ export const sendSavedSearchAlerts = internalAction({
 });
 
 // ---------------------------------------------------------------------------
-// HTML templates. Globe's monochrome look: white card, charcoal button, the
+// HTML templates. Getaway's monochrome look: white card, charcoal button, the
 // lowercase wordmark as text. Every interpolated value is escaped or a URL
 // built from NEXT_PUBLIC_APP_URL.
 // ---------------------------------------------------------------------------
@@ -352,7 +352,7 @@ function noticeHtml(args: {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(args.title)} | globe</title>
+  <title>${escapeHtml(args.title)} | Getaway</title>
 </head>
 <body style="margin:0;padding:0;background:#f7f7f7;font-family:${FONT};">
   <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#f7f7f7;padding:40px 0;">
@@ -361,7 +361,7 @@ function noticeHtml(args: {
         <table width="600" cellpadding="0" cellspacing="0" role="presentation" style="max-width:600px;width:100%;background:#ffffff;border:1px solid #e8e8ed;border-radius:12px;">
           <tr>
             <td style="padding:28px 40px 0;">
-              <span style="font-size:22px;font-weight:600;color:#242424;letter-spacing:-1px;">globe</span>
+              <span style="font-size:22px;font-weight:600;color:#242424;letter-spacing:-1px;">Getaway</span>
             </td>
           </tr>
           <tr>
@@ -377,7 +377,7 @@ function noticeHtml(args: {
           </tr>
           <tr>
             <td style="border-top:1px solid #e8e8ed;padding:18px 40px;">
-              <p style="margin:0;font-size:12px;color:#616161;line-height:1.5;">${escapeHtml(args.footer ?? "You are receiving this because you have an account on globe.")}</p>
+              <p style="margin:0;font-size:12px;color:#616161;line-height:1.5;">${escapeHtml(args.footer ?? "You are receiving this because you have an account on Getaway.")}</p>
             </td>
           </tr>
         </table>
@@ -406,7 +406,7 @@ function newMessageEmailHtml(args: NewMessageArgs, href: string): string {
       `<span style="display:block;border-left:3px solid #e8e8ed;padding-left:12px;color:#616161;">${escapeHtml(preview)}${args.messagePreview.length > 200 ? "…" : ""}</span>`,
     ],
     action: { label: "View message", href },
-    footer: "You are receiving this because you list a property on globe.",
+    footer: "You are receiving this because you list a property on Getaway.",
   });
 }
 

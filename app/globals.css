@@ -52,3 +52,5 @@
     line-height: 1.5;
   }
 }
+
+.getaway-brand .getaway-compact { display: none !important; }

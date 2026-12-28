@@ -133,7 +133,7 @@ export type StayEstimate = {
 };
 /**
  * Display-only estimate for a stay: rent prorated by 30-day months plus the
- * listing's stated fees (monthly fees prorated the same way). globe does not
+ * listing's stated fees (monthly fees prorated the same way). Getaway does not
  * take payment; the owner and traveler agree the real amount directly.
  */
 export function stayEstimate(input: {

@@ -2,7 +2,7 @@
  * The public origin used in canonical URLs, the sitemap, robots and JSON-LD.
  * `NEXT_PUBLIC_SITE_URL` wins, then `NEXT_PUBLIC_APP_URL` (both in .env.example).
  */
-export const SITE_NAME = "globe";
+export const SITE_NAME = "Getaway";
 export const SITE_DESCRIPTION =
   "Search furnished monthly rentals by location, dates, budget and amenities. Contact owners and manage your stay requests.";
 

@@ -27,12 +27,12 @@ export default function GlobalError({
   return (
     <html lang="en">
       <body className="furnish-ui">
-        <title>Something went wrong | globe</title>
+        <title>Something went wrong | Getaway</title>
         <div className="public-content">
           <main className="w-status-page w-status-page--bare">
             <Brand size={34} />
             <h1>Something went wrong</h1>
-            <p>globe did not load. Try again, or come back in a moment.</p>
+            <p>Getaway did not load. Try again, or come back in a moment.</p>
             <div className="w-status-actions">
               <button type="button" className="w-black-button" onClick={() => retry()}>
                 Try again

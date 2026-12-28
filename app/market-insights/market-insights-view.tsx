@@ -208,7 +208,7 @@ export function MarketInsightsView() {
 
       <ContentSection
         title="What people search for"
-        description="Search filters recorded on globe, not verified travelers or total market demand."
+        description="Search filters recorded on Getaway, not verified travelers or total market demand."
       >
         <div className="w-market-grid w-market-grid--two">
           {["conversation", "housing_request"].map((kind) => {

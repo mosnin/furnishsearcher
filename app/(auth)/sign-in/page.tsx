@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { previewOnly } from "@/lib/preview-services";
 import { AuthFrame } from "@/components/auth-frame";
 import { AuthForm } from "@/components/auth/auth-form";
 
@@ -14,8 +15,10 @@ export default async function AuthPage({
     Array.isArray(value) ? value[0] : value;
   return (
     <AuthFrame
+      returnTo={first(params.redirect)}
+      referralCode={first(params.ref)}
       title="Welcome back."
-      description="Log in with a code sent to your email."
+      description={previewOnly ? "Log in with your email and password." : "Log in with a code sent to your email."}
     >
       <AuthForm
         mode="sign-in"

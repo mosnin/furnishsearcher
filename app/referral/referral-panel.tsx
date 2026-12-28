@@ -94,7 +94,7 @@ export function ReferralPanel() {
     if (!link) return;
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Join globe", text: "Find furnished monthly rentals or list your property on globe.", url: link });
+        await navigator.share({ title: "Join Getaway", text: "Find furnished monthly rentals or list your property on Getaway.", url: link });
       } catch {
         // The person closed the share sheet.
       }

@@ -593,7 +593,7 @@ export function HousingRequestForm() {
             checked={contact === "platform"}
             onChange={() => setContact("platform")}
           />
-          <span>Messages on globe only</span>
+          <span>Messages on Getaway only</span>
         </label>
         <label className="w-check">
           <input

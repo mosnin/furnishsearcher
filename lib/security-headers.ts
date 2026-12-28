@@ -3,7 +3,7 @@
  * next.config.ts. Kept here so they are unit-tested.
  *
  * The enforced Content-Security-Policy only sets `frame-ancestors 'self'`, which
- * stops other sites from framing globe (clickjacking). The full policy below is
+ * stops other sites from framing Getaway (clickjacking). The full policy below is
  * sent as Content-Security-Policy-Report-Only: browsers log what it would block
  * without blocking anything. Promote it to enforced once a production run shows
  * no unexpected reports.
@@ -55,6 +55,7 @@ export function reportOnlyCsp(env: {
       "blob:",
       "https://*.tile.openstreetmap.org",
       "https://images.unsplash.com",
+      "https://images.pexels.com",
       "https://*.convex.cloud",
       "https://*.convex.site",
       "https://image.mux.com",

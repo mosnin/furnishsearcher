@@ -12,7 +12,7 @@ import {
 
 export const metadata = legalMetadata(
   "cancellation-policy",
-  "How the Flexible, Moderate and Strict cancellation policies on globe work before and after check-in.",
+  "How the Flexible, Moderate and Strict cancellation policies on Getaway work before and after check-in.",
 );
 
 const sections: LegalSection[] = [
@@ -22,12 +22,12 @@ const sections: LegalSection[] = [
     content: (
       <>
         <P>
-          A listing on globe may use one of three cancellation policies: Flexible, Moderate or Strict. The host chooses the
+          A listing on Getaway may use one of three cancellation policies: Flexible, Moderate or Strict. The host chooses the
           policy, and it is shown on the listing before you request or accept a stay. The policy in effect when a stay is
           confirmed applies for the whole stay, even if the host later changes the listing.
         </P>
         <P>
-          Because stays on globe are generally a month or longer, each policy has two parts: what happens if you cancel{" "}
+          Because stays on Getaway are generally a month or longer, each policy has two parts: what happens if you cancel{" "}
           <strong>before check-in</strong>, which affects the first month&rsquo;s rent, and how much <strong>notice</strong>{" "}
           is required to end a stay early after check-in.
         </P>

@@ -17,7 +17,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(start);
   vi.stubEnv("RESEND_API_KEY", "re_test");
-  vi.stubEnv("EMAIL_FROM", "globe <hello@example.test>");
+  vi.stubEnv("EMAIL_FROM", "Getaway <hello@example.test>");
   vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://app.example.test");
   vi.stubEnv("TURNSTILE_SECRET_KEY", "");
   send.mockResolvedValue({ data: { id: "email" }, error: null });
@@ -53,7 +53,7 @@ describe("waitlist.join", () => {
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0][0]).toMatchObject({
       to: "ada@example.test",
-      subject: "You are on the globe waitlist",
+      subject: "You are on the Getaway waitlist",
     });
     expect(send.mock.calls[0][0].html).toContain("number 1 on the waitlist");
   });

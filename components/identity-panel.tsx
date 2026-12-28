@@ -47,7 +47,7 @@ export function IdentityPanel({ enabled = true }: { enabled?: boolean }) {
           <p className="ds-caption">
             Verify through Jumio&rsquo;s hosted ID and selfie check, and read
             the provider&rsquo;s consent and privacy terms there. Your ID images
-            and document details are never stored by globe.
+            and document details are never stored by Getaway.
           </p>
         </div>
         {state && (

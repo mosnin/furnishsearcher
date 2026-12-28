@@ -11,7 +11,7 @@ import {
 
 export const metadata = legalMetadata(
   "privacy",
-  "Learn how globe collects, uses and protects your personal information, and the rights you have.",
+  "Learn how Getaway collects, uses and protects your personal information, and the rights you have.",
 );
 
 const sections: LegalSection[] = [
@@ -94,9 +94,9 @@ const sections: LegalSection[] = [
         items={[
           "To operate and maintain the Service, including processing registrations, facilitating communications between property owners and travelers, and enabling search and discovery of listings.",
           "To personalize your experience by surfacing relevant listings, saving your search preferences and providing location-based results.",
-          "To send transactional emails, service announcements and, where you have opted in, other communications about globe features.",
+          "To send transactional emails, service announcements and, where you have opted in, other communications about Getaway features.",
           "To detect, investigate and prevent fraudulent activity, abuse, spam and other prohibited conduct.",
-          "To comply with legal obligations, enforce our Terms of Service, and protect the rights, property and safety of globe, our users and the public.",
+          "To comply with legal obligations, enforce our Terms of Service, and protect the rights, property and safety of Getaway, our users and the public.",
           "To analyze usage patterns and improve the quality, security and performance of our platform.",
         ]}
       />
@@ -219,7 +219,7 @@ export default function PrivacyPage() {
       slug="privacy"
       lead={
         <p>
-          globe (&ldquo;globe,&rdquo; &ldquo;we,&rdquo; &ldquo;us&rdquo; or &ldquo;our&rdquo;) is committed to protecting
+          Getaway (&ldquo;Getaway,&rdquo; &ldquo;we,&rdquo; &ldquo;us&rdquo; or &ldquo;our&rdquo;) is committed to protecting
           your privacy. This Privacy Policy explains how we collect, use, disclose and safeguard your information when you
           use our marketplace.
         </p>

@@ -25,7 +25,7 @@ export default function SettingsPage() {
     <div className="ds-page">
       <PageHeader
         title="Settings"
-        description="Choose how globe keeps you up to date."
+        description="Choose how Getaway keeps you up to date."
       />
       <div className="settings-stack">
         <Widget

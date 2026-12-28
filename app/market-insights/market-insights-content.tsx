@@ -8,7 +8,7 @@ export function MarketInsightsContent() {
       <main className="public-content-width">
         <PublicHeader
           title="Market insights"
-          description="Listed inventory and recorded search activity on globe. These figures describe this marketplace only and do not guarantee a stay."
+          description="Listed inventory and recorded search activity on Getaway. These figures describe this marketplace only and do not guarantee a stay."
         />
         <MarketInsightsView />
       </main>

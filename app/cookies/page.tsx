@@ -11,7 +11,7 @@ import {
 
 export const metadata = legalMetadata(
   "cookies",
-  "Learn which cookies and browser storage globe uses and how to manage them.",
+  "Learn which cookies and browser storage Getaway uses and how to manage them.",
 );
 
 const sections: LegalSection[] = [
@@ -92,7 +92,7 @@ const sections: LegalSection[] = [
           ]}
         />
         <P>
-          Blocking essential cookies will stop core features of globe from working, including signing in. Clearing
+          Blocking essential cookies will stop core features of Getaway from working, including signing in. Clearing
           preference storage resets the choices it remembers.
         </P>
       </>
@@ -116,7 +116,7 @@ export default function CookiesPage() {
       slug="cookies"
       lead={
         <p>
-          globe uses cookies and similar browser storage to operate the platform and remember your settings. This policy
+          Getaway uses cookies and similar browser storage to operate the platform and remember your settings. This policy
           explains what we use and why.
         </p>
       }

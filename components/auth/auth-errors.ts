@@ -16,7 +16,7 @@ export function authErrorMessage(
     case "INVALID_EMAIL":
       return "Enter a valid email address.";
     case "INVALID_EMAIL_OR_PASSWORD":
-      return "That email and password do not match. Try again or use a code.";
+      return "That email and password do not match. Please try again.";
     case "PASSWORD_TOO_SHORT":
       return "Use at least 10 characters for your password.";
     case "PASSWORD_TOO_LONG":

@@ -48,7 +48,7 @@ export const OWNER_AMENITIES = AMENITIES.filter(
 export type Amenity = (typeof AMENITIES)[number];
 
 /**
- * How each catalogue amenity reads on screen, in Globe's sentence case. The
+ * How each catalogue amenity reads on screen, in Getaway's sentence case. The
  * stored values above stay as they are (listings, saved searches, housing
  * requests and the search index all hold them); only the label changes.
  */

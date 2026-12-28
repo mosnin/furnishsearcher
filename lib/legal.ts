@@ -1,5 +1,5 @@
 /**
- * Registry of globe's legal documents. It drives the /legal index, the legal
+ * Registry of Getaway's legal documents. It drives the /legal index, the legal
  * links in the footer and the legal entries of the sitemap.
  *
  * A `draft` document renders at its own URL but is not linked from /legal, the
@@ -23,7 +23,7 @@ export const LEGAL_DOCS = [
   {
     slug: "terms",
     title: "Terms of Service",
-    summary: "The agreement between you and globe for using the platform.",
+    summary: "The agreement between you and Getaway for using the platform.",
     status: "published",
     updated: "2026-12-18",
     footer: true,
@@ -39,7 +39,7 @@ export const LEGAL_DOCS = [
   {
     slug: "cookies",
     title: "Cookie Policy",
-    summary: "The cookies and browser storage globe uses and how to control them.",
+    summary: "The cookies and browser storage Getaway uses and how to control them.",
     status: "published",
     updated: "2026-12-18",
     footer: true,

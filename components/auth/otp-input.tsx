@@ -4,7 +4,7 @@ import { useRef } from "react";
 const LENGTH = 6;
 
 /**
- * Six single-digit boxes in Globe's `ds-input` style. Typing moves forward,
+ * Six single-digit boxes in Getaway's `ds-input` style. Typing moves forward,
  * Backspace moves back, and pasting a code (or the browser's one-time-code
  * autofill) fills every box at once.
  */

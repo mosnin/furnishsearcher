@@ -6,7 +6,7 @@ import "@/components/public-experience/account.css";
 
 export const metadata: Metadata = {
   title: "Legal",
-  description: "Read the policies for using globe.",
+  description: "Read the policies for using Getaway.",
 };
 
 export default function LegalPage() {
@@ -15,7 +15,7 @@ export default function LegalPage() {
       <main className="w-legal-index">
         <h1>Legal</h1>
         <p>
-          Browse our policies to understand how we protect your data and set expectations for using globe.
+          Browse our policies to understand how we protect your data and set expectations for using Getaway.
         </p>
         <div>
           {publishedLegalDocs().map((doc) => (

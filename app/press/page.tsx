@@ -4,7 +4,7 @@ import { ContentCard, ContentGrid, PublicFrame, PublicHeader } from "@/component
 
 export const metadata: Metadata = {
   title: "Press",
-  description: "Product information and media inquiries for globe.",
+  description: "Product information and media inquiries for Getaway.",
 };
 
 export default function PressPage() {
@@ -25,7 +25,7 @@ export default function PressPage() {
             }
           >
             <p>
-              globe supports monthly furnished-rental search, direct owner conversations, saved searches and stay
+              Getaway supports monthly furnished-rental search, direct owner conversations, saved searches and stay
               requests. Owners manage listing details, availability and inquiries in their dashboard.
             </p>
           </ContentCard>

@@ -13,7 +13,7 @@ import styles from "./listing-form.module.css";
  * Shared building blocks of the landlord listing forms (new listing wizard and
  * the edit page). Dashboard vocabulary only: `ds-field` labels at 12/500 above
  * `ds-input` controls, 8px controls, a 720px column, sentence-case labels and
- * one button shape (`ds-button`). The 3px step segments are Globe's wizard
+ * one button shape (`ds-button`). The 3px step segments are Getaway's wizard
  * progress, kept from the onboarding flow.
  */
 

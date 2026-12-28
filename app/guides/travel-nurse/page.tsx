@@ -91,7 +91,7 @@ export default function TravelNurseGuidePage() {
         </p>
         <p>
           A furnished monthly rental gives you your own kitchen, bedroom and often laundry, with terms that can end when
-          your contract does. On globe you talk directly with the owner, and travelers pay no booking fees to globe.
+          your contract does. On Getaway you talk directly with the owner, and travelers pay no booking fees to Getaway.
         </p>
       </GuideSection>
       <GuideSection id="look-for" title="What to look for">

@@ -20,7 +20,7 @@ export const roleLabels: Record<string, string> = {
 
 /**
  * The contact form stores its subjects in Title Case (they are the values the
- * server accepts); show them in Globe's sentence case.
+ * server accepts); show them in Getaway's sentence case.
  */
 const subjectLabels: Record<string, string> = {
   "General Inquiry": "General inquiry",

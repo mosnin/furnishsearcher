@@ -6,7 +6,7 @@ export default function MarketInsightsLoading() {
       <main className="public-content-width" aria-busy="true">
         <PublicHeader
           title="Market insights"
-          description="Listed inventory and recorded search activity on globe. These figures describe this marketplace only and do not guarantee a stay."
+          description="Listed inventory and recorded search activity on Getaway. These figures describe this marketplace only and do not guarantee a stay."
         />
         <div className="w-market-stats" role="status" aria-label="Loading market data">
           {Array.from({ length: 4 }, (_, i) => (

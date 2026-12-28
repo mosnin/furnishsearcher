@@ -11,7 +11,7 @@ import {
 
 export const metadata = legalMetadata(
   "host-terms",
-  "Additional terms for property owners who list furnished homes for monthly stays on globe.",
+  "Additional terms for property owners who list furnished homes for monthly stays on Getaway.",
 );
 
 const sections: LegalSection[] = [
@@ -21,13 +21,13 @@ const sections: LegalSection[] = [
     content: (
       <>
         <P>
-          These Host Terms apply to anyone who creates, manages or publishes a listing on globe (a &ldquo;Host&rdquo;). They
+          These Host Terms apply to anyone who creates, manages or publishes a listing on Getaway (a &ldquo;Host&rdquo;). They
           supplement and form part of our <DocLink slug="terms" />. Capitalized terms not defined here have the meanings
           given in the Terms of Service. If these Host Terms conflict with the Terms of Service, these Host Terms control for
           hosting activities.
         </P>
         <P>
-          globe provides a venue for listing and communicating about furnished housing. You, not globe, offer the property,
+          Getaway provides a venue for listing and communicating about furnished housing. You, not Getaway, offer the property,
           decide whether to accept a Guest, set the terms of the stay and are the party to any rental agreement with the
           Guest.
         </P>
@@ -88,7 +88,7 @@ const sections: LegalSection[] = [
           ]}
         />
         <P>
-          Laws vary by state, county and city and change over time. globe may display general information about local
+          Laws vary by state, county and city and change over time. Getaway may display general information about local
           rules, but that information is not complete and does not relieve you of your obligation to comply.
         </P>
       </>
@@ -214,7 +214,7 @@ const sections: LegalSection[] = [
         <P>
           You may require a security deposit if it is disclosed in your listing before the Guest commits. You are
           responsible for collecting, holding, returning and itemizing deductions from any deposit in accordance with your
-          rental agreement and the law of the place where the property is located. globe does not collect, hold or decide
+          rental agreement and the law of the place where the property is located. Getaway does not collect, hold or decide
           disputes over deposits.
         </P>
         <P>
@@ -241,7 +241,7 @@ const sections: LegalSection[] = [
     title: "Insurance",
     content: (
       <P>
-        globe does not provide insurance for Hosts, Guests or properties. You are responsible for obtaining and maintaining
+        Getaway does not provide insurance for Hosts, Guests or properties. You are responsible for obtaining and maintaining
         adequate insurance for your property and rental activity, including property and liability coverage that applies to
         furnished rentals of 30 days or more. Review your policy with your insurer, since many homeowners and renters
         policies exclude or limit coverage for rental activity.
@@ -264,7 +264,7 @@ const sections: LegalSection[] = [
     title: "Content license for photos and video",
     content: (
       <P>
-        You retain ownership of the photos, video and text you upload. You grant globe the license described in the Terms of
+        You retain ownership of the photos, video and text you upload. You grant Getaway the license described in the Terms of
         Service to host, display, reproduce, format, crop, compress, transcode and distribute that content in connection
         with operating and promoting the Platform, including in search results, on maps and in marketing for your listing.
         You represent that you own or have permission to use all content you upload and that any identifiable person shown
@@ -292,7 +292,7 @@ const sections: LegalSection[] = [
       <P>
         You are solely responsible for determining, collecting, reporting and remitting all taxes that apply to your rental
         income and activity, including income taxes and any occupancy, lodging, sales or similar taxes. Some jurisdictions
-        exempt stays above a certain length from occupancy taxes and others do not. globe does not collect or remit taxes on
+        exempt stays above a certain length from occupancy taxes and others do not. Getaway does not collect or remit taxes on
         your behalf.
       </P>
     ),

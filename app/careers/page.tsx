@@ -3,14 +3,14 @@ import { ContentActions, ContentSection, PublicFrame, PublicHeader } from "@/com
 
 export const metadata: Metadata = {
   title: "Careers",
-  description: "Published career opportunities at globe.",
+  description: "Published career opportunities at Getaway.",
 };
 
 export default function CareersPage() {
   return (
     <PublicFrame>
       <main className="public-content-width">
-        <PublicHeader title="Careers" description="Published opportunities at globe." />
+        <PublicHeader title="Careers" description="Published opportunities at Getaway." />
         <ContentSection
           className="public-content-section--first"
           title="No published openings"

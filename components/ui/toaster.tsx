@@ -2,7 +2,7 @@
 
 import { Toaster as SonnerToaster } from "sonner";
 
-// Re-export Sonner's Toaster with sensible globe defaults.
+// Re-export Sonner's Toaster with sensible Getaway defaults.
 // Mount this once in your root layout (already done in app/layout.tsx).
 // Import it from here for consistency across the codebase.
 export function Toaster() {

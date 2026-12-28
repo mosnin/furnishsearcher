@@ -232,7 +232,7 @@ export function ReviewForm(p: Props) {
                   placeholder="How the stay was arranged and confirmed. Leave out ID documents, payment details and private addresses."
                 />
                 <small className="ds-caption">
-                  Stays arranged outside globe need staff review. Support may
+                  Stays arranged outside Getaway need staff review. Support may
                   ask for more information.
                 </small>
               </label>

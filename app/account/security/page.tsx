@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
+import { previewOnly } from "@/lib/preview-services";
 import { Modal, Button, Input } from "@/components/ui-system/primitives";
 import { OtpInput } from "@/components/auth/otp-input";
 import { authErrorMessage } from "@/components/auth/auth-errors";
@@ -139,12 +140,11 @@ export default function SecurityPage() {
         title="Email"
         description={
           <>
-            You log in with <strong>{user.email}</strong>. Sign-in codes go
-            here.
+            You log in with <strong>{user.email}</strong>.{!previewOnly && " Sign-in codes go here."}
           </>
         }
         action={
-          <button className="w-black-button" onClick={() => setDialog("email")}>
+          !previewOnly && <button className="w-black-button" onClick={() => setDialog("email")}>
             Change email
           </button>
         }
@@ -155,7 +155,7 @@ export default function SecurityPage() {
           hasPassword === null
             ? "Checking…"
             : hasPassword
-              ? "You can log in with your password or an email code."
+              ? (previewOnly ? "Use a unique password of at least 10 characters." : "You can log in with your password or an email code.")
               : "Optional. You can always log in with an email code."
         }
         action={
@@ -218,9 +218,9 @@ export default function SecurityPage() {
           </ul>
         )}
       </Section>
-      <Section
+      {!previewOnly && <Section
         title="Delete account"
-        description="Close your globe account. We’ll email you a link to confirm."
+        description="Close your Getaway account. We’ll email you a link to confirm."
         action={
           <button
             className="w-security-danger"
@@ -229,7 +229,7 @@ export default function SecurityPage() {
             Delete account
           </button>
         }
-      />
+      />}
       <Modal
         open={dialog === "email"}
         onOpenChange={(open) => !open && setDialog(null)}

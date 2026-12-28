@@ -319,7 +319,7 @@ function SearchPageInner() {
               <span className="w-save-search-label">Save search</span>
             </button>
           )}
-          <div className="w-view-controls" role="group" aria-label="Results view">
+          <div className="w-view-controls" data-mode={viewMode} role="group" aria-label="Results view">
             {(["list", "split", "map"] as const).map((mode) => (
               <button
                 key={mode}

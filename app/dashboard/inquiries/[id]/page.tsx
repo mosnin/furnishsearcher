@@ -382,7 +382,7 @@ function SummaryPanel({ booking }: { booking: Booking }) {
         {estimate && (
           <p className={styles.policyNote}>
             An estimate from the listing’s rate and fees. You agree the final
-            amount with your stay partner; globe does not take payment.
+            amount with your stay partner; Getaway does not take payment.
           </p>
         )}
         <div>

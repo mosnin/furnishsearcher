@@ -36,7 +36,7 @@ function InsuranceEstimate() {
       </p>
       {available === false ? (
         <p className="text-sm" role="status">
-          In-app estimates are unavailable until globe has an approved Steadily
+          In-app estimates are unavailable until Getaway has an approved Steadily
           connection. You can visit Steadily directly.
         </p>
       ) : available === undefined ? (
@@ -212,7 +212,7 @@ export default function OwnerProtectionTools({
                 and the plan you purchase.
               </p>
               <p className="text-sm">
-                Purchase, plan changes and claims are not connected to globe.
+                Purchase, plan changes and claims are not connected to Getaway.
                 Use your provider account for an existing plan.
               </p>
               <a

@@ -12,7 +12,8 @@ export default function Hero() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const compact = window.matchMedia("(max-width: 760px)");
     const play = () => {
-      if (reduced.matches || document.hidden || !media.paused) return;
+      if (document.hidden || reduced.matches) { media.pause(); return; }
+      if (!media.paused || !media.getAttribute("src")) return;
       // On iOS the muted property must already be set when playback starts.
       media.muted = true;
       media.defaultMuted = true;
@@ -30,8 +31,8 @@ export default function Hero() {
         return;
       }
       media.src = compact.matches
-        ? "/media/globe-coast-mobile.mp4"
-        : "/media/globe-coast.mp4";
+        ? "/media/getaway-mobile.mp4"
+        : "/media/getaway-wide.mp4";
       play();
     };
     load();
@@ -54,13 +55,13 @@ export default function Hero() {
       <picture>
         <source
           media="(max-width: 760px)"
-          srcSet="/media/globe-coast-mobile.webp"
+          srcSet="/media/getaway-mobile.webp"
           type="image/webp"
         />
-        <source srcSet="/media/globe-coast.webp" type="image/webp" />
+        <source srcSet="/media/getaway-wide.webp" type="image/webp" />
         <img
           className="w-hero-media"
-          src="/media/globe-hero-poster.jpg"
+          src="/media/getaway-wide.webp"
           fetchPriority="high"
           alt=""
         />

@@ -1,4 +1,3 @@
-import { globePreview } from "./lib/globePreview";
 import { authComponent, createAuth } from "./auth";
 import {
   upload as uploadDocument,
@@ -112,7 +111,7 @@ const webhook = httpAction(async (ctx, request) => {
 const http = httpRouter();
 // Better Auth on /api/auth/*. Lazy: createAuth runs per request, never at import,
 // so this module loads without any auth environment (00-plan A2).
-if (!globePreview) authComponent.registerRoutesLazy(http, createAuth);
+authComponent.registerRoutesLazy(http, createAuth);
 http.route({
   path: "/webhooks/resend-replies",
   method: "POST",

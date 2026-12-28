@@ -4,14 +4,14 @@ import { WaitlistForm } from "./waitlist-form";
 
 export const metadata: Metadata = {
   title: "Join the waitlist",
-  description: "Leave your email to hear from globe about furnished monthly stays and listing your home.",
+  description: "Leave your email to hear from Getaway about furnished monthly stays and listing your home.",
   alternates: { canonical: "/waitlist" },
 };
 
 const FAQ = [
   {
     q: "What happens after I join?",
-    a: "We keep your email on the list and write to you with globe updates. Joining again with the same address does not add a second entry.",
+    a: "We keep your email on the list and write to you with Getaway updates. Joining again with the same address does not add a second entry.",
   },
   {
     q: "Does joining cost anything?",
@@ -32,8 +32,8 @@ export default function WaitlistPage() {
     <PublicFrame>
       <main className="public-content-width">
         <PublicHeader
-          title="Join the globe waitlist"
-          description="Leave your email and we will let you know about furnished monthly stays and listing your home on globe."
+          title="Join the Getaway waitlist"
+          description="Leave your email and we will let you know about furnished monthly stays and listing your home on Getaway."
         />
         <WaitlistForm />
         <ContentSection title="Questions">

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { GlobeMark } from "@/components/brand";
+import { Brand, GetawayMark } from "@/components/brand";
 import { footerLegalLinks } from "@/lib/legal";
 
 const groups = [
@@ -45,14 +45,14 @@ export default function Footer() {
   return (
     <footer className="w-footer">
       <div className="w-footer-social">
-        <strong>globe</strong>
+        <Brand size={28} />
         <Link href="/search">Monthly rentals</Link>
         <Link href="/guides/travel-nurse">Travel nurses</Link>
         <Link href="/guides/corporate-housing">Corporate housing</Link>
       </div>
       <div className="w-footer-main">
-        <Link href="/" aria-label="globe home" className="w-footer-mark">
-          <GlobeMark size={36} />
+        <Link href="/" aria-label="Getaway home" className="w-footer-mark">
+          <GetawayMark size={36} />
         </Link>
         {groups.map((group) => (
           <div key={group.title}>
@@ -67,7 +67,7 @@ export default function Footer() {
       </div>
       <div className="w-footer-bottom">
         <span>Room for your next chapter.</span>
-        <span>© {new Date().getUTCFullYear()} globe</span>
+        <span>© {new Date().getUTCFullYear()} Getaway</span>
         <nav className="w-footer-legal" aria-label="Legal">
           {footerLegalLinks().map((link) => (
             <Link key={link.href} href={link.href}>

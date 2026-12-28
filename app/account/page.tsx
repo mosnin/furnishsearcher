@@ -42,7 +42,7 @@ export default function AccountPage() {
     return (
       <AccountEmpty
         title="Finish setting up your account"
-        description="Choose how you’ll use globe before opening your workspace."
+        description="Choose how you’ll use Getaway before opening your workspace."
         action="Continue setup"
         href="/onboarding"
       />

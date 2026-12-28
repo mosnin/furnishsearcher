@@ -191,7 +191,7 @@ async function setup(ctx: ActionCtx, id: Id<"rentalSignatures">) {
         {
           subject: "Review rental document",
           message:
-            "Review the exact rental document you approved in globe",
+            "Review the exact rental document you approved in Getaway",
           recipients: [
             { partyId: s.ownerPartyId, notification: false },
             { partyId: s.tenantPartyId, notification: false },
@@ -214,7 +214,7 @@ async function setup(ctx: ActionCtx, id: Id<"rentalSignatures">) {
         {
           subject: "Rental document ready for signature",
           message:
-            "Open this document through your private globe account",
+            "Open this document through your private Getaway account",
           recipients: [
             { partyId: s.ownerPartyId, notification: false },
             { partyId: s.tenantPartyId, notification: false },

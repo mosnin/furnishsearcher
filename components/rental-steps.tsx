@@ -124,7 +124,7 @@ export function RentalSteps({
                             )
                           }
                         >
-                          Mark completed outside globe
+                          Mark completed outside Getaway
                         </Button>
                         <Button
                           variant="ghost"

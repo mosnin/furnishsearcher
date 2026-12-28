@@ -4,7 +4,7 @@ import AffiliateForm from "./affiliate-form";
 
 export const metadata: Metadata = {
   title: "Partnership inquiries",
-  description: "Contact globe about a potential partnership.",
+  description: "Contact Getaway about a potential partnership.",
 };
 
 export default function AffiliatesPage() {

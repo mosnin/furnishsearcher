@@ -14,6 +14,8 @@ export default async function AuthPage({
     Array.isArray(value) ? value[0] : value;
   return (
     <AuthFrame
+      returnTo={first(params.redirect)}
+      referralCode={first(params.ref)}
       title="Make yourself at home."
       description="Create your account, then choose traveler or property owner."
     >

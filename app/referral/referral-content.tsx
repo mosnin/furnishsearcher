@@ -13,8 +13,8 @@ export function ReferralContent() {
     <PublicFrame>
       <main className="public-content-width">
         <PublicHeader
-          title="Invite friends to globe"
-          description="Share globe with property owners and travelers, and see who joined from your link."
+          title="Invite friends to Getaway"
+          description="Share Getaway with property owners and travelers, and see who joined from your link."
         />
         <ol className="public-workflow">
           {STEPS.map((step, index) => (
@@ -32,7 +32,7 @@ export function ReferralContent() {
           <ul className="public-terms-list">
             <li>A referral counts when someone creates a new account from your link. Referrals do not come with rewards or credits.</li>
             <li>You cannot refer yourself or use your own code.</li>
-            <li>globe may change or end this program at any time.</li>
+            <li>Getaway may change or end this program at any time.</li>
           </ul>
         </ContentSection>
       </main>

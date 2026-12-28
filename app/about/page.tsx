@@ -11,7 +11,7 @@ import {
 
 export const metadata: Metadata = {
   title: "About",
-  description: "globe connects people looking for furnished monthly housing with owners offering rental spaces.",
+  description: "Getaway connects people looking for furnished monthly housing with owners offering rental spaces.",
 };
 
 const FEATURES = [
@@ -42,7 +42,7 @@ export default function AboutPage() {
       <main className="public-content-width">
         <PublicHeader
           title="A place to search for your monthly stay"
-          description="globe connects people looking for furnished monthly housing with owners offering rental spaces."
+          description="Getaway connects people looking for furnished monthly housing with owners offering rental spaces."
         />
         <ContentGrid>
           {FEATURES.map((item) => (

@@ -93,7 +93,7 @@ export default function ProfilePage() {
             title="Finish setting up your account"
             action={<ActionLink href="/onboarding">Continue setup</ActionLink>}
           >
-            Choose how you’ll use globe before editing your profile.
+            Choose how you’ll use Getaway before editing your profile.
           </Empty>
         </Panel>
       </div>
@@ -123,7 +123,7 @@ export default function ProfilePage() {
     <div className="ds-page">
       <PageHeader
         title="Profile"
-        description="How owners and travelers see you on globe."
+        description="How owners and travelers see you on Getaway."
         action={
           <ActionLink
             href={
@@ -428,7 +428,7 @@ function PersonalInfo({
       </Widget>
       <Widget
         title="Work"
-        description="Self-reported. globe does not verify employers."
+        description="Self-reported. Getaway does not verify employers."
       >
         <div
           className={`ds-widget-body grid gap-3 sm:grid-cols-2 ${styles.fields}`}

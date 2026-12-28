@@ -11,7 +11,7 @@ import {
 
 export const metadata = legalMetadata(
   "accessibility",
-  "globe's accessibility goals, known limitations and how to report a barrier.",
+  "Getaway's accessibility goals, known limitations and how to report a barrier.",
 );
 
 const sections: LegalSection[] = [
@@ -31,7 +31,7 @@ const sections: LegalSection[] = [
     title: "What we design for",
     content: (
       <>
-        <P>We design and build globe with these practices in mind:</P>
+        <P>We design and build Getaway with these practices in mind:</P>
         <UL
           items={[
             "semantic HTML structure with a logical heading hierarchy;",
@@ -73,7 +73,7 @@ const sections: LegalSection[] = [
     content: (
       <>
         <P>
-          We welcome feedback on the accessibility of globe. If you experience a barrier or have a suggestion, contact <Mail />.
+          We welcome feedback on the accessibility of Getaway. If you experience a barrier or have a suggestion, contact <Mail />.
         </P>
         <P>
           When reporting an issue, please include the address of the page, a description of the barrier you encountered,
@@ -110,7 +110,7 @@ export default function AccessibilityPage() {
       slug="accessibility"
       lead={
         <p>
-          globe is committed to making its marketplace usable by people with disabilities. We keep improving the experience
+          Getaway is committed to making its marketplace usable by people with disabilities. We keep improving the experience
           for everyone and apply the relevant accessibility standards.
         </p>
       }

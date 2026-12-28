@@ -413,7 +413,7 @@ export const exportFeed = internalQuery({
       )
       .take(EXPORT_MAX_EVENTS);
     return {
-      title: `${listing.title || "Rental"} · globe`,
+      title: `${listing.title || "Rental"} · Getaway`,
       // Imported Airbnb/Vrbo dates are left out, so a two-way sync cannot echo
       // another platform's bookings back to it.
       events: blocks

@@ -8,6 +8,7 @@ import { MagnifyingGlass, House } from "@phosphor-icons/react";
 import wizard from "@/components/onboardingwizard.module.css";
 import Link from "next/link";
 import { toast } from "sonner";
+import { previewOnly } from "@/lib/preview-services";
 import { dashboardHome } from "@/lib/dashboard-access";
 import { safeReturnTo } from "@/lib/auth-redirect";
 import { errorMessage } from "@/lib/errors";
@@ -89,7 +90,7 @@ function Onboarding() {
 
       // The welcome email never blocks setup: the account type is already saved,
       // so a mail failure must not leave the person on this step.
-      void sendWelcome({
+      if (!previewOnly) void sendWelcome({
         toEmail: user.email,
         toName: user.displayName || user.name,
         role: selectedRole,
@@ -98,7 +99,7 @@ function Onboarding() {
       // Redirect to the appropriate dashboard
       router.push(
         selectedRole === "landlord"
-          ? "/dashboard/landlord/listings/new"
+          ? (previewOnly ? "/dashboard/landlord" : "/dashboard/landlord/listings/new")
           : returnTo || "/dashboard/tenant",
       );
     } catch (err) {
@@ -115,10 +116,10 @@ function Onboarding() {
   if (review)
     return (
       <main className={wizard.shell}>
-        <p className={wizard.eyebrow}>Welcome back to globe</p>
+        <p className={wizard.eyebrow}>Welcome back to Getaway</p>
         <h1 className={wizard.heading}>We need to confirm your account.</h1>
         <p className={wizard.intro}>
-          This email belongs to an existing globe account that our team checks
+          This email belongs to an existing Getaway account that our team checks
           by hand before it can be used. We will email you when it is ready.
           Nothing in the account has changed.
         </p>
@@ -135,11 +136,10 @@ function Onboarding() {
 
   return (
     <main className={wizard.shell}>
-      <p className={wizard.eyebrow}>Welcome to globe</p>
-      <h1 className={wizard.heading}>Your next chapter starts here.</h1>
+      <p className={wizard.eyebrow}>Welcome to Getaway</p>
+      <h1 className={wizard.heading}>Choose your account</h1>
       <p className={wizard.intro}>
-        How would you like to use globe? Choose the account that fits your
-        plans.
+        How would you like to use Getaway?
       </p>
       <div className={wizard.step}>
         <div className={wizard.choices}>
@@ -203,7 +203,7 @@ function Onboarding() {
         <button
           className={wizard.continue}
           onClick={handleContinue}
-          disabled={!selectedRole || isLoading}
+          disabled={!selectedRole || isLoading || !isAuthenticated}
         >
           {isLoading ? "Setting up…" : "Continue"}
         </button>

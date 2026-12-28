@@ -79,7 +79,7 @@ export function buildIcs(input: {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//globe//Host calendar//EN",
+    "PRODID:-//Getaway//Host calendar//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${icsText(Array.from(input.calendarName).slice(0, 120).join(""))}`,

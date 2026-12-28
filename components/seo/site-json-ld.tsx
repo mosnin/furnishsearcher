@@ -17,7 +17,7 @@ export function siteJsonLd() {
         "@id": `${url}/#organization`,
         name: SITE_NAME,
         url,
-        logo: absoluteUrl("/brand/globe-mark.svg"),
+        logo: absoluteUrl("/brand/getaway-mark.svg"),
       },
       {
         "@type": "WebSite",

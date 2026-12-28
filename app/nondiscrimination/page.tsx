@@ -10,7 +10,7 @@ import {
 
 export const metadata = legalMetadata(
   "nondiscrimination",
-  "globe's fair housing and nondiscrimination policy: protected characteristics, prohibited actions, accommodations and reporting.",
+  "Getaway's fair housing and nondiscrimination policy: protected characteristics, prohibited actions, accommodations and reporting.",
 );
 
 const sections: LegalSection[] = [
@@ -20,7 +20,7 @@ const sections: LegalSection[] = [
     content: (
       <>
         <P>
-          globe is committed to a marketplace where everyone can find housing and be treated fairly. All members must
+          Getaway is committed to a marketplace where everyone can find housing and be treated fairly. All members must
           comply with the federal Fair Housing Act, the Civil Rights Act of 1866, the Americans with Disabilities Act where it
           applies, and all state and local fair housing and anti-discrimination laws, as well as this policy. Where this
           policy is stricter than the law, this policy applies to conduct on the platform.

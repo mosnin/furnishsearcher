@@ -1,14 +1,14 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "globe public listing API",
+    "title": "Getaway public listing API",
     "version": "1.0.0",
-    "description": "Read-only API for finding furnished monthly rentals on globe. No key is needed. Locations are given at city level only; street addresses, ZIP codes and map positions are never returned. Calls are limited to 60 a minute per visitor; over the limit the API answers 429 with a Retry-After header. Data from these endpoints describes listings as published by their owners; confirm details with the owner before committing to a stay."
+    "description": "Read-only API for finding furnished monthly rentals on Getaway. No key is needed. Locations are given at city level only; street addresses, ZIP codes and map positions are never returned. Calls are limited to 60 a minute per visitor; over the limit the API answers 429 with a Retry-After header. Data from these endpoints describes listings as published by their owners; confirm details with the owner before committing to a stay."
   },
   "servers": [
     {
       "url": "/",
-      "description": "The globe site that serves this file"
+      "description": "The Getaway site that serves this file"
     }
   ],
   "paths": {

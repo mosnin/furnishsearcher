@@ -13,11 +13,11 @@ import { SkipLink } from "@/components/skip-link";
 export default function Navbar(){
  const {isSignedIn,user}=useAuthState(),path=usePathname();
  const [scrolled,setScrolled]=useState(false),[menuOpen,setMenuOpen]=useState(false);
- useEffect(()=>{const update=()=>setScrolled(window.scrollY>80);update();window.addEventListener('scroll',update,{passive:true});return()=>window.removeEventListener('scroll',update);},[]);
+ useEffect(()=>{const update=()=>setScrolled(window.scrollY>8);update();window.addEventListener('scroll',update,{passive:true});return()=>window.removeEventListener('scroll',update);},[]);
  useEffect(()=>{setMenuOpen(false);},[path]);
  const openAuth=usePublicAuth();
  const home=path==='/',showSearch=home||path.startsWith('/search')||path.startsWith('/listings');
- return <><SkipLink/><header className="w-header" data-hero={home&&!scrolled} data-home={home}>
+ return <><SkipLink/><header className="w-header" data-scrolled={scrolled} data-hero={home&&!scrolled} data-home={home}>
    <Link href="/" className="w-brand"><Brand size={34}/></Link>
    {showSearch&&<div className="w-header-search"><Suspense fallback={<span>Start your search</span>}><SearchPill/></Suspense></div>}
    <div className="w-header-actions"><Link className="w-owner-link" href={isSignedIn?'/search':'/list-your-property'}>{isSignedIn?'Explore rentals':'For property owners'}</Link>{isSignedIn&&<NotificationBell variant="public"/>}{isSignedIn&&<Link href="/account" className="w-account-avatar" aria-label="Your account">{(user?.name||user?.email||'A').trim().slice(0,1).toUpperCase()||'A'}</Link>}

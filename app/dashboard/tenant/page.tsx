@@ -78,7 +78,7 @@ export default function TravelerHome() {
         <PageHeader title="Traveler home" />
         <Widget title="Finish setting up your account">
           <Empty
-            title="Choose how you’ll use globe"
+            title="Choose how you’ll use Getaway"
             action={<ActionLink href="/onboarding">Continue setup</ActionLink>}
           >
             Your traveler workspace opens once your account is set up.

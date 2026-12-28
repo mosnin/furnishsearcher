@@ -1,5 +1,5 @@
 /**
- * Deterministic intent parser: a free-text request becomes Globe search
+ * Deterministic intent parser: a free-text request becomes Getaway search
  * filters, with no AI and no network.
  *
  *   "rustic winter cabin in Arizona under $2k, 2 beds, pets ok"
@@ -75,7 +75,7 @@ const CITY_ALIASES: Record<string, { city: string; state: string }> = {
   "st. louis": { city: "Saint Louis", state: "MO" },
 };
 
-/** Phrases that map onto Globe amenities instead of tags. */
+/** Phrases that map onto Getaway amenities instead of tags. */
 const AMENITY_PHRASES: { phrase: string; amenity: (typeof AMENITIES)[number] }[] = [
   ...["wifi", "wi-fi", "fast wifi", "internet", "high speed internet", "high-speed internet", "fiber"].map(
     (phrase) => ({ phrase, amenity: "WiFi" as const }),

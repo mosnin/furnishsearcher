@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { previewOnly } from "./preview-services";
 import type * as Ably from "ably";
 
 /**
@@ -111,6 +112,7 @@ export function useConversationPresence(conversationId: string | undefined) {
   useEffect(() => {
     setPresence(OFF);
     if (
+      previewOnly ||
       !conversationId ||
       typeof window === "undefined" ||
       disabledForPage ||

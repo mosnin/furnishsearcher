@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Toaster } from "sonner";
 import "./globals.css";
 import "@/components/ui-system/generated-tokens-v2.css";
@@ -8,12 +8,16 @@ import "@/components/public-experience/experience.css";
 import "@/components/ui-system/motion.css";
 import { PublicAuthProvider } from "@/components/public-experience/auth-context";
 import { ConvexClientProvider } from "./providers";
+import MobileTabs from "@/components/mobile-tabs";
+import "./getaway.css";
 import { SiteJsonLd } from "@/components/seo/site-json-ld";
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export const metadata: Metadata = {
   title: {
-    default: "globe | Monthly Furnished Rentals",
-    template: "%s | globe",
+    default: "Getaway | Monthly Furnished Rentals",
+    template: "%s | Getaway",
   },
   description:
     "Search furnished monthly rentals by location, dates, budget and amenities. Contact owners and manage your stay requests.",
@@ -25,8 +29,8 @@ export const metadata: Metadata = {
     "furnished apartments",
   ],
   openGraph: {
-    siteName: "globe",
-    title: "globe | Monthly Furnished Rentals",
+    siteName: "Getaway",
+    title: "Getaway | Monthly Furnished Rentals",
     description:
       "Search furnished monthly rentals by location, dates, budget and amenities. Contact owners and manage your stay requests.",
     type: "website",
@@ -34,7 +38,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "globe | Monthly Furnished Rentals",
+    title: "Getaway | Monthly Furnished Rentals",
     description:
       "Search furnished monthly rentals by location, dates, budget and amenities. Contact owners and manage your stay requests.",
   },
@@ -48,9 +52,12 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="furnish-ui">
+        {process.env.NEXT_PUBLIC_GLOBE_PREVIEW === "1" && (
+          <style>{"vercel-live-feedback{display:none!important;visibility:hidden!important;pointer-events:none!important}"}</style>
+        )}
         <SiteJsonLd />
         <ConvexClientProvider>
-          <PublicAuthProvider>{children}</PublicAuthProvider>
+          <PublicAuthProvider>{children}<MobileTabs /></PublicAuthProvider>
           <Toaster position="bottom-right" richColors />
         </ConvexClientProvider>
       </body>

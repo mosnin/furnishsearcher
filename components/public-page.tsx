@@ -97,7 +97,7 @@ export function ContentCard({
   );
 }
 
-/** Primary and secondary pill links, Globe's standard public CTA pair. */
+/** Primary and secondary pill links, Getaway's standard public CTA pair. */
 export function ContentActions({
   primary,
   secondary,
@@ -121,7 +121,7 @@ export function ContentActions({
   );
 }
 
-/** A question list with Globe-styled disclosure markers. */
+/** A question list with Getaway-styled disclosure markers. */
 export function ContentFaq({ items }: { items: { q: string; a: ReactNode }[] }) {
   return (
     <div className="public-faq">

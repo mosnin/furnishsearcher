@@ -7,7 +7,7 @@ import {
 } from "@/lib/intent";
 
 /**
- * Free text to Globe's search filters for the agent API. It delegates to the
+ * Free text to Getaway's search filters for the agent API. It delegates to the
  * product parser in lib/intent.ts, so the API and the search pill read text the
  * same way and report the same chips.
  */

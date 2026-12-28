@@ -13,7 +13,7 @@ import {
 export const metadata: Metadata = {
   title: "List your property",
   description:
-    "Prepare your furnished rental, manage availability and speak directly with prospective travelers on globe.",
+    "Prepare your furnished rental, manage availability and speak directly with prospective travelers on Getaway.",
 };
 
 const BENEFITS = [
@@ -64,7 +64,7 @@ const FAQS = [
   },
   {
     q: "Can I choose who stays?",
-    a: "Yes. You review each inquiry, ask follow-up questions in messages, and accept or decline every request. globe does not assign travelers to you.",
+    a: "Yes. You review each inquiry, ask follow-up questions in messages, and accept or decline every request. Getaway does not assign travelers to you.",
   },
 ];
 

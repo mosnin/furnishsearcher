@@ -12,7 +12,7 @@ const otpType = v.union(
   v.literal("change-email"),
 );
 
-/** Sends a sign-in email through Globe's Resend path. Throws so the request fails visibly. */
+/** Sends a sign-in email through Getaway's Resend path. Throws so the request fails visibly. */
 export const deliver = internalAction({
   args: {
     message: v.union(

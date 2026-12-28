@@ -280,7 +280,7 @@ export const finalize = internalMutation({
         await notify(ctx, {
           userId: other,
           kind: "message",
-          title: `New message from ${user.name.trim() || "a globe member"}`,
+          title: `New message from ${user.name.trim() || "a Getaway member"}`,
           body: content.slice(0, 160),
           href: conversationHref(conv._id),
           groupKey: `message:${conv._id}`,

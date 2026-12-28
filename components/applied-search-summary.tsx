@@ -6,7 +6,7 @@ import { buildSearchUrl } from "../lib/search";
 import { intentChips, removeChip } from "../lib/intent";
 
 /**
- * The applied search as removable Globe chips: place, property types, tags,
+ * The applied search as removable Getaway chips: place, property types, tags,
  * amenities, price, rooms, yes/no preferences and free words. Dates and
  * guests stay in the search pill, the map area on the map.
  */

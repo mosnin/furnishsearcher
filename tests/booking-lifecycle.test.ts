@@ -539,7 +539,7 @@ describe("notifications and email", () => {
     await f.t.action(internal.bookingEmails.deliver, { id: event._id });
     const [message] = sendEmail.mock.calls.at(-1)!;
     expect(message.to).toBe("tenant@example.test");
-    expect(message.subject).toBe("You received a special offer · globe");
+    expect(message.subject).toBe("You received a special offer · Getaway");
     expect(message.text).toContain("$2,100 a month");
     expect(message.text).toContain(`https://app.example.test/dashboard/inquiries/${id}`);
     expect(message.text).not.toContain("PRIVATE TEST STREET");
@@ -558,7 +558,7 @@ describe("notifications and email", () => {
       "exact address and the owner’s check-in instructions",
     );
     expect(bookingEmail({ ...base, action: "expired" }).subject).toBe(
-      "Your stay request expired · globe",
+      "Your stay request expired · Getaway",
     );
     expect(bookingEmail({ ...base, action: "expired", origin: "offer" }).text).toContain(
       "send a new offer",

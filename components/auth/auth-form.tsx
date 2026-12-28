@@ -10,6 +10,7 @@ import {
   captchaHeaders as captchaOptions,
   turnstileEnabled,
 } from "@/components/turnstile";
+import { previewOnly } from "@/lib/preview-services";
 import { authClient, googleSignInEnabled } from "@/lib/auth-client";
 import { safeReturnTo } from "@/lib/auth-redirect";
 import { dashboardHome } from "@/lib/dashboard-access";
@@ -45,7 +46,7 @@ function storedReferral() {
 }
 
 /**
- * Globe's sign-in and sign-up form (02 section 5.1): email code first, an optional
+ * Getaway's sign-in and sign-up form (02 section 5.1): email code first, an optional
  * password path, and Google only when configured. After any successful sign-in it
  * sets up the app account with `users.ensureCurrent` and routes on its status.
  */
@@ -64,7 +65,9 @@ export function AuthForm({
   const session = authClient.useSession();
   const { isAuthenticated } = useConvexAuth();
   const ensureCurrent = useMutation(api.users.ensureCurrent);
-  const [step, setStep] = useState<Step>({ kind: "email" });
+  const initialKind = previewOnly ? "password" : "email";
+  const [step, setStep] = useState<Step>({ kind: initialKind });
+  const [createInModal, setCreateInModal] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -77,7 +80,7 @@ export function AuthForm({
   const [now, setNow] = useState(() => Date.now());
   const finishing = useRef(false);
   const target = safeReturnTo(returnTo, "");
-  const signUp = mode === "sign-up";
+  const signUp = mode === "sign-up" || createInModal;
 
   useEffect(() => {
     rememberReferral(referralCode);
@@ -91,7 +94,7 @@ export function AuthForm({
 
   // Already signed in (returning from Google, or a second tab): finish setup.
   useEffect(() => {
-    if (session.data?.user && step.kind === "email") setStep({ kind: "finishing" });
+    if (session.data?.user && (step.kind === "email" || step.kind === "password")) setStep({ kind: "finishing" });
   }, [session.data?.user, step.kind]);
 
   const captchaHeaders = useCallback(() => captchaOptions(captcha), [captcha]);
@@ -138,11 +141,11 @@ export function AuthForm({
                 ? "Confirm your email with a code first."
                 : "We could not open your account. Try again.",
         );
-        setStep({ kind: "email" });
         await authClient.signOut();
+        setStep({ kind: initialKind });
       }
     })();
-  }, [step.kind, isAuthenticated, ensureCurrent, mode, onDone, router, target]);
+  }, [step.kind, isAuthenticated, ensureCurrent, mode, onDone, router, target, initialKind]);
 
   async function sendCode(address: string, purpose: "sign-in" | "email-verification") {
     const result = await authClient.emailOtp.sendVerificationOtp(
@@ -192,6 +195,10 @@ export function AuthForm({
         );
         spendCaptcha();
         if (result.error) throw result.error;
+        if (result.data?.token) {
+          setStep({ kind: "finishing" });
+          return;
+        }
         // Email verification is required before the first session; the server
         // has sent a code.
         setResendAt(Date.now() + RESEND_SECONDS * 1000);
@@ -282,7 +289,7 @@ export function AuthForm({
       <div className="w-auth-form">
         <h2 className="w-auth-step-title">We need to confirm your account</h2>
         <p className="w-auth-lead">
-          This email belongs to an existing globe account that our team checks
+          This email belongs to an existing Getaway account that our team checks
           by hand before it can be used. We will email you when it is ready. Nothing
           in the account has changed.
         </p>
@@ -433,7 +440,7 @@ export function AuthForm({
               : "Log in"
             : "Continue with email"}
       </Button>
-      <button
+      {!previewOnly && <button
         type="button"
         className="w-auth-link w-auth-switch"
         onClick={() => {
@@ -442,10 +449,20 @@ export function AuthForm({
         }}
       >
         {usingPassword ? "Email me a code instead" : "Use a password instead"}
-      </button>
-      {mode !== "modal" ? (
+      </button>}
+      {mode === "modal" && previewOnly && (
+        <button type="button" className="w-auth-link w-auth-switch" disabled={busy}
+          onClick={() => {
+            setCreateInModal(!createInModal);
+            setPassword("");
+            setError("");
+          }}>
+          {signUp ? "Log in instead" : "Create an account"}
+        </button>
+      )}
+      {mode !== "modal" && !previewOnly ? (
         <p className="w-auth-note w-auth-alt">
-          {signUp ? "Already have an account? " : "New to globe? "}
+          {signUp ? "Already have an account? " : "New to Getaway? "}
           <Link
             className="w-auth-link"
             href={`${signUp ? "/sign-in" : "/sign-up"}${target ? `?redirect=${encodeURIComponent(target)}` : ""}`}

@@ -49,7 +49,7 @@ export function LandlordBadges({
       },
       {
         label: "Established",
-        rule: "globe member for more than a year",
+        rule: "Getaway member for more than a year",
         icon: Clock,
         earned: ageMonths >= 12,
       },

@@ -10,7 +10,7 @@ import {
 
 export const metadata = legalMetadata(
   "community-guidelines",
-  "Standards of conduct for travelers, hosts, listings, messages and reviews on globe, and how we enforce them.",
+  "Standards of conduct for travelers, hosts, listings, messages and reviews on Getaway, and how we enforce them.",
 );
 
 const sections: LegalSection[] = [
@@ -19,7 +19,7 @@ const sections: LegalSection[] = [
     title: "Purpose",
     content: (
       <P>
-        These Community Guidelines describe what we expect from everyone who uses globe: guests, hosts and anyone else who
+        These Community Guidelines describe what we expect from everyone who uses Getaway: guests, hosts and anyone else who
         posts content or sends messages. They form part of our <DocLink slug="terms" />. A stay of a month or more depends
         on trust between people who usually have not met. These standards exist to protect that trust.
       </P>

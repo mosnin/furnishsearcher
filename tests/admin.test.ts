@@ -192,7 +192,7 @@ describe("waitlist console", () => {
   it("lists, invites with an email and an audit row, and exports a safe CSV", async () => {
     const w = await world();
     vi.stubEnv("RESEND_API_KEY", "re_test");
-    vi.stubEnv("EMAIL_FROM", "globe <hello@example.test>");
+    vi.stubEnv("EMAIL_FROM", "Getaway <hello@example.test>");
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://app.example.test");
     await w.t.action(api.waitlist.join, { email: "ada@example.test", name: "Ada", role: "guest" });
     vi.advanceTimersByTime(1000);
@@ -212,7 +212,7 @@ describe("waitlist console", () => {
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0][0]).toMatchObject({
       to: "ada@example.test",
-      subject: "Your globe invite is ready",
+      subject: "Your Getaway invite is ready",
     });
     expect(send.mock.calls[0][0].html).toContain("https://app.example.test/sign-up");
     await expect(

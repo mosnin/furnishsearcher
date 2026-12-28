@@ -24,6 +24,8 @@ import { authEmailRoute, type AuthEmail } from "./lib/authEmail";
 import { queueNameSync } from "./lib/inbox";
 import { syncUserSearchText } from "./lib/userSearch";
 import { canonicalEmail } from "../lib/email-contact";
+import { globePreview, previewPasswordOnly } from "./lib/globePreview";
+import { previewProxyRequest } from "./lib/previewProxy";
 import { CLIENT_IP_HEADER, trustedAuthRequest } from "../lib/auth-proxy";
 
 /**
@@ -172,7 +174,7 @@ export function authOptions(ctx: AnyCtx) {
   const env = process.env;
   const siteUrl = env.SITE_URL;
   const plugins = [
-    emailOTP({
+    ...(previewPasswordOnly ? [] : [emailOTP({
       otpLength: 6,
       expiresIn: 600,
       allowedAttempts: 5,
@@ -181,7 +183,7 @@ export function authOptions(ctx: AnyCtx) {
       changeEmail: { enabled: true, verifyCurrentEmail: true },
       sendVerificationOTP: ({ email, otp, type }) =>
         sendAuthEmail(ctx, { kind: "otp", email, otp, type }),
-    }),
+    })]),
     // Turnstile on the sign-up and code endpoints, only when the secret is set (00-plan C9).
     ...(env.TURNSTILE_SECRET_KEY
       ? [
@@ -199,8 +201,15 @@ export function authOptions(ctx: AnyCtx) {
     convex({ authConfig, jwks: env.JWKS }),
   ];
   return {
+    appName: "Getaway",
     baseURL: siteUrl,
-    trustedOrigins: siteUrl ? [siteUrl] : [],
+    ...(previewPasswordOnly ? {
+      disabledPaths: ["/send-verification-email", "/change-email", "/delete-user", "/request-password-reset", "/reset-password"],
+    } : {}),
+    trustedOrigins: siteUrl ? [
+      siteUrl,
+      ...(globePreview ? ["https://furnishsearcher-git-codex-globe-vercel-demo-mosnins-projects.vercel.app"] : []),
+    ] : [],
     secret: env.BETTER_AUTH_SECRET,
     database: authComponent.adapter(ctx),
     // Memory storage would not persist across Convex isolates.
@@ -220,7 +229,7 @@ export function authOptions(ctx: AnyCtx) {
     advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
     emailAndPassword: {
       enabled: true,
-      requireEmailVerification: true,
+      requireEmailVerification: !previewPasswordOnly,
       minPasswordLength: 10,
       revokeSessionsOnPasswordReset: true,
       // A sign-up with an address that already has an account gets the same generic
@@ -228,6 +237,7 @@ export function authOptions(ctx: AnyCtx) {
       // confirmation code for that account. Otherwise the form waits for a code that
       // never comes.
       onExistingUserSignUp: async ({ user }) => {
+        if (previewPasswordOnly) return;
         await createAuth(ctx).api.sendVerificationOTP({
           body: { email: user.email, type: "email-verification" },
         });
@@ -237,7 +247,7 @@ export function authOptions(ctx: AnyCtx) {
       autoSignInAfterVerification: true,
       // A password sign-in to an unconfirmed account sends a fresh code (the emailOTP
       // plugin turns this into a code email), so the form's code step has one.
-      sendOnSignIn: true,
+      sendOnSignIn: !previewPasswordOnly,
     },
     account: {
       accountLinking: {
@@ -297,7 +307,12 @@ export const createAuth = (ctx: AnyCtx) => {
   const auth = betterAuth(authOptions(ctx));
   const handle = auth.handler;
   // Every HTTP request passes the proxy check before Better Auth reads its IP.
-  const handler = (request: Request) => handle(trustedAuthRequest(request));
+  const handler = async (request: Request) => {
+    const incoming = globePreview && !process.env.AUTH_PROXY_SECRET
+      ? await previewProxyRequest(request)
+      : trustedAuthRequest(request);
+    return handle(incoming);
+  };
   return { ...auth, handler, fetch: handler };
 };
 

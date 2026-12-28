@@ -462,7 +462,7 @@ describe("auth email routing (risk R6)", () => {
       authEmailRoute({
         ...local,
         RESEND_API_KEY: "re_x",
-        AUTH_EMAIL_FROM: "globe <a@b.test>",
+        AUTH_EMAIL_FROM: "Getaway <a@b.test>",
       }),
     ).toBe("resend");
     // A key without a sender cannot send.
@@ -510,14 +510,14 @@ describe("auth email routing (risk R6)", () => {
     ).toEqual({ code: "123456", type: "sign-in" });
   });
 
-  it("renders the code email in globe's style, escaping the content", () => {
+  it("renders the code email in Getaway's style, escaping the content", () => {
     const mail = renderAuthEmail({
       kind: "otp",
       email: "a@example.test",
       otp: "123456",
       type: "sign-in",
     });
-    expect(mail.subject).toBe("Your globe sign-in code");
+    expect(mail.subject).toBe("Your Getaway sign-in code");
     expect(mail.text).toContain("123456");
     expect(mail.html).toContain("border-radius:24px");
     const link = renderAuthEmail({

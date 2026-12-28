@@ -1094,8 +1094,11 @@
   }
 }
 @media (max-width: 540px) {
-  .dashboard-brand .globe-brand > span {
-    display: none;
+  .dashboard-brand .getaway-wordmark {
+    display: none !important;
+  }
+  .dashboard-brand .getaway-compact {
+    display: block !important;
   }
   .dashboard-bar-search {
     height: 32px;

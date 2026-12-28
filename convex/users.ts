@@ -5,6 +5,7 @@ import {
   findActiveUser,
   isActiveDoc,
 } from "./lib/auth";
+import { previewPasswordOnly } from "./lib/globePreview";
 import { currentAuthUser } from "./lib/authUsers";
 import { legacyLinkMatches, withoutLegacyFields } from "./authMigration";
 import { applySignupReferral } from "./referrals";
@@ -45,7 +46,7 @@ async function accountView(ctx: QueryCtx | MutationCtx, user: Doc<"users">) {
 }
 
 function displayName(name: string, email: string) {
-  return name.trim() || email.split("@")[0] || "globe member";
+  return name.trim() || email.split("@")[0] || "Getaway member";
 }
 
 /**
@@ -68,7 +69,9 @@ export const ensureCurrent = mutation({
         await applySignupReferral(ctx, existing, args.referralCode, REFERRAL_WINDOW_MS);
       return { status: accountStatus(existing), user: await accountView(ctx, existing) };
     }
-    if (authUser.emailVerified !== true)
+    // The password-only catalog has no mail sender. An unverified address
+    // is a login identifier only, never proof of ownership of an earlier row.
+    if (!authUser.emailVerified && !previewPasswordOnly)
       throw userError("Confirm your email first.");
     let email: string;
     try {
@@ -77,6 +80,8 @@ export const ensureCurrent = mutation({
       throw userError("A verified account email is required.");
     }
     const { candidates, suspended } = await legacyLinkMatches(ctx, email);
+    if (!authUser.emailVerified && candidates.length)
+      throw userError("Confirm your email first.");
     // A suspended legacy account with this email is not escaped by signing in again.
     if (suspended) throw userError(ACCOUNT_SUSPENDED);
     const reviews = await ctx.db
@@ -192,11 +197,11 @@ const PROFILE_LIMITS = {
 } as const;
 
 /** Names that would read as the platform speaking (04 L2). */
-const RESERVED_NAME = /\b(globe|support|admin|administrator|staff|moderator|official)\b/i;
+const RESERVED_NAME = /\b(getaway|globe|support|admin|administrator|staff|moderator|official)\b/i;
 function assertAllowedName(value: string) {
   if (RESERVED_NAME.test(value))
     throw userError(
-      "Choose a display name that does not look like globe staff or support.",
+      "Choose a display name that does not look like Getaway staff or support.",
     );
 }
 

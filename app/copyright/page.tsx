@@ -10,7 +10,7 @@ import {
 
 export const metadata = legalMetadata(
   "copyright",
-  "How to report content on globe that infringes your copyright, and how to file a counter-notice.",
+  "How to report content on Getaway that infringes your copyright, and how to file a counter-notice.",
 );
 
 const sections: LegalSection[] = [
@@ -19,7 +19,7 @@ const sections: LegalSection[] = [
     title: "Our policy",
     content: (
       <P>
-        globe respects the intellectual property rights of others and expects members to do the same. In accordance with
+        Getaway respects the intellectual property rights of others and expects members to do the same. In accordance with
         the Digital Millennium Copyright Act, 17 U.S.C. &sect; 512 (the &ldquo;DMCA&rdquo;), we respond to notices of alleged
         copyright infringement concerning content hosted on the platform, such as listing photos, video, descriptions,
         profile content and reviews. This policy is part of our <DocLink slug="terms" />.
@@ -33,7 +33,7 @@ const sections: LegalSection[] = [
       <>
         <P>Send notices of claimed infringement and counter-notices to our designated copyright agent:</P>
         <P>
-          Copyright Agent, globe
+          Copyright Agent, Getaway
           <br />
           Contact: <Mail />
         </P>
@@ -84,7 +84,7 @@ const sections: LegalSection[] = [
             "your physical or electronic signature;",
             "identification of the material that was removed or to which access was disabled, and the location where it appeared before it was removed or disabled;",
             "a statement under penalty of perjury that you have a good faith belief that the material was removed or disabled as a result of mistake or misidentification of the material to be removed or disabled; and",
-            "your name, address and telephone number, and a statement that you consent to the jurisdiction of the federal district court for the judicial district in which your address is located (or, if your address is outside the United States, any judicial district in which globe may be found), and that you will accept service of process from the person who provided the original notice or that person's agent.",
+            "your name, address and telephone number, and a statement that you consent to the jurisdiction of the federal district court for the judicial district in which your address is located (or, if your address is outside the United States, any judicial district in which Getaway may be found), and that you will accept service of process from the person who provided the original notice or that person's agent.",
           ]}
         />
         <P>

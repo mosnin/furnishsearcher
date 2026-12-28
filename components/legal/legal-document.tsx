@@ -28,7 +28,7 @@ export function legalMetadata(slug: LegalSlug, description: string): Metadata {
 }
 
 /**
- * Globe's legal layout: title and date, a contents list (sticky beside the text
+ * Getaway's legal layout: title and date, a contents list (sticky beside the text
  * on wide screens) and numbered sections, with a reading progress bar under the
  * header. Every document numbers its section headings the way its contents
  * list does, so the two always agree.
@@ -117,11 +117,11 @@ export function DocLink({ slug, children }: { slug: LegalSlug; children?: ReactN
   return <Link href={legalHref(slug)}>{label}</Link>;
 }
 
-/** A configured mailbox (D5), or "globe support" linking to the contact form when none is configured. */
+/** A configured mailbox (D5), or "Getaway support" linking to the contact form when none is configured. */
 export function Mail({ kind = "support" }: { kind?: "support" | "privacy" }) {
   const address = legalMailbox(kind);
   if (address) return <a href={`mailto:${address}`}>{address}</a>;
-  return <Link href="/contact">globe support</Link>;
+  return <Link href="/contact">Getaway support</Link>;
 }
 
 export function LegalTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {

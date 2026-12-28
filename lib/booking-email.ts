@@ -18,7 +18,7 @@ export type BookingEmailInput = {
 };
 
 const FOOTER =
-  "Rental agreements, deposits, cancellation terms and payments are arranged directly with your stay partner. globe does not take payment.";
+  "Rental agreements, deposits, cancellation terms and payments are arranged directly with your stay partner. Getaway does not take payment.";
 
 /**
  * Plain-text booking emails (area B). One template per booking event, written
@@ -100,7 +100,7 @@ export function bookingEmail(input: BookingEmailInput) {
       lines.push(`There is an update to the stay at ${where}, ${dates}.`);
   }
   return {
-    subject: `${bookingEventTitle(input.action, input.origin)} · globe`,
+    subject: `${bookingEventTitle(input.action, input.origin)} · Getaway`,
     text: [...lines, "", `Open your booking: ${input.url}`, "", FOOTER].join("\n"),
   };
 }
