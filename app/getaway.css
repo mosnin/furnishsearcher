@@ -71,19 +71,52 @@ body.furnish-ui { background: #fff; }
   background-color: #9fbecb;
   isolation: isolate;
 }
-.w-hero video { transition: opacity .4s ease; }
+.w-site .w-hero-media { pointer-events: none; }
+.w-site .w-hero video { display: block; }
+.w-site .w-hero video::-webkit-media-controls-start-playback-button { display: none; }
+.w-site .w-hero video:not([data-active=true]), .w-site .w-hero[data-playback=animation] video { opacity: 0; }
+.w-site .w-hero-media { object-position: 50% 66%; }
+.w-site .w-hero[data-playback=video] video[data-active=true] { background: white; }
 .w-site .w-hero-shade {
-  background: linear-gradient(180deg, rgba(12,26,38,.42), rgba(13,29,40,.34) 27%, rgba(9,22,35,.38) 64%, rgba(9,22,35,.16) 79%, transparent 95%),
-              radial-gradient(ellipse 72% 53% at 50% 52%,rgba(12,29,40,.32),transparent);
+  background: linear-gradient(180deg, rgba(10,24,37,.43), rgba(13,29,40,.20) 29%, rgba(9,22,35,.31) 64%, transparent 88%),
+              radial-gradient(ellipse 74% 48% at 50% 51%,rgba(11,26,41,.47),transparent);
 }
-.w-site .w-hero::after {
-  content: "";
+/* The lens blur is in the media so Safari composites it even in low-power mode. */
+.w-hero-dissolve {
   position: absolute;
   pointer-events: none;
   inset: auto 0 -1px;
-  height: 25%;
-  background: linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.10) 23%,rgba(255,255,255,.55) 58%,rgba(255,255,255,.96) 92%,white);
+  height: 35%;
+  background: linear-gradient(to bottom, #fff0, #ffffff06 15%, #ffffff1e 30%, #ffffff54 46%,
+    #ffffffa4 64%, #ffffffda 78%, #fffffff8 92%, white 99%);
 }
+.w-site .w-hero-toggle {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  right: 40px;
+  bottom: 18px;
+  width: 44px;
+  height: 44px;
+  color: #111a20;
+  background: transparent;
+  border-radius: 100%;
+  transition: transform .2s var(--glass-ease);
+}
+.w-hero-toggle::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: inherit;
+  border: 1px solid #fffe;
+  background: #ffffff9e;
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: var(--glass-shadow);
+}
+.w-hero-toggle svg { position: relative; }
+.w-site .w-hero-toggle:active { transform: scale(.92); }
 .w-site .w-hero-copy {
   inset: 51% 24px auto;
   transform: translateY(-50%);
@@ -294,10 +327,12 @@ body.furnish-ui { background: #fff; }
   .w-site .w-story-features article > span { margin-bottom: 10px; }
   .w-site .w-story-features p { font-size: 14px; margin-top: 6px; }
   .w-site .w-hero { height: clamp(438px, 57svh, 534px); }
-  .w-site .w-hero-copy { inset: 55% 19px auto; }
+  .w-site .w-hero-copy { inset: 52% 19px auto; }
   .w-site .w-hero-copy h1 { font-size: clamp(32px,8.55vw,43px); line-height: 1.08; }
   .w-site .w-hero-copy p { margin: 15px auto 0; max-width: 337px; line-height: 1.42; font-size: 15px; }
-  .w-site .w-hero::after { height: 20%; }
+  .w-hero-dissolve { height: 32%; }
+  .w-site .w-hero-toggle { right: 12px; bottom: 8px; }
+  .w-site .w-property-showcase { padding-top: 23px; }
   .getaway-tabs {
     --items: 5;
     position: fixed;
@@ -369,7 +404,7 @@ body.furnish-ui { background: #fff; }
 }
 @media (prefers-reduced-motion:reduce) {
   .getaway-auth-tabs::before, .getaway-tab-lens, .getaway-tabs a, .w-view-controls::before,
-  .w-hero video, .getaway-sky canvas, .w-header,
+  .w-site .w-hero-toggle, .getaway-sky canvas, .w-header,
   .getaway-auth .w-auth-form [type=submit], .getaway-onboarding-card button[aria-pressed],
   :is(.getaway-auth-tabs,.getaway-tabs,.w-view-controls) :is(svg,button,a) { transition:none; }
   :is(.getaway-auth-tabs,.getaway-tabs,.w-view-controls) :active svg { transform:none; }
