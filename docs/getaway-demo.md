@@ -15,6 +15,11 @@ or third-party identity check is required to demonstrate the booking flow.
 4. Use two separate profiles to send a stay request to a sample owner. Reply,
    accept the stay and confirm that both the traveler and staff can see the
    result. Reload both inboxes to verify persistence.
+5. On both /sign-in and /sign-up, delay script downloads while allowing the
+   HTML to load. Fill both fields before releasing the scripts. When the session
+   check returns, both values should remain intact and the submit button should
+   work. Repeat in WebKit and Chromium. Switching the booking form between
+   login and registration should clear the password and keep the email.
 
 The preview does not send email confirmation or password recovery messages.
 An unverified address cannot be used to claim an existing account. Production
