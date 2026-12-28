@@ -1,5 +1,5 @@
 {
-  "description": "Getaway. Four five-second silent H.264 scenes. Each clip runs at 24 fps, with 20-frame fades at both ends and gradual soft focus toward the bottom. The first play skips the initial white frame.",
+  "description": "Getaway. Four five-second silent H.264 scenes. Each clip runs at 24 fps, with 20-frame fades at both ends. The footage stays sharp throughout the frame. The first play skips the initial white frame.",
   "desktop": "wide/",
   "mobile": "mobile/",
   "sources": [

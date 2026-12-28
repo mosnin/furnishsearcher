@@ -1,15 +1,13 @@
 "use client";
 
-import { Pause, Play } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 
 const compactQuery = "(max-width: 760px)";
 const scenes = ["palms", "skyline", "ibiza", "pyrenees"] as const;
-type Playback = "poster" | "video" | "animation" | "paused";
+type Playback = "poster" | "video" | "animation";
 
 export default function Hero() {
   const stage = useRef<HTMLElement>(null);
-  const toggle = useRef<() => void>(() => {});
   const [fallbackSrc, setFallbackSrc] = useState("");
   const [playback, setPlayback] = useState<Playback>("poster");
 
@@ -19,7 +17,6 @@ export default function Hero() {
     const players = Array.from(hero.querySelectorAll("video"));
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const compact = window.matchMedia(compactQuery);
-    let stopped = reduced.matches;
     let visible = true;
     let disposed = false;
     let scene = 0;
@@ -28,9 +25,10 @@ export default function Hero() {
     let lastTime = -1;
     let timer: number | undefined;
     const current = () => players[active];
-    const ready = () => !disposed && !stopped && visible && !document.hidden;
-    const src = (index: number) =>
-      "/media/" + (compact.matches ? "mobile/" : "wide/") + scenes[index] + ".mp4";
+    const ready = () => !disposed && !reduced.matches && visible && !document.hidden;
+    const asset = (file: string) =>
+      "/media/" + (compact.matches ? "mobile/" : "wide/") + file + "?v=2";
+    const src = (index: number) => asset(scenes[index] + ".mp4");
 
     function pause() {
       ++attempt;
@@ -41,7 +39,7 @@ export default function Hero() {
       if (!ready()) return;
       pause();
       // Same moving footage, including the white transitions, when iOS disallows autoplay.
-      setFallbackSrc(compact.matches ? "/media/mobile/loop.webp" : "/media/wide/loop.webp");
+      setFallbackSrc(asset("loop.webp"));
       setPlayback("animation");
     }
     function play() {
@@ -56,16 +54,16 @@ export default function Hero() {
     }
     function start() {
       pause();
-      if (stopped) {
-        setPlayback("paused");
-        return;
+      setPlayback("poster");
+      for (const player of players) {
+        player.dataset.active = "false";
+        player.removeAttribute("src");
+        player.load();
       }
+      if (reduced.matches) return;
       scene = active = 0;
       lastTime = -1;
-      setPlayback("poster");
-      players[1].dataset.active = "false";
-      players[1].removeAttribute("src");
-      current().poster = compact.matches ? "/media/mobile/poster.webp" : "/media/wide/poster.webp";
+      current().poster = asset("poster.webp");
       // Begin on a fully exposed frame. Subsequent passes fade in from white.
       current().src = src(0) + "#t=1";
       play();
@@ -106,19 +104,6 @@ export default function Hero() {
       if (document.hidden || !visible) pause();
       else resume();
     }
-    function preference() {
-      stopped = reduced.matches;
-      start();
-    }
-    toggle.current = () => {
-      stopped = !stopped;
-      if (stopped) {
-        pause();
-        setPlayback("paused");
-      } else if (!current().getAttribute("src") || current().error) start();
-      else play();
-    };
-
     for (const player of players) {
       player.defaultMuted = player.muted = true;
       player.playsInline = true;
@@ -134,7 +119,7 @@ export default function Hero() {
     });
     observer.observe(hero);
     compact.addEventListener("change", start);
-    reduced.addEventListener("change", preference);
+    reduced.addEventListener("change", start);
     document.addEventListener("visibilitychange", visibility);
     document.addEventListener("touchend", resume, { passive: true });
     document.addEventListener("pointerup", resume, { passive: true });
@@ -152,7 +137,7 @@ export default function Hero() {
         player.load();
       }
       compact.removeEventListener("change", start);
-      reduced.removeEventListener("change", preference);
+      reduced.removeEventListener("change", start);
       document.removeEventListener("visibilitychange", visibility);
       document.removeEventListener("touchend", resume);
       document.removeEventListener("pointerup", resume);
@@ -160,13 +145,11 @@ export default function Hero() {
     };
   }, []);
 
-  const paused = playback === "paused";
-  const Icon = paused ? Play : Pause;
   return (
     <section ref={stage} className="w-hero" data-playback={playback}>
       <picture>
-        <source media={compactQuery} srcSet="/media/mobile/poster.webp" />
-        <img className="w-hero-media" src="/media/wide/poster.webp" fetchPriority="high" alt="" />
+        <source media={compactQuery} srcSet="/media/mobile/poster.webp?v=2" />
+        <img className="w-hero-media" src="/media/wide/poster.webp?v=2" fetchPriority="high" alt="" />
       </picture>
       {[0, 1].map((slot) => (
         <video key={slot} className="w-hero-media" muted playsInline preload="auto"
@@ -174,18 +157,13 @@ export default function Hero() {
       ))}
       {playback === "animation" && (
         <img className="w-hero-media w-hero-motion" src={fallbackSrc}
-          fetchPriority="high" alt="" onError={() => toggle.current()} />
+          fetchPriority="high" alt="" onError={() => setPlayback("poster")} />
       )}
       <div className="w-hero-shade" />
       <div className="w-hero-dissolve" aria-hidden="true" />
       <div className="w-hero-copy">
-        <h1>The future of monthly stays is direct</h1>
-        <p>Furnished homes for your next chapter, connected directly with property owners</p>
+        <h1>Furnished homes by the month</h1>
       </div>
-      <button type="button" className="w-hero-toggle" onClick={() => toggle.current()}
-        aria-label={paused ? "Play background video" : "Pause background video"}>
-        <Icon weight="fill" size={14} aria-hidden />
-      </button>
     </section>
   );
 }

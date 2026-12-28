@@ -11,7 +11,7 @@ export default function FeaturedListings() {
   const { results: listings, status } = usePaginatedQuery(api.search.listings, {sort:"newest"}, {initialNumItems: 36});
   return (
     <section className="w-property-showcase">
-      <Reveal as="header" className="w-showcase-header"><h2>Find your next monthly stay</h2><div><button className="w-icon-button" aria-label="Previous properties" onClick={()=>strip.current?.scrollBy({left:-strip.current.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}><CaretLeft size={19}/></button><button className="w-icon-button" aria-label="Next properties" onClick={()=>strip.current?.scrollBy({left:strip.current.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}><CaretRight size={19}/></button></div></Reveal>
+      <Reveal as="header" className="w-showcase-header"><h2>New listings</h2><div><button className="w-icon-button" aria-label="Previous properties" onClick={()=>strip.current?.scrollBy({left:-strip.current.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}><CaretLeft size={19}/></button><button className="w-icon-button" aria-label="Next properties" onClick={()=>strip.current?.scrollBy({left:strip.current.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}><CaretRight size={19}/></button></div></Reveal>
       {status === "LoadingFirstPage" ? (
         <div className="w-property-strip" ref={strip} role="status">
           <span className="sr-only">Loading rentals…</span>

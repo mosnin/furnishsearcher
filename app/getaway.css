@@ -66,7 +66,7 @@ body.furnish-ui { background: #fff; }
   .w-header[data-scrolled="true"] { background: rgba(255,255,255,.96); }
 }
 .w-site .w-hero {
-  height: clamp(430px, 33vw, 590px);
+  height: clamp(372px, 30vw, 540px);
   max-height: none;
   background-color: #9fbecb;
   isolation: isolate;
@@ -78,53 +78,27 @@ body.furnish-ui { background: #fff; }
 .w-site .w-hero-media { object-position: 50% 66%; }
 .w-site .w-hero[data-playback=video] video[data-active=true] { background: white; }
 .w-site .w-hero-shade {
-  background: linear-gradient(180deg, rgba(10,24,37,.43), rgba(13,29,40,.20) 29%, rgba(9,22,35,.31) 64%, transparent 88%),
-              radial-gradient(ellipse 74% 48% at 50% 51%,rgba(11,26,41,.47),transparent);
+  background: linear-gradient(180deg, #08132166, #08132115 28%, transparent 78%),
+              radial-gradient(ellipse 66% 41% at 50% 54%, #07132285, transparent);
 }
-/* The lens blur is in the media so Safari composites it even in low-power mode. */
+/* Only the last few pixels of the footage blend into the listing section. */
 .w-hero-dissolve {
   position: absolute;
   pointer-events: none;
   inset: auto 0 -1px;
-  height: 35%;
-  background: linear-gradient(to bottom, #fff0, #ffffff06 15%, #ffffff1e 30%, #ffffff54 46%,
-    #ffffffa4 64%, #ffffffda 78%, #fffffff8 92%, white 99%);
+  height: clamp(32px, 10%, 48px);
+  background: linear-gradient(to bottom, #fff0, #ffffff12 20%, #ffffff4a 40%,
+    #ffffffa6 62%, #ffffffe6 82%, white 98%);
 }
-.w-site .w-hero-toggle {
-  position: absolute;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  right: 40px;
-  bottom: 18px;
-  width: 44px;
-  height: 44px;
-  color: #111a20;
-  background: transparent;
-  border-radius: 100%;
-  transition: transform .2s var(--glass-ease);
-}
-.w-hero-toggle::before {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  border-radius: inherit;
-  border: 1px solid #fffe;
-  background: #ffffff9e;
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
-  box-shadow: var(--glass-shadow);
-}
-.w-hero-toggle svg { position: relative; }
-.w-site .w-hero-toggle:active { transform: scale(.92); }
+.w-site .w-property-showcase { padding-top: 14px; }
+.w-site .w-showcase-header { margin-bottom: 14px; }
 .w-site .w-hero-copy {
-  inset: 51% 24px auto;
+  inset: 54% 24px auto;
   transform: translateY(-50%);
   text-wrap: balance;
   text-shadow: 0 2px 16px rgba(0,16,26,.24);
 }
 .w-site .w-hero-copy h1 { font-weight: 600; letter-spacing: -.048em; }
-.w-site .w-hero-copy p { line-height: 1.45; color: white; }
 
 /* Full-height sky, with a still CSS fallback while WebGL starts or is unavailable. */
 .getaway-auth {
@@ -183,6 +157,7 @@ body.furnish-ui { background: #fff; }
 }
 .getaway-auth .public-auth-card { max-width: 432px; padding: 24px 30px 25px; }
 .getaway-auth .public-auth-card > h1 { font-size: clamp(26px,3vw,31px); line-height: 1.12; letter-spacing: -.05em; text-wrap: balance; }
+.getaway-auth .public-auth-card > h1 + .w-auth-form { margin-top: 20px; }
 .getaway-auth .public-auth-card > p { margin: 6px 0 20px; color: #455360; line-height: 1.48; }
 .getaway-auth input { background: white; }
 .getaway-auth .w-auth-form [type=submit] { background: #111a20; color: #fff; border-radius: 50px; min-height: 46px; }
@@ -326,13 +301,11 @@ body.furnish-ui { background: #fff; }
   .w-site .w-story-features { gap: 24px 16px; }
   .w-site .w-story-features article > span { margin-bottom: 10px; }
   .w-site .w-story-features p { font-size: 14px; margin-top: 6px; }
-  .w-site .w-hero { height: clamp(438px, 57svh, 534px); }
-  .w-site .w-hero-copy { inset: 52% 19px auto; }
-  .w-site .w-hero-copy h1 { font-size: clamp(32px,8.55vw,43px); line-height: 1.08; }
-  .w-site .w-hero-copy p { margin: 15px auto 0; max-width: 337px; line-height: 1.42; font-size: 15px; }
-  .w-hero-dissolve { height: 32%; }
-  .w-site .w-hero-toggle { right: 12px; bottom: 8px; }
-  .w-site .w-property-showcase { padding-top: 23px; }
+  .w-site .w-hero { height: clamp(350px, 49svh, 454px); }
+  .w-site .w-hero-copy { inset: 57% 19px auto; }
+  .w-site .w-hero-copy h1 { font-size: clamp(32px,9.7vw,46px); line-height: 1.05; }
+  .w-site .w-property-showcase { padding-top: 10px; }
+  .w-site .w-showcase-header { margin-bottom: 12px; }
   .getaway-tabs {
     --items: 5;
     position: fixed;
@@ -404,7 +377,7 @@ body.furnish-ui { background: #fff; }
 }
 @media (prefers-reduced-motion:reduce) {
   .getaway-auth-tabs::before, .getaway-tab-lens, .getaway-tabs a, .w-view-controls::before,
-  .w-site .w-hero-toggle, .getaway-sky canvas, .w-header,
+  .getaway-sky canvas, .w-header,
   .getaway-auth .w-auth-form [type=submit], .getaway-onboarding-card button[aria-pressed],
   :is(.getaway-auth-tabs,.getaway-tabs,.w-view-controls) :is(svg,button,a) { transition:none; }
   :is(.getaway-auth-tabs,.getaway-tabs,.w-view-controls) :active svg { transform:none; }

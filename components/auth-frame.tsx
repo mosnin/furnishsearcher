@@ -11,7 +11,7 @@ export function AuthFrame({
   children,
 }: {
   title: string;
-  description: string;
+  description?: string;
   returnTo?: string;
   referralCode?: string;
   children: ReactNode;
@@ -28,7 +28,7 @@ export function AuthFrame({
       <section className="ds-panel public-auth-card">
         <AuthTabs query={params.size ? "?" + params.toString() : ""} />
         <h1>{title}</h1>
-        <p>{description}</p>
+        {description && <p>{description}</p>}
         {children}
       </section>
       <Link href="/search" className="ds-caption">
