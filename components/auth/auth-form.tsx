@@ -69,7 +69,7 @@ export function AuthForm({
   const [step, setStep] = useState<Step>({ kind: initialKind });
   const [createInModal, setCreateInModal] = useState(false);
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [ready, setReady] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -84,6 +84,7 @@ export function AuthForm({
 
   useEffect(() => {
     rememberReferral(referralCode);
+    setReady(true);
   }, [referralCode]);
 
   useEffect(() => {
@@ -174,20 +175,27 @@ export function AuthForm({
 
   const needsCaptcha = turnstileEnabled && !captcha;
 
-  function submitEmail(event: FormEvent) {
+  // Autofill can run before React attaches handlers. Keep credentials in the
+  // browser fields and read their actual values when the user submits.
+  function submitEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const address = String(fields.get("email") ?? "").trim().toLowerCase();
+    setEmail(address);
     void run(async () => {
-      const address = email.trim().toLowerCase();
       await sendCode(address, "sign-in");
       setCode("");
       setStep({ kind: "code", email: address, purpose: "sign-in" });
     });
   }
 
-  function submitPassword(event: FormEvent) {
+  function submitPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const address = String(fields.get("email") ?? "").trim().toLowerCase();
+    const password = String(fields.get("password") ?? "");
+    setEmail(address);
     void run(async () => {
-      const address = email.trim().toLowerCase();
       if (signUp) {
         const result = await authClient.signUp.email(
           { email: address, password, name: "" },
@@ -374,6 +382,7 @@ export function AuthForm({
   return (
     <form
       className="w-auth-form"
+      method="post"
       onSubmit={usingPassword ? submitPassword : submitEmail}
     >
       {googleSignInEnabled ? (
@@ -401,8 +410,7 @@ export function AuthForm({
           inputMode="email"
           required
           autoFocus={mode !== "modal"}
-          value={email}
-          onChange={(e) => setEmail(e.currentTarget.value)}
+          defaultValue={email}
           aria-invalid={Boolean(error) || undefined}
           placeholder="you@example.com"
         />
@@ -411,13 +419,12 @@ export function AuthForm({
         <label className="ds-field">
           <span>Password</span>
           <Input
+            key={signUp ? "new-password" : "current-password"}
             type="password"
             name="password"
             autoComplete={signUp ? "new-password" : "current-password"}
             required
             minLength={signUp ? 10 : undefined}
-            value={password}
-            onChange={(e) => setPassword(e.currentTarget.value)}
             aria-invalid={Boolean(error) || undefined}
           />
           {signUp ? (
@@ -430,7 +437,7 @@ export function AuthForm({
       <Button
         type="submit"
         className="w-full"
-        disabled={busy || !email.trim() || (usingPassword && !password) || needsCaptcha}
+        disabled={!ready || busy || needsCaptcha}
       >
         {busy
           ? "One moment…"
@@ -454,7 +461,6 @@ export function AuthForm({
         <button type="button" className="w-auth-link w-auth-switch" disabled={busy}
           onClick={() => {
             setCreateInModal(!createInModal);
-            setPassword("");
             setError("");
           }}>
           {signUp ? "Log in instead" : "Create an account"}
