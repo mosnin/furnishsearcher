@@ -1,5 +1,6 @@
 "use client";
 
+import { previewOnly } from "@/lib/preview-services";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useMutation, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -169,13 +170,13 @@ export default function ProfilePage() {
         {view === "personal" && (
           <>
             <PersonalInfo account={account} authUser={authUser} />
-            {/* Saves on its own, so it sits outside the profile form. It
-                renders its own "Message emails" heading. */}
-            <Panel>
-              <div className={`ds-widget-body ${styles.panelBody}`}>
-                <MessageEmailSettings />
-              </div>
-            </Panel>
+            {!previewOnly && (
+              <Panel>
+                <div className={`ds-widget-body ${styles.panelBody}`}>
+                  <MessageEmailSettings />
+                </div>
+              </Panel>
+            )}
           </>
         )}
         {view === "reviews" && <Reviews account={account} />}

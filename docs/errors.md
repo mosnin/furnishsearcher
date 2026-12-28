@@ -26,6 +26,7 @@ Convex production deployments replace the message of a plain `Error` thrown from
 Whole files (every throw is internal):
 - `convex/billingWebhook.ts` (signed Creem webhook processing: envelope, identity and status consistency)
 - `convex/demoMigration.ts` (development demo seed)
+- `convex/previewSeed.ts` (internal setup only, requires an empty preview and three distinct account IDs)
 - `convex/authDevCodes.ts` (local-only sign-in code capture)
 - `lib/email-webhook.ts` (sentinel codes `too_large`, `missing_body`, caught by the inbound email route)
 - `lib/received-email.ts` (sentinel `invalid_mailbox`, caught by the caller)

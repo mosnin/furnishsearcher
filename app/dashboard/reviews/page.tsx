@@ -1,4 +1,5 @@
 "use client";
+import { previewOnly } from "@/lib/preview-services";
 import { useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -54,11 +55,13 @@ function ReviewHistory() {
       />
       <ReviewInvitation me={me ?? null} />
       <ReviewInbox enabled={!!me} />
-      <ReviewEmailRequests
-        enabled={!!me}
-        reviewerId={me?._id}
-        initialId={params.get("reviewRequest")}
-      />
+      {!previewOnly && (
+        <ReviewEmailRequests
+          enabled={!!me}
+          reviewerId={me?._id}
+          initialId={params.get("reviewRequest")}
+        />
+      )}
       <Widget title="Written by you">
         {mine.status === "LoadingFirstPage" ? (
           <Empty title="Loading your reviews…" />

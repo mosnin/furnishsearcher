@@ -36,8 +36,8 @@ export function PhotoGallery({
         );
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [open, photos.length]);
   const move = (amount: number) =>
     setIndex((i) => (i + amount + photos.length) % photos.length);

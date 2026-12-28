@@ -1,4 +1,5 @@
 "use client";
+import { previewOnly } from "../lib/preview-services";
 import Link from "next/link";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
@@ -28,9 +29,11 @@ export function PublicationStatus({ state }: { state?: PublicationState }) {
         </ul>
       )}
       <div className="flex flex-wrap gap-4 text-xs">
-        <Link href="/dashboard/landlord/billing" className="underline">
-          Billing
-        </Link>
+        {!previewOnly && (
+          <Link href="/dashboard/landlord/billing" className="underline">
+            Billing
+          </Link>
+        )}
         <Link href="/dashboard/support" className="underline">
           Support
         </Link>

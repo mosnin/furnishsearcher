@@ -85,6 +85,7 @@ for (const key of Object.keys(env)) {
   if (key.startsWith("NEXT_PUBLIC_") || key.startsWith("CONVEX_"))
     delete env[key];
 }
+env.NEXT_PUBLIC_GLOBE_PREVIEW = "1";
 env.NEXT_PUBLIC_CONVEX_URL = "https://greedy-koala-657.convex.cloud";
 env.NEXT_PUBLIC_CONVEX_SITE_URL = "https://greedy-koala-657.convex.site";
 if (env.VERCEL_URL) env.NEXT_PUBLIC_SITE_URL = "https://" + env.VERCEL_URL;

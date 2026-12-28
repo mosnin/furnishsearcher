@@ -1,3 +1,4 @@
+import { previewOnly } from "../../lib/preview-services";
 import {
   House,
   Buildings,
@@ -160,7 +161,7 @@ export function dashboardGroups(role: DashboardRole) {
           href: "/dashboard/rental-tools",
           icon: Wrench,
         },
-        ...(role === "landlord"
+        ...(!previewOnly && role === "landlord"
           ? [
               {
                 label: "Billing",
@@ -202,7 +203,7 @@ export function dashboardFooter(
   role: DashboardRole,
   development = process.env.NODE_ENV !== "production",
 ) {
-  return componentLibraryAllowed(role, development)
+  return !previewOnly && componentLibraryAllowed(role, development)
     ? [...footerLinks, componentLibrary]
     : footerLinks;
 }

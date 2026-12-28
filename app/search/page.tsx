@@ -1,4 +1,5 @@
 "use client";
+import { previewOnly } from "@/lib/preview-services";
 import { describeIntent } from "@/lib/intent";
 import { useState, useMemo, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -65,6 +66,16 @@ const SORTS: { value: NonNullable<SearchFilters["sort"]>; label: string }[] = [
   { value: "price_desc", label: "Price: high to low" },
   { value: "most_viewed", label: "Most viewed" },
 ];
+
+function listingPath(listing: Listing, occupants?: number) {
+  const stay = new URLSearchParams();
+  if (listing.matchedMoveIn !== undefined && listing.matchedMoveOut !== undefined) {
+    stay.set("moveIn", date(listing.matchedMoveIn));
+    stay.set("moveOut", date(listing.matchedMoveOut));
+  }
+  if (occupants) stay.set("occupants", String(occupants));
+  return `/listings/${listing._id}${stay.size ? `?${stay}` : ""}`;
+}
 
 function SearchPageInner() {
   const params = useSearchParams(),
@@ -168,12 +179,12 @@ function SearchPageInner() {
                 bedrooms: l.bedrooms,
                 bathrooms: l.bathrooms,
                 photos: l.photos,
-                href: `/listings/${l._id}${l.matchedMoveIn !== undefined ? `?moveIn=${date(l.matchedMoveIn)}&moveOut=${date(l.matchedMoveOut)}` : ""}`,
+                href: listingPath(l, applied.occupants),
               },
             ]
           : [],
       ),
-    [listings],
+    [listings, applied.occupants],
   );
   const more = status === "CanLoadMore",
     loading =
@@ -217,6 +228,7 @@ function SearchPageInner() {
     <>
       <ListingsGrid
         listings={listings}
+        occupants={applied.occupants}
         loading={loading}
         exhausted={status === "Exhausted"}
         selectedId={selectedListingId}
@@ -513,7 +525,7 @@ function SearchPageInner() {
             <DialogTitle>Save this search</DialogTitle>
             <DialogDescription>
               Every applied filter is saved, including dates, amenities and
-              sorting. Alerts check the same criteria.
+              sorting.{!previewOnly && " Alerts check the same criteria."}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -546,19 +558,21 @@ function SearchPageInner() {
                 onChange={(e) => setSaveName(e.target.value)}
               />
             </label>
-            <label className="w-switch-row">
-              <span>
-                Email me about new matches
-                <small>A message when a new rental fits this search.</small>
-              </span>
-              <Switch.Root
-                className="w-switch"
-                checked={emailAlerts}
-                onCheckedChange={setEmailAlerts}
-              >
-                <Switch.Thumb className="w-switch-thumb" />
-              </Switch.Root>
-            </label>
+            {!previewOnly && (
+              <label className="w-switch-row">
+                <span>
+                  Email me about new matches
+                  <small>A message when a new rental fits this search.</small>
+                </span>
+                <Switch.Root
+                  className="w-switch"
+                  checked={emailAlerts}
+                  onCheckedChange={setEmailAlerts}
+                >
+                  <Switch.Thumb className="w-switch-thumb" />
+                </Switch.Root>
+              </label>
+            )}
             <button className="w-black-button" disabled={saving}>
               {saving ? "Saving…" : "Save search"}
             </button>
@@ -583,6 +597,7 @@ export default function SearchPage() {
 }
 function ListingsGrid({
   listings,
+  occupants,
   loading,
   exhausted,
   selectedId,
@@ -592,6 +607,7 @@ function ListingsGrid({
   columns,
 }: {
   listings: Listing[];
+  occupants?: number;
   loading: boolean;
   exhausted: boolean;
   selectedId: string | null;
@@ -637,6 +653,7 @@ function ListingsGrid({
         <SearchListingCard
           key={l._id}
           listing={l}
+          occupants={occupants}
           appended={index >= PAGE}
           selected={selectedId === l._id}
           onSelect={() => onSelect(selectedId === l._id ? null : l._id)}
@@ -647,22 +664,19 @@ function ListingsGrid({
 }
 function SearchListingCard({
   listing,
+  occupants,
   selected,
   onSelect,
   appended,
 }: {
   listing: Listing;
+  occupants?: number;
   selected: boolean;
   onSelect: () => void;
   appended: boolean;
 }) {
   const appearanceRef = useSearchAppearance(listing._id);
   const revealRef = useReveal<HTMLElement>();
-  const stay = new URLSearchParams();
-  if (listing.matchedMoveIn !== undefined) {
-    stay.set("moveIn", date(listing.matchedMoveIn));
-    stay.set("moveOut", date(listing.matchedMoveOut));
-  }
   return (
     <article
       ref={(node) => {
@@ -675,7 +689,7 @@ function SearchListingCard({
     >
       <ListingCard
         listing={listing}
-        href={`/listings/${listing._id}${stay.size ? `?${stay}` : ""}`}
+        href={listingPath(listing, occupants)}
       />
       {listing.matchedMoveIn !== undefined && (
         <p className="w-matched-stay">

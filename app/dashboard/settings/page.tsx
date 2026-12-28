@@ -1,5 +1,6 @@
 "use client";
 
+import { previewOnly } from "@/lib/preview-services";
 import { Bell, ShieldCheck } from "@phosphor-icons/react";
 import {
   ActionLink,
@@ -42,10 +43,12 @@ export default function SettingsPage() {
             </ActionLink>
           </div>
         </Widget>
-        <Panel className="settings-embed">
-          <MessageEmailSettings />
-        </Panel>
-        {user?.role === "landlord" && (
+        {!previewOnly && (
+          <Panel className="settings-embed">
+            <MessageEmailSettings />
+          </Panel>
+        )}
+        {!previewOnly && user?.role === "landlord" && (
           <Panel className="settings-embed">
             <LeadEmailPreferences />
           </Panel>

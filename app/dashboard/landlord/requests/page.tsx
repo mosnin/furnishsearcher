@@ -1,5 +1,6 @@
 "use client";
 
+import { previewOnly } from "@/lib/preview-services";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -445,7 +446,7 @@ function AccountRequests() {
       />
       <Widget
         title="Lead preferences"
-        description="Unmatched lead intake applies to all your rental spaces. Email settings are chosen separately."
+        description="Unmatched lead intake applies to all your rental spaces."
       >
         <div className={styles.body}>
           <CheckField
@@ -456,12 +457,13 @@ function AccountRequests() {
             }}
           >
             Receive unmatched leads: requests in your area with compatible dates
-            but a different budget or other requirements. This does not turn
-            email on.
+            but a different budget or other requirements.
           </CheckField>
-          <div className={styles.sectionDivider}>
-            <LeadEmailPreferences />
-          </div>
+          {!previewOnly && (
+            <div className={styles.sectionDivider}>
+              <LeadEmailPreferences />
+            </div>
+          )}
           <p className={styles.policyNote}>
             Enabling unmatched leads scans your published rentals for open
             requests; results may arrive as the scan completes. Calendar

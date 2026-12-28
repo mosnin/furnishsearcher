@@ -1,4 +1,5 @@
 "use client";
+import { previewOnly } from "../lib/preview-services";
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "convex/react";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -120,7 +121,9 @@ export function StaffListingReview({ id }: { id: Id<"listings"> }) {
           if (!busy) setOpen(value);
         }}
         title="Review listing content"
-        description="Check this exact revision in the private preview. Approving content does not verify identity or grant paid access, and cannot publish a listing the owner hid."
+        description={previewOnly
+          ? "Check the current revision and leave a note for the property owner."
+          : "Check this exact revision in the private preview. Approving content does not verify identity or grant paid access, and cannot publish a listing the owner hid."}
         className="ds-dialog--wide"
         finalFocus={focus}
       >

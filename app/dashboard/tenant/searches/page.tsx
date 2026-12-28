@@ -1,4 +1,5 @@
 "use client";
+import { previewOnly } from "@/lib/preview-services";
 import { useState } from "react";
 import { usePaginatedQuery, useMutation, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -110,7 +111,7 @@ export default function SavedSearchesPage() {
     <div className="ds-page">
       <PageHeader
         title="Saved searches"
-        description="Run a saved search again, or get an email when new rentals match it."
+        description={previewOnly ? "Run a saved search again with the same filters." : "Run a saved search again, or get an email when new rentals match it."}
         action={
           <ActionLink variant="primary" href="/search">
             <MagnifyingGlass size={14} />
@@ -145,21 +146,23 @@ export default function SavedSearchesPage() {
                   <div style={{ minWidth: "min(100%, 320px)" }}>
                     <h3>{s.name}</h3>
                     <p>{details.join(" · ") || "All monthly rentals"}</p>
-                    <label className="ds-check-label mt-2">
-                      <Switch
-                        style={{ flex: "none" }}
-                        checked={s.emailAlerts ?? false}
-                        disabled={busy !== null}
-                        onCheckedChange={(enabled) =>
-                          void run(
-                            `alerts-${s._id}`,
-                            () => toggle({ id: s._id, enabled }),
-                            enabled ? "Email alerts on" : "Email alerts off",
-                          )
-                        }
-                      />
-                      Email me about new matches
-                    </label>
+                    {!previewOnly && (
+                      <label className="ds-check-label mt-2">
+                        <Switch
+                          style={{ flex: "none" }}
+                          checked={s.emailAlerts ?? false}
+                          disabled={busy !== null}
+                          onCheckedChange={(enabled) =>
+                            void run(
+                              `alerts-${s._id}`,
+                              () => toggle({ id: s._id, enabled }),
+                              enabled ? "Email alerts on" : "Email alerts off",
+                            )
+                          }
+                        />
+                        Email me about new matches
+                      </label>
+                    )}
                     {delivery && (
                       <p className="ds-caption">
                         Latest alert:{" "}

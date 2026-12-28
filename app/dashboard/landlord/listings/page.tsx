@@ -1,4 +1,5 @@
 "use client";
+import { previewOnly } from "@/lib/preview-services";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
@@ -275,15 +276,16 @@ export default function LandlordListingsPage() {
       </Panel>
       <p className="ds-caption">
         Newest first. Status reflects current publication requirements. Hidden
-        units are units you explicitly unpublished.{" "}
-        <Link className="ds-link" href="/dashboard/landlord/billing">
-          Review paid access
-        </Link>
-        .
+        units are units you explicitly unpublished.
+        {!previewOnly && (
+          <>{" "}<Link className="ds-link" href="/dashboard/landlord/billing">Review paid access</Link>.</>
+        )}
       </p>
-      <div className={styles.identity}>
-        <IdentityPanel enabled={!!user?._id} />
-      </div>
+      {!previewOnly && (
+        <div className={styles.identity}>
+          <IdentityPanel enabled={!!user?._id} />
+        </div>
+      )}
       <Modal
         open={deleteTarget !== null}
         onOpenChange={(open) => {
@@ -459,7 +461,7 @@ function ListingRows({
                 {listing.views} legacy views
               </p>
               <PublicationStatus state={listing.publication} />
-              {!(
+              {!previewOnly && !(
                 listing.featured &&
                 listing.featuredUntil &&
                 listing.featuredUntil > Date.now()
