@@ -93,3 +93,16 @@ The preview build uses Vercel project identity to fetch only its private,
 integrity-checked app assets. Anonymous requests must get 403. A license
 key is never passed to the browser. The UIArc Avatar registry files remain
 unchanged and the default image is UIArc’s ava-mitchell-96.webp.
+
+## First signup
+
+A new traveler, host or dual member sees a short welcome after their initial
+selection is saved. Look for destination photos on the Snapcn wheel, rounded
+home photos, the Getaway wordmark and the live sky. The Aurora preset plays
+once on the successful path. Returning logins and role switches bypass it.
+A reduced-motion preference skips the moving sequence.
+
+The local license holder can install Picker Commit with
+`npx shadcn@latest add @snapcn/picker-commit` and the private registry
+environment variable configured in components.json. Keep Pro source private.
+The owner's offline package includes the customized scene for this app.
