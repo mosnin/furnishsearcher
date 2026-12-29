@@ -39,10 +39,10 @@ check that the controls remain on screen. Open Saved while signed out and switch
 between the two account modes. Both should keep the original destination.
 
 Watch the 28-second reel through palms, skyline, Ibiza and the Pyrenees.
-Each scene has seven seconds including a ten-frame crossfade to the next shot.
+Each scene has seven seconds including a twelve-frame crossfade to the next shot.
 The last transition returns directly to palms. Check for moving frames through
 at least one restart, including a background and foreground cycle during the
-transition. The mobile MP4 is 800 by 944. The wide version is 1920 by 832.
+transition. Both MP4s use a constant 30 fps. The mobile MP4 is 800 by 944. The wide version is 1920 by 832.
 
 Keep all four clips, both posters and both animated fallbacks sharp. Only the
 last 10% of the hero, at most 48 CSS pixels, should dissolve into the white
@@ -87,7 +87,7 @@ the production site origin and proxy credential, and the email delivery setup.
 
 ## Private build assets
 
-Jiggicons glass artwork is installed by the official CLI. Use
+Jiggicons outline artwork is installed by the official CLI. Use
 `npx jiggicons login` and `npm run icons` on a licensed development machine.
 The preview build uses Vercel project identity to fetch only its private,
 integrity-checked app assets. Anonymous requests must get 403. A license

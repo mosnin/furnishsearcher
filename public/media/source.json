@@ -1,5 +1,5 @@
 {
-  "description": "Four seven-second scenes, encoded in one silent loop. The final ten frames of each shot dissolve directly into the next, including the loop back to palms.",
+  "description": "Four seven-second scenes, encoded in one silent loop. The final twelve frames of each shot dissolve directly into the next, including the loop back to palms.",
   "desktop": "wide/",
   "mobile": "mobile/",
   "sources": [
@@ -34,12 +34,12 @@
   ],
   "autoplayFallback": {
     "filename": "loop.webp",
-    "fps": 10
+    "fps": 15
   },
   "video": {
     "filename": "getaway.mp4",
     "seconds": 28,
-    "fps": 24,
-    "dissolveFrames": 10
+    "fps": 30,
+    "dissolveFrames": 12
   }
 }

@@ -3,6 +3,9 @@
 import "../scripts/getaway-icons.mjs";
 import { spawnSync } from "node:child_process";
 
+import { installPicker } from "../scripts/getaway-build-assets.mjs";
+
+await installPicker();
 const env = { ...process.env, NEXT_TELEMETRY_DISABLED: "1" };
 if (env.VERCEL_ENV === "preview" || env.GETAWAY_LOCAL_PREVIEW === "1") {
   const local = env.VERCEL_ENV !== "preview";

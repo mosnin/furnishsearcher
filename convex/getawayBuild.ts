@@ -10,8 +10,10 @@ const project = "furnishsearcher";
 const issuers = ["https://oidc.vercel.com/" + owner, "https://oidc.vercel.com"];
 const headers = { "Cache-Control": "private, no-store" };
 
-export const glass = httpAction(async (ctx, request) => {
-  const file = process.env.GETAWAY_PREVIEW_GLASS_FILE;
+export const buildAsset = httpAction(async (ctx, request) => {
+  const file = new URL(request.url).pathname === "/build/getaway-outline"
+    ? process.env.GETAWAY_PREVIEW_OUTLINE_FILE
+    : process.env.GETAWAY_PREVIEW_PICKER_FILE;
   const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
   const deny = () => new Response(null, { status: 403, headers });
   if (!globePreview || !file || !token || token.length > 8192) return deny();

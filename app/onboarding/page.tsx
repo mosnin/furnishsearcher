@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useConvexAuth, useMutation, useAction } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -12,6 +12,15 @@ import { previewOnly } from "@/lib/preview-services";
 import { dashboardHome } from "@/lib/dashboard-access";
 import { safeReturnTo } from "@/lib/auth-redirect";
 import { errorMessage } from "@/lib/errors";
+
+import dynamic from "next/dynamic";
+import { unlockSound } from "@/components/sounds/react-bits-sound";
+import { Brand } from "@/components/brand";
+
+const WelcomePlayer = dynamic(
+  () => import("@/components/welcome/welcome-player").then(m => m.WelcomePlayer),
+  { ssr: false },
+);
 
 type Role = "tenant" | "landlord" | "both";
 
@@ -41,6 +50,21 @@ function Onboarding() {
   const [review, setReview] = useState(false);
   const checked = useRef(false);
 
+  const [welcome, setWelcome] = useState<{ href: string; reduced: boolean }>();
+  const leaving = useRef(false);
+  const finish = useCallback(() => {
+    if (!welcome || leaving.current) return;
+    leaving.current = true;
+    router.replace(welcome.href);
+  }, [welcome, router]);
+  useEffect(() => {
+    if (!welcome) return;
+    router.prefetch(welcome.href);
+    // A missing media device or a slow module must never delay a new account.
+    const timer = window.setTimeout(finish, welcome.reduced ? 550 : 4600);
+    return () => window.clearTimeout(timer);
+  }, [welcome, router, finish]);
+
   // Set up (or find) the account for this sign-in; leave if it is already set up.
   useEffect(() => {
     if (authLoading) return;
@@ -69,7 +93,9 @@ function Onboarding() {
   }
 
   async function handleContinue() {
-    if (!selectedRole || !isAuthenticated) return;
+    if (!selectedRole || !isAuthenticated || isLoading) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduced) unlockSound();
     setIsLoading(true);
 
     try {
@@ -103,12 +129,11 @@ function Onboarding() {
         role: firstMode,
       }).catch(() => undefined);
 
-      // Redirect to the appropriate dashboard
-      router.push(
-        firstMode === "landlord"
-          ? (previewOnly ? "/dashboard/landlord" : "/dashboard/landlord/listings/new")
-          : returnTo || "/dashboard/tenant",
-      );
+      // Only a successful first role selection reaches the welcome.
+      const href = firstMode === "landlord"
+        ? (previewOnly ? "/dashboard/landlord" : "/dashboard/landlord/listings/new")
+        : returnTo || "/dashboard/tenant";
+      setWelcome({ href, reduced });
     } catch (err) {
       toast.error(
         errorMessage(
@@ -141,8 +166,17 @@ function Onboarding() {
       </main>
     );
 
+  if (welcome) {
+    return (
+      <section className="getaway-welcome" role="status" aria-label="Welcome to Getaway">
+        {welcome.reduced ? <Brand size={42} /> : <WelcomePlayer running onFinish={finish} />}
+      </section>
+    );
+  }
+
   return (
     <main className={wizard.shell}>
+      {selectedRole && <WelcomePlayer running={false} onFinish={finish} />}
       <p className={wizard.eyebrow}>Welcome to Getaway</p>
       <h1 className={wizard.heading}>Travel, host or both?</h1>
       <p className={wizard.intro}>

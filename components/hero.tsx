@@ -18,7 +18,7 @@ export default function Hero() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const compact = window.matchMedia(compactQuery);
     const asset = (file: string) =>
-      "/media/" + (compact.matches ? "mobile/" : "wide/") + file + "?v=4";
+      "/media/" + (compact.matches ? "mobile/" : "wide/") + file + "?v=5";
     let inView = true;
     let suspended = document.hidden;
     let disposed = false;
@@ -187,8 +187,8 @@ export default function Hero() {
   return (
     <section ref={stage} className="w-hero" data-playback={playback}>
       <picture>
-        <source media={compactQuery} srcSet="/media/mobile/poster.webp?v=4" />
-        <img className="w-hero-media" src="/media/wide/poster.webp?v=4" fetchPriority="high" alt="" />
+        <source media={compactQuery} srcSet="/media/mobile/poster.webp?v=5" />
+        <img className="w-hero-media" src="/media/wide/poster.webp?v=5" fetchPriority="high" alt="" />
       </picture>
       <video ref={media} className="w-hero-media" muted playsInline preload="auto"
         data-active={playback === "video"} aria-hidden="true" disablePictureInPicture disableRemotePlayback />

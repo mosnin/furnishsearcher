@@ -1,4 +1,4 @@
-export type { Icon } from "./glass";
+export type { Icon } from "./outline";
 export { default as AirplaneTilt } from "./private/airplane";
 export { default as ArrowClockwise } from "./private/arrow-clockwise";
 export { default as ArrowLeft } from "./private/arrow-left";

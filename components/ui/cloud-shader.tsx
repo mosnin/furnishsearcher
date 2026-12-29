@@ -10,6 +10,7 @@ export type CloudShaderProps = {
   speed?: number;
   /** Cap GPU work when the sky is shown out of focus. */
   pixelBudget?: number;
+  still?: boolean;
   /** Number of clouds (1-6). */
   count?: number;
   /** Cloud tint color (hex or rgb string). */
@@ -230,6 +231,7 @@ export const CloudShader = ({
   children,
   speed = 1,
   pixelBudget = 560_000,
+  still = false,
   count = 6,
   cloudColor = "#fbf8f2",
   skyTopColor = "#3876ba",
@@ -328,13 +330,13 @@ export const CloudShader = ({
     const start = performance.now();
     const draw = (now: number) => {
       if (!running || !visible || document.hidden) return;
-      if (now - previous < 1000 / 22 && !reduceMotion.matches) {
+      if (!still && now - previous < 1000 / 22 && !reduceMotion.matches) {
         frame = requestAnimationFrame(draw);
         return;
       }
       previous = now;
       const p = paramsRef.current;
-      const elapsed = 5 + (reduceMotion.matches ? 0 : ((now - start) / 1000) * p.speed);
+      const elapsed = 5 + (still || reduceMotion.matches ? 0 : ((now - start) / 1000) * p.speed);
       const cloud = parseHex(p.cloudColor);
       const skyTop = parseHex(p.skyTopColor);
       const skyBottom = parseHex(p.skyBottomColor);
@@ -346,7 +348,7 @@ export const CloudShader = ({
       gl.uniform3f(loc.skyBottom, skyBottom[0], skyBottom[1], skyBottom[2]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (!ready) { canvas.style.opacity = "1"; ready = true; }
-      if (!reduceMotion.matches) frame = requestAnimationFrame(draw);
+      if (!still && !reduceMotion.matches) frame = requestAnimationFrame(draw);
     };
 
     // Suspend the sky once the announcement scrolls out of the viewport.
@@ -376,7 +378,7 @@ export const CloudShader = ({
       gl.deleteShader(vert);
       gl.deleteShader(frag);
     };
-  }, [pixelBudget]);
+  }, [pixelBudget, still]);
 
   return (
     <div

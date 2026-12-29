@@ -13,7 +13,7 @@ export function AnnouncementBar() {
     <Link className="getaway-announcement" href="/waitlist?from=home"
       aria-label="Join the Getaway waitlist">
       <span className="getaway-announcement-sky" aria-hidden>
-        <CloudShader speed={0.52} pixelBudget={42_000}
+        <CloudShader still pixelBudget={32_000}
           skyTopColor="#72b8de" skyBottomColor="#c3e5f6" cloudColor="#fffaf5" />
       </span>
       <span className="getaway-bulletins" aria-hidden>

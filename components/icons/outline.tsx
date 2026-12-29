@@ -5,9 +5,9 @@ import { createJiggicon, type JiggiconData, type JiggiconProps } from "jiggicons
 type Props = Omit<JiggiconProps, "variant" | "sound">;
 export type Icon = (props: Props) => React.JSX.Element;
 
-export function glass(data: JiggiconData): Icon {
+export function outline(data: JiggiconData): Icon {
   const Original = createJiggicon(data);
-  return function GlassIcon(props: Props) {
-    return <Original {...props} variant="glass" />;
+  return function OutlineIcon(props: Props) {
+    return <Original {...props} variant="outline" />;
   };
 }

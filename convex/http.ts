@@ -1,4 +1,4 @@
-import { glass } from "./getawayBuild";
+import { buildAsset } from "./getawayBuild";
 import { authComponent, createAuth } from "./auth";
 import {
   upload as uploadDocument,
@@ -110,7 +110,8 @@ const webhook = httpAction(async (ctx, request) => {
   }
 });
 const http = httpRouter();
-http.route({ path: "/build/getaway-glass", method: "GET", handler: glass });
+http.route({ path: "/build/getaway-outline", method: "GET", handler: buildAsset });
+http.route({ path: "/build/getaway-picker", method: "GET", handler: buildAsset });
 // Better Auth on /api/auth/*. Lazy: createAuth runs per request, never at import,
 // so this module loads without any auth environment (00-plan A2).
 authComponent.registerRoutesLazy(http, createAuth);
