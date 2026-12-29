@@ -106,3 +106,10 @@ The local license holder can install Picker Commit with
 `npx shadcn@latest add @snapcn/picker-commit` and the private registry
 environment variable configured in components.json. Keep Pro source private.
 The owner's offline package includes the customized scene for this app.
+
+## First signup
+
+On a new account, both the modal and the full signup page open the welcome
+before asking which workspace to use. The clip has no player controls.
+Reduced Motion shows a still photograph and wordmark. The standalone
+`/welcome` route replays the sequence without changing an account.
