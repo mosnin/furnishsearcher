@@ -361,7 +361,7 @@ function AccountMessages() {
             </Tabs.List>
           </Tabs.Root>
         </header>
-        <div className="ds-inbox-scroll">
+        <div className="ds-inbox-scroll scroll-fade-y">
           {convexUser && isAuthenticated && (
             <MessageSearch
               key={convexUser._id}

@@ -43,6 +43,7 @@
     "@convex-dev/geospatial": "0.2.1",
     "@mux/mux-player-react": "3.14.1",
     "@mux/ts": "16.7.1",
+    "@number-flow/react": "0.6.2",
     "@remotion/google-fonts": "4.0.552",
     "@remotion/player": "4.0.552",
     "ably": "2.30.0",
@@ -53,6 +54,7 @@
     "convex-helpers": "0.1.136",
     "culori": "4.0.2",
     "date-fns": "^4.1.0",
+    "embla-carousel-react": "8.6.0",
     "geospatial-legacy": "npm:@convex-dev/geospatial@0.2.1",
     "html-to-text": "9.0.5",
     "ical.js": "^2.2.1",
@@ -72,8 +74,10 @@
     "remotion": "4.0.552",
     "resend": "^4.0.0",
     "sonner": "^1.7.2",
+    "swiper": "14.5.0",
     "tailwind-merge": "^2.6.0",
-    "tailwindcss-animate": "^1.0.7"
+    "tailwindcss-animate": "^1.0.7",
+    "web-haptics": "0.0.6"
   },
   "devDependencies": {
     "@types/culori": "4.0.1",

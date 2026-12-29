@@ -865,3 +865,126 @@ svg[data-jiggicon][data-variant="outline"] > g[stroke-width="1.5"] { stroke-widt
     corner-shape: superellipse(1.4);
   }
 }
+
+/* Skiper 41 & 89 — quiet reading edges and a docked progress ring. */
+.w-header[data-scrolled=true]:has(#getaway-reading-slot) { background-color: rgb(255 255 255 / 92%); }
+.getaway-reading-edges,
+.getaway-reading-bounds {
+  position: fixed;
+  inset: 72px 0 0;
+  pointer-events: none;
+  z-index: 18;
+}
+.getaway-reading-bounds {
+  inset: 86px 24px 24px;
+  z-index: 22;
+}
+.getaway-reading-ring {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  color: #172730;
+  background: rgb(255 255 255 / 80%);
+  border: 1px solid rgb(255 255 255 / 85%);
+  border-radius: 17px;
+  box-shadow: 0 2px 12px #14394e12, 0 0 0 1px #15364c0d;
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  user-select: none;
+  touch-action: none;
+  pointer-events: auto;
+  font-size: 11px;
+  letter-spacing: -.025em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.getaway-reading-ring:active { cursor: grabbing; }
+.getaway-reading-ring svg { width: 100%; height: 100%; position: absolute; inset: 0; }
+#getaway-reading-slot { display: none; }
+@media (max-width:760px) {
+  .getaway-reading-edges { top: 64px; }
+  .getaway-reading-bounds { display: none; }
+  #getaway-reading-slot { display: block; }
+  #getaway-reading-slot .getaway-reading-ring {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    font-size: 9px;
+    background: transparent;
+    box-shadow: none;
+    border: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    touch-action: auto;
+    cursor: auto;
+    pointer-events: none;
+  }
+  .w-header:has(#getaway-reading-slot) { column-gap: 4px; }
+  .w-header:has(#getaway-reading-slot) .w-header-actions { gap: 3px; }
+}
+@media (max-width:360px) {
+  .w-header:has(#getaway-reading-slot) .getaway-wordmark { max-width: 98px; }
+}
+@media print, (forced-colors: active) {
+  .getaway-reading-edges, .getaway-reading-bounds, #getaway-reading-slot { display: none; }
+}
+
+[data-smooth-caret] { caret-color: transparent !important; }
+.getaway-caret {
+  position: fixed;
+  z-index: 2147483645;
+  pointer-events: none;
+  overflow: hidden;
+  user-select: none;
+  contain: strict;
+}
+.getaway-caret-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  text-align: left;
+  padding: 0;
+}
+.getaway-caret-ink { width: 1.75px; height: 100%; background: currentColor; border-radius: 1px; }
+@media (prefers-reduced-motion:reduce), (forced-colors:active), print {
+  [data-smooth-caret] { caret-color: auto !important; }
+  .getaway-caret { display: none; }
+}
+
+/* The mobile city rows retain the same card dimensions as the desktop strip. */
+.getaway-city-carousel > .overflow-hidden { margin-right: -20px; }
+.getaway-city-carousel .getaway-city-track {
+  display: flex;
+  margin: 0;
+  gap: 14px;
+  touch-action: pan-y pinch-zoom;
+}
+.getaway-city-carousel .getaway-city-slide {
+  padding: 0;
+  flex: 0 0 calc((100% - 20px) * .76);
+  min-width: 0;
+}
+.getaway-city-cover, .getaway-city-cover > a {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.getaway-city-cover img { -webkit-user-drag: none; }
+.getaway-city-slide .w-card-location { display: none; }
+.getaway-city-slide .w-card-copy, .getaway-city-slide .w-save-heart {
+  transition: opacity .22s ease, transform .22s ease;
+}
+.getaway-city-slide[data-current=false] .w-card-copy { opacity: .65; }
+.getaway-city-slide[data-current=false] .w-card-photo .w-save-heart { top: 13%; }
+.getaway-city-slide[data-current=false] .w-photo-progress { opacity: 0; }
+.getaway-city-slide .w-card-photo :is(.w-photo-prev, .w-photo-next) { display: none; }
+.getaway-city-cover a:focus-visible { outline: 3px solid #151d22; outline-offset: -5px; }
+@media (prefers-reduced-motion:reduce) {
+  .getaway-city-slide .w-card-copy, .getaway-city-slide .w-save-heart { transition: none; }
+}

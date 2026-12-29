@@ -1,0 +1,18 @@
+Getaway interface credits
+
+Skiper UI by Gurvinder Singh
+https://skiper-ui.com
+
+Getaway uses and adapts the following Skiper UI components.
+
+  Skiper 41    Progressive blur
+  Skiper 50    Carousel_004 for listing photos
+  Skiper 54    Carousel_006 for city rows
+  Skiper 63    Squircle filter
+  Skiper 87    Scroll fade
+  Skiper 89    Reading progress
+  Skiper 106   Smooth input
+
+The carousels use Swiper and Embla Carousel with shadcn/ui. The interface
+also includes the Aceternity UI cloud shader, UIArc Avatar, Jiggicons,
+React Bits Aurora and Snapcn Picker Commit and Logo Collapse.

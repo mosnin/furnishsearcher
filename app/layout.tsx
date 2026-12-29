@@ -9,8 +9,11 @@ import "@/components/ui-system/motion.css";
 import { PublicAuthProvider } from "@/components/public-experience/auth-context";
 import { ConvexClientProvider } from "./providers";
 import MobileTabs from "@/components/mobile-tabs";
+import { TouchFeedback } from "@/components/touch-feedback";
+import { Skiper106 } from "@/components/v1/skiper106";
 import { SquiCircleFilter } from "@/components/v1/skiper63";
 import "./getaway.css";
+import "@/components/v1/skiper87.css";
 import { SiteJsonLd } from "@/components/seo/site-json-ld";
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
@@ -69,6 +72,8 @@ export default function RootLayout({
               </defs>
             </svg>
           </div>
+          <TouchFeedback />
+          <Skiper106 />
           <ConvexClientProvider>
             <PublicAuthProvider>{children}<MobileTabs /></PublicAuthProvider>
             <Toaster position="bottom-right" richColors />

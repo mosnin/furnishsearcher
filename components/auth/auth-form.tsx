@@ -1,4 +1,5 @@
 "use client";
+import { confirmTouch } from "@/components/touch-feedback";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -121,6 +122,7 @@ export function AuthForm({
           setStep({ kind: "review" });
           return;
         }
+        confirmTouch();
         onDone?.();
         if (result.status === "pending_type") {
           const next = new URLSearchParams();

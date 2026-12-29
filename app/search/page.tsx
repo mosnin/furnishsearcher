@@ -357,7 +357,7 @@ function SearchPageInner() {
               Refine your monthly rental search.
             </DialogDescription>
           </DialogHeader>
-          <div className="w-filter-scroll">
+          <div className="w-filter-scroll scroll-fade-y">
             <LocationSearch
               filters={applied}
               onChange={(filters) => {

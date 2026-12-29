@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { Carousel_006 } from "@/components/v1/skiper54";
 import { buildSearchUrl, type SearchFilters } from "@/lib/search";
 import { intentChips, removeChip } from "@/lib/intent";
 import {
@@ -19,11 +20,20 @@ import { ListingCard, type ListingCardData } from "@/components/listing-card";
 import { ActionLink, Empty } from "@/components/ui-system/primitives";
 import { CardSkeleton } from "@/components/public-experience/motion";
 
+const mobileWidth = "(max-width: 760px)";
+function subscribeWidth(update: () => void) {
+  const query = matchMedia(mobileWidth);
+  query.addEventListener("change", update);
+  return () => query.removeEventListener("change", update);
+}
+
 function HomeRow({
+  mobile,
   title,
   homes,
   href,
 }: {
+  mobile: boolean;
   title: string;
   homes: ListingCardData[];
   href: string;
@@ -57,7 +67,7 @@ function HomeRow({
       observer.disconnect();
       row.removeEventListener("scroll", update);
     };
-  }, [homes.length]);
+  }, [homes.length, mobile]);
 
   function move(direction: number) {
     const row = strip.current;
@@ -74,14 +84,25 @@ function HomeRow({
     });
   }
 
+  const heading = (
+    <h2 id={id}>
+      <Link prefetch={false} href={href}>
+        {title} <ArrowUpRight size={16} aria-hidden />
+      </Link>
+    </h2>
+  );
+  if (mobile && homes.length > 1) {
+    return (
+      <section className="w-property-showcase" aria-labelledby={id}>
+        <Carousel_006 images={homes} label={title} heading={heading} />
+      </section>
+    );
+  }
+
   return (
     <section className="w-property-showcase" aria-labelledby={id}>
       <header className="w-showcase-header">
-        <h2 id={id}>
-          <Link prefetch={false} href={href}>
-            {title} <ArrowUpRight size={16} aria-hidden />
-          </Link>
-        </h2>
+        {heading}
         {position !== "all" && homes.length > 1 && (
           <div>
             <button
@@ -154,6 +175,7 @@ function DestinationRows({
 }: {
   recent: SearchFilters | null | undefined;
 }) {
+  const mobile = useSyncExternalStore(subscribeWidth, () => matchMedia(mobileWidth).matches, () => false);
   const [pages, setPages] = useState(1);
   const { results, status, loadMore } = usePaginatedQuery(
     api.search.listings,
@@ -221,7 +243,7 @@ function DestinationRows({
           tags,
           city: recent?.city ?? filters.city,
         });
-        return <HomeRow key={title} title={area?.parent ? areaTitle(area) : title} homes={homes} href={href} />;
+        return <HomeRow mobile={mobile} key={title} title={area?.parent ? areaTitle(area) : title} homes={homes} href={href} />;
       })}
     </>
   );

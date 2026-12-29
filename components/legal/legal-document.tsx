@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ProgressiveBlur } from "@/components/v1/skiper41";
+import { Skiper89 } from "@/components/v1/skiper89";
 import { PublicFrame } from "@/components/public-page";
 import { ScrollProgress } from "@/components/public-experience/motion";
 import {
@@ -43,9 +45,18 @@ export function LegalDocument({
   sections: LegalSection[];
 }) {
   const doc = legalDoc(slug);
+  const reader = slug === "privacy" || slug === "terms";
   return (
     <PublicFrame>
-      <ScrollProgress />
+      {reader ? (
+        <>
+          <Skiper89 />
+          <div className="getaway-reading-edges" aria-hidden>
+            <ProgressiveBlur position="top" backgroundColor="#fff" height="24px" blurAmount="3px" />
+            <ProgressiveBlur position="bottom" backgroundColor="#fff" height="44px" blurAmount="4px" />
+          </div>
+        </>
+      ) : <ScrollProgress />}
       <main className="w-legal">
         <header className="w-legal-header">
           <h1>{doc.title}</h1>
@@ -54,7 +65,7 @@ export function LegalDocument({
           </p>
         </header>
         <div className="w-legal-body">
-          <nav className="w-legal-toc" aria-label="Contents">
+          <nav className="w-legal-toc scroll-fade-y" aria-label="Contents">
             <h2>Contents</h2>
             <ol>
               {sections.map((section) => (

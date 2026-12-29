@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmTouch } from "@/components/touch-feedback";
 import Link from "next/link";
 import { useAction } from "convex/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -60,6 +61,7 @@ export function WaitlistForm({ source = "direct" }: { source?: string }) {
         ...(city ? { city } : {}),
         ...(token ? { turnstileToken: token } : {}),
       });
+      confirmTouch();
       setJoined({ role, email });
     } catch (caught) {
       setError(errorMessage(caught, "We couldn’t save your details. Please try again."));
