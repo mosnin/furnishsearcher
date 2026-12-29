@@ -351,6 +351,7 @@ describe("robots and sitemap", () => {
     expect(urls).toContain(`${SITE}/listings/${ids.live}`);
     expect(urls).not.toContain(`${SITE}/listings/${ids.draft}`);
     expect(urls).toContain(`${SITE}/search?city=Austin&amp;state=TX`);
+    expect(urls).toContain(`${SITE}/search?city=Cape%20Town&amp;state=South%20Africa`);
     expect(urls.filter((u) => /&(?!amp;)/.test(u))).toEqual([]);
     expect(urls.some((u) => /referral|dashboard|account|\/qa/.test(u))).toBe(false);
     expect(STATIC_ROUTES.map((r) => r.path)).toContain("/privacy");

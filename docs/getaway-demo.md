@@ -55,9 +55,23 @@ and the announcement should stop rotating. Check changes to that preference
 while the page stays open. Scroll down to verify that the announcement leaves
 the viewport and the frosted navigation stays pinned above the content.
 
-Check all five homepage collections and their first photos on desktop. Each should display a different
-cover while retaining every photo in its gallery. Owner uploads keep their
-chosen order. See tests/preview-covers.test.ts.
+Check the 88 sample homes in 24 destination rows across 13 countries.
+Each home has a different cover and five photos. Owner uploads keep their
+chosen order. See tests/home-collections.test.ts.
+
+Try a full sentence in Where and select Show homes or press Enter. Check
+the interpreted filters, then remove one and confirm the results change.
+
+- A modern apartment in Tokyo under $2,000 a month returns one home.
+- A villa with a pool in Bali returns two.
+- A cozy flat with a balcony in Lisbon returns one.
+- A two-bedroom apartment in Cape Town with ocean views returns one.
+- A rustic beach house in the Florida Keys returns three.
+
+Return home in the same tab to see only matches in the selected area. Remove
+a filter to widen the results, or use All destinations to reset. The browser
+stores the applied filters for this tab without requesting location access.
+The international city catalog and region format are covered in geography.md.
 
 Open account access from a listing. Both modes should have the same sky as
 the standalone routes. The form should stay visible throughout the fade on
@@ -96,20 +110,16 @@ unchanged and the default image is UIArc’s ava-mitchell-96.webp.
 
 ## First signup
 
-A new traveler, host or dual member sees a short welcome after their initial
-selection is saved. Look for destination photos on the Snapcn wheel, rounded
-home photos, the Getaway wordmark and the live sky. The Aurora preset plays
-once on the successful path. Returning logins and role switches bypass it.
-A reduced-motion preference skips the moving sequence.
+On a new account, both the modal and the full signup page open the welcome
+before asking which workspace to use. The clip has no player controls.
+Reduced Motion shows a still photograph and wordmark. The standalone
+`/welcome` route replays the sequence without changing an account.
+
+Check the destination photos on the Snapcn wheel, rounded home photos, the
+Getaway wordmark and the live sky. Aurora plays once on signup when audio is
+available. Returning logins and role switches bypass the welcome.
 
 The local license holder can install Picker Commit with
 `npx shadcn@latest add @snapcn/picker-commit` and the private registry
 environment variable configured in components.json. Keep Pro source private.
 The owner's offline package includes the customized scene for this app.
-
-## First signup
-
-On a new account, both the modal and the full signup page open the welcome
-before asking which workspace to use. The clip has no player controls.
-Reduced Motion shows a still photograph and wordmark. The standalone
-`/welcome` route replays the sequence without changing an account.

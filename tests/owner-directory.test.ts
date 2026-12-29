@@ -292,3 +292,16 @@ it("does not match short numeric headline tokens inside every property number", 
     ).page.map((row) => row._id),
   ).toEqual([ids.listings[0]]);
 });
+
+it("separates Canadian rentals from California and accepts lowercase country names", async () => {
+  const { t, owner, ids } = await fixture();
+  await t.run((ctx) => ctx.db.patch(ids.listings[0], {
+    city: "Vancouver", state: "Canada", zip: "V6G 1C3",
+  }));
+  const found = await owner.query(api.ownerDirectory.list, {
+    ...first, city: "vancouver", state: " canada ",
+  });
+  expect(found.page.map(item => item._id)).toEqual([ids.listings[0]]);
+  const california = await owner.query(api.ownerDirectory.list, { ...first, state: "CA" });
+  expect(california.page.some(item => item._id === ids.listings[0])).toBe(false);
+});

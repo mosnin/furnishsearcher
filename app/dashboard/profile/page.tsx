@@ -417,8 +417,7 @@ function PersonalInfo({
               value={form.zip}
               onChange={set("zip")}
               autoComplete="postal-code"
-              inputMode="numeric"
-              maxLength={10}
+              maxLength={12}
             />
           </Field>
           <Field label="Hometown">

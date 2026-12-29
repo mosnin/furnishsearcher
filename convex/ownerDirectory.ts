@@ -68,7 +68,7 @@ export const list = query({
       throw userError("Shorten the property search.");
     const state = normalizeState(args.state ?? "");
     if (state && !Object.hasOwn(REGIONS, state))
-      throw userError("Choose a valid country or US state.");
+      throw userError("Choose a valid state or country.");
     const tokens = normalize(args.keyword ?? "")
         .split(" ")
         .filter(Boolean),

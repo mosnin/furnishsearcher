@@ -94,7 +94,7 @@ export function sitemapEntries(
     })),
     ...TOP_CITIES.map((city) => ({
       // Next writes <loc> without escaping, so the ampersand is escaped here.
-      url: `${base}/search?city=${encodeURIComponent(city.name)}&amp;state=${city.stateCode}`,
+      url: `${base}/search?city=${encodeURIComponent(city.name)}&amp;state=${encodeURIComponent(city.stateCode)}`,
       changeFrequency: "daily" as const,
       priority: 0.6,
     })),
