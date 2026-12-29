@@ -217,11 +217,20 @@ body.furnish-ui { background: #fff; }
   box-shadow: var(--glass-shadow);
   color: #121a20;
 }
+/* Keep the selection and the tap targets on the very same two tracks.
+   No expanding SVG filter on the small nested capsule in Safari. */
 .getaway-auth-tabs {
+  --tab-inset: 3px;
+  box-sizing: border-box;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  width: 126px;
-  margin: 0 auto 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  width: 112px;
+  padding: var(--tab-inset);
+  margin: 0 auto 16px;
+  background: rgb(34 62 87 / 7%);
+  border-color: rgb(20 40 60 / 5%);
+  box-shadow: inset 0 1px 2px #0f233507, 0 1px 0 #fff;
 }
 .getaway-auth-tabs :is(a,button), .getaway-tabs a, .furnish-ui .w-search-actions .w-view-controls button[aria-pressed] {
   position: relative;
@@ -259,6 +268,12 @@ body.furnish-ui { background: #fff; }
   border-radius: inherit;
   pointer-events: none;
   transition: transform .32s var(--glass-ease);
+}
+.getaway-auth-tabs::before {
+  inset: var(--tab-inset) auto var(--tab-inset) var(--tab-inset);
+  width: calc(50% - var(--tab-inset));
+  background: #fff;
+  box-shadow: 0 1px 3px #0e24321c, 0 0 0 .5px #13273d0d;
 }
 .getaway-auth-tabs[data-signup=true]::before,
 .w-view-controls[data-mode=split]::before { transform: translateX(100%); }
@@ -360,7 +375,7 @@ body.furnish-ui { background: #fff; }
   .getaway-auth { gap: 21px; padding: max(26px,env(safe-area-inset-top)) 16px max(22px,env(safe-area-inset-bottom)); }
   .getaway-auth input { font-size:16px; }
   .getaway-auth .public-auth-card { padding: 22px; border-radius:26px; }
-  .getaway-auth-tabs { margin-bottom:16px; }
+  .getaway-auth-tabs { margin-bottom:14px; }
   .getaway-onboarding-card > main { padding: 24px 19px 18px; }
   .getaway-onboarding-card > main h1 { font-size:27px; text-wrap:balance; }
   .getaway-onboarding-card > main > p:nth-of-type(2) { font-size:15px; margin-bottom:20px; }
@@ -494,12 +509,13 @@ body.furnish-ui { background: #fff; }
 }
 .ds-portal .ds-backdrop .getaway-sky { position: absolute; z-index: 0; }
 .ds-portal .getaway-access-dialog.w-auth-dialog {
+  --auth-top: 18px;
   width: min(432px, calc(100vw - 32px));
   background: rgb(255 255 255 / .94);
   border-radius: 30px;
   border: 1px solid rgb(255 255 255 / .88);
   box-shadow: inset 0 1px #fff, 0 16px 64px #17405121, 0 4px 12px #1740510a;
-  padding: 24px 30px 25px;
+  padding: var(--auth-top) 30px 25px;
   color: #111a20;
 }
 .ds-portal .getaway-access-dialog .ds-dialog-header {
@@ -516,8 +532,11 @@ body.furnish-ui { background: #fff; }
   overflow: hidden;
   clip-path: inset(50%);
 }
+.ds-portal .getaway-access-dialog:has(.getaway-auth-tabs) .ds-dialog-header {
+  top: calc(var(--auth-top) + 4px);
+}
 .ds-portal .getaway-access-dialog .ds-dialog-header button {
-  width: 42px; height: 42px; border-radius: 50%; background: transparent;
+  width: 44px; height: 44px; border-radius: 50%; background: transparent;
 }
 .ds-portal .getaway-access-dialog .ds-dialog-header button:hover { background: #122e4109; }
 .getaway-access-brand {
@@ -533,11 +552,15 @@ body.furnish-ui { background: #fff; }
 .getaway-access-title { margin-bottom: 6px; }
 .getaway-access-title h2 { font-weight: 600; margin: 0; }
 .getaway-access-dialog .getaway-auth-tabs button { cursor: pointer; }
+/* Prevent iOS focus zoom while retaining user-controlled page zoom. */
+@media (any-pointer: coarse), (max-width: 760px) {
+  .furnish-ui .w-auth-form .ds-input { font-size: 16px; }
+}
 @media (max-width:760px) {
-  .ds-portal .getaway-access-dialog.w-auth-dialog { padding: 22px 20px; border-radius: 25px; }
+  .ds-portal .getaway-access-dialog.w-auth-dialog { --auth-top: 16px; padding: var(--auth-top) 20px 22px; border-radius: 25px; }
 }
 @media (max-width:374px) {
-  .ds-portal .getaway-access-dialog.w-auth-dialog { padding: 19px 16px; }
+  .ds-portal .getaway-access-dialog.w-auth-dialog { padding: var(--auth-top) 16px 19px; }
 }
 
 .w-site .w-property-showcase + .w-property-showcase { padding-top: clamp(29px, 3vw, 46px); }
@@ -785,7 +808,6 @@ svg[data-jiggicon][data-variant="outline"] > g[stroke-width="1.5"] { stroke-widt
 }
 .furnish-ui .w-card-photo { background: #fff; }
 .furnish-ui .getaway-tab-lens,
-.furnish-ui .getaway-auth-tabs::before,
 .furnish-ui .w-view-controls::before {
   border: 3px solid transparent;
   border-radius: 17px;
@@ -793,8 +815,7 @@ svg[data-jiggicon][data-variant="outline"] > g[stroke-width="1.5"] { stroke-widt
   box-shadow: none;
   filter: url(#SquiCircleFilter) drop-shadow(0 1px 3px #10253221);
 }
-.furnish-ui .getaway-tabs,
-.furnish-ui .getaway-auth-tabs { border-radius: 23px; }
+.furnish-ui .getaway-tabs { border-radius: 23px; }
 .furnish-ui .w-search-actions .w-view-controls { border-radius: 18px; }
 .furnish-ui .w-search-actions .w-view-controls::before { border-radius: 14px; }
 .furnish-ui :is(.getaway-search-actions .w-black-button,
@@ -860,7 +881,7 @@ svg[data-jiggicon][data-variant="outline"] > g[stroke-width="1.5"] { stroke-widt
   }
 }
 @supports (corner-shape: superellipse(1.4)) {
-  .furnish-ui :is(.public-auth-card, .getaway-onboarding-card, .getaway-auth-tabs, .getaway-tabs,
+  .furnish-ui :is(.public-auth-card, .getaway-onboarding-card, .getaway-tabs,
     .w-search-popover, .w-view-controls, .w-auth-dialog, .w-search-pill, .w-search-submit, .public-gallery) {
     corner-shape: superellipse(1.4);
   }
