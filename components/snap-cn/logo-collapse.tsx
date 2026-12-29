@@ -254,7 +254,9 @@ export function LogoCollapse({
           </Item>
         ) : (
           <Lockup
-            frame={frame}
+            // Keep the landing beats relative to the last shot when a
+            // custom hold table extends the photo sequence.
+            frame={frame - collapseAt + 22}
             since={frame - collapseAt}
             mark={mark}
             word={wordmark}

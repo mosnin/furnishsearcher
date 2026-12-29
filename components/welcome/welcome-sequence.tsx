@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { Brand } from "@/components/brand";
+import { prepareChime, useWelcomeChime } from "./welcome-chime";
 import { unlockSound } from "@/components/sounds/react-bits-sound";
 
 const WelcomePlayer = dynamic(
@@ -13,8 +14,9 @@ const WelcomePlayer = dynamic(
 // Safari requires a gesture for Web Audio. Prepare the player in parallel
 // with account creation, without making auth depend on media or downloads.
 export function prepareWelcome() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   unlockSound();
+  void prepareChime();
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   void import("./welcome-player").then(m => m.prepareMedia()).catch(() => undefined);
 }
 
@@ -23,6 +25,7 @@ export function WelcomeSequence({ onFinish }: { onFinish: () => void }) {
   const [started, setStarted] = useState(false);
   const [reduced, setReduced] = useState(false);
   const onStart = useCallback(() => setStarted(true), []);
+  useWelcomeChime(started || (reduced && visible));
   useEffect(() => {
     setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     const sync = () => setVisible(document.visibilityState === "visible");
@@ -33,7 +36,7 @@ export function WelcomeSequence({ onFinish }: { onFinish: () => void }) {
   useEffect(() => {
     if (!visible) return;
     // Separate load and playback limits so a slow chunk cannot use up the film.
-    const timeout = reduced ? 2300 : started ? 6000 : 10000;
+    const timeout = reduced ? 6500 : started ? 9200 : 10000;
     const timer = window.setTimeout(onFinish, timeout);
     return () => window.clearTimeout(timer);
   }, [started, visible, reduced, onFinish]);

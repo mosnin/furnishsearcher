@@ -3,22 +3,18 @@
 import { Player, type PlayerRef } from "@remotion/player";
 import { useEffect, useRef } from "react";
 import { Brand } from "@/components/brand";
-import { preloadSound, useSound } from "@/components/sounds/react-bits-sound";
-import aurora from "@/components/sounds/aurora";
+import { prepareChime } from "./welcome-chime";
 import { film, GetawayWelcome, shots, places } from "./film";
-
-const tuning = { pitch: -7, tone: 0.57, length: 0.87, space: 0.78, punch: 0.6, variation: 0.16 };
 
 let media: Promise<unknown> | undefined;
 export function prepareMedia() {
   if (!media) {
     const urls = [...places.map(place => place.photo), ...shots, "/brand/getaway-mark.svg", "/brand/getaway-wordmark.svg"];
-    media = Promise.all(urls.map(src => {
+    media = Promise.all([prepareChime(), ...urls.map(src => {
       const image = new Image();
       image.src = src;
       return image.decode().catch(() => undefined);
-    }));
-    try { preloadSound(aurora, tuning); } catch { /* The film can run silently. */ }
+    })]).then(() => undefined);
   }
   return media;
 }
@@ -28,7 +24,6 @@ export function WelcomePlayer({ visible, onStart, onFinish }: {
 }) {
   const player = useRef<PlayerRef>(null);
   const played = useRef(false);
-  const play = useSound(aurora, tuning);
   useEffect(() => {
     const current = player.current;
     if (!current) return;
@@ -45,7 +40,6 @@ export function WelcomePlayer({ visible, onStart, onFinish }: {
       if (!played.current) {
         played.current = true;
         onStart();
-        play();
       }
     };
     // Start once the destination photos are available, even on a cold cache.
@@ -56,7 +50,7 @@ export function WelcomePlayer({ visible, onStart, onFinish }: {
       window.clearTimeout(timer);
       current.removeEventListener("ended", onFinish);
     };
-  }, [visible, onStart, onFinish, play]);
+  }, [visible, onStart, onFinish]);
 
   return (
     <div className="getaway-welcome-film" data-welcome="playing" aria-hidden>

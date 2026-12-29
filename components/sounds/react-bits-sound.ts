@@ -120,6 +120,8 @@ export interface LofiEffect {
 }
 
 export interface Tune {
+  /** An app-owned render of this recipe and its shape, prepared before playback. */
+  renderedSrc?: string;
   pitch?: number;
   tone?: number;
   length?: number;
@@ -1007,7 +1009,7 @@ const recipeId = (recipe: Recipe) => {
 };
 
 const audio = () => {
-  if (!sharedContext) {
+  if (!sharedContext || sharedContext.state === 'closed') {
     const Context =
       window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     sharedContext = new Context({ latencyHint: 'interactive' });
@@ -1027,6 +1029,7 @@ const pickVariant = (recipe: Recipe) => {
 
 const bufferFor = (recipe: Recipe, tune: Tune, rate: number, variant = 0) => {
   const shape: Tune = {
+    renderedSrc: tune.renderedSrc,
     pitch: tune.pitch,
     tone: tune.tone,
     length: tune.length,
@@ -1041,7 +1044,20 @@ const bufferFor = (recipe: Recipe, tune: Tune, rate: number, variant = 0) => {
   const key = `${recipeId(recipe)}:${rate}:${variant}:${JSON.stringify(shape)}`;
   let pending = cache.get(key);
   if (!pending) {
-    pending = renderSound(recipe, shape, { sampleRate: rate, variant });
+    const render = () => renderSound(recipe, shape, { sampleRate: rate, variant });
+    if (tune.renderedSrc) {
+      // Decoding the same mix on each phone avoids re-running the entire
+      // offline synth and convolution graph during Remotion playback.
+      pending = fetch(tune.renderedSrc, { signal: AbortSignal.timeout(4500) })
+        .then(response => {
+          if (!response.ok) throw new Error("Sound unavailable");
+          return response.arrayBuffer();
+        })
+        .then(bytes => audio().decodeAudioData(bytes))
+        .catch(render);
+    } else {
+      pending = render();
+    }
     cache.set(key, pending);
     if (cache.size > 96) cache.delete(cache.keys().next().value as string);
   }
@@ -1056,18 +1072,39 @@ export function setSoundMuted(value: boolean) {
   muted = value;
 }
 
-export function preloadSound(recipe: Recipe, tune: Tune = {}) {
+export async function preloadSound(recipe: Recipe, tune: Tune = {}) {
   if (typeof window === 'undefined') return;
-  for (let variant = 0; variant < variantsOf(recipe); variant += 1) {
-    bufferFor(recipe, tune, audio().sampleRate, variant).catch(() => undefined);
+  try {
+    const rate = audio().sampleRate;
+    await Promise.all(Array.from({ length: variantsOf(recipe) }, (_, variant) =>
+      bufferFor(recipe, tune, rate, variant)));
+  } catch {
+    // A failed audio device must not stall the rest of onboarding.
   }
 }
 
-export async function playSound(recipe: Recipe, tune: Tune = {}) {
+export async function playSound(recipe: Recipe, tune: Tune = {}, signal?: AbortSignal) {
   if (typeof window === 'undefined' || muted || masterVolume <= 0) return;
   const context = audio();
-  if (context.state === 'suspended') await context.resume();
+  if (context.state !== 'running') {
+    // Some mobile browsers reject resume() until a gesture. Keep the
+    // one pending play request until unlockSound succeeds or we leave.
+    void context.resume().catch(() => undefined);
+    await new Promise<void>(resolve => {
+      const ready = () => {
+        if (context.state === "suspended" && !signal?.aborted) return;
+        context.removeEventListener("statechange", ready);
+        signal?.removeEventListener("abort", ready);
+        resolve();
+      };
+      context.addEventListener("statechange", ready);
+      signal?.addEventListener("abort", ready, { once: true });
+      ready();
+    });
+    if (signal?.aborted || context.state === "closed") return;
+  }
   const buffer = await bufferFor(recipe, tune, context.sampleRate, pickVariant(recipe));
+  if (signal?.aborted || muted) return;
   const source = context.createBufferSource();
   source.buffer = buffer;
   const variation = clamp(tune.variation ?? 0, 0, 1);
@@ -1076,9 +1113,20 @@ export async function playSound(recipe: Recipe, tune: Tune = {}) {
   gain.gain.value = masterVolume * db(clamp(tune.volume ?? 0, -48, 12));
   source.connect(gain);
   gain.connect(context.destination);
+  const stop = () => {
+    const now = context.currentTime;
+    gain.gain.setTargetAtTime(0, now, 0.012);
+    source.stop(now + 0.06);
+  };
+  signal?.addEventListener('abort', stop, { once: true });
   source.start();
   await new Promise<void>(resolve => {
-    source.onended = () => resolve();
+    source.onended = () => {
+      signal?.removeEventListener('abort', stop);
+      source.disconnect();
+      gain.disconnect();
+      resolve();
+    };
   });
 }
 
@@ -1089,8 +1137,8 @@ export function useSound(recipe: Recipe, tune: Tune = {}) {
   useEffect(() => {
     preloadSound(latest.current.recipe, latest.current.tune);
   }, [recipe, key]);
-  return useCallback(() => {
-    playSound(latest.current.recipe, latest.current.tune).catch(() => undefined);
+  return useCallback((signal?: AbortSignal) => {
+    void playSound(latest.current.recipe, latest.current.tune, signal).catch(() => undefined);
   }, []);
 }
 
@@ -1098,9 +1146,20 @@ export function useSound(recipe: Recipe, tune: Tune = {}) {
 // Resume this same context before account setup makes its network request.
 export function unlockSound() {
   try {
+    // iOS can otherwise treat a short Web Audio source as ambient audio.
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (session && session.type !== "playback") session.type = "playback";
+  } catch { /* Audio session types are optional. */ }
+  try {
     const context = audio();
-    if (context.state !== 'running') void context.resume().catch(() => undefined);
-  } catch {
-    // An unavailable audio device must never block account creation.
-  }
+    if (context.state === "running") return;
+    void context.resume().catch(() => undefined);
+    // Start a single silent frame within the trusted signup gesture. The
+    // audible buffer starts only once the server has accepted the signup.
+    const prime = context.createBufferSource();
+    prime.buffer = context.createBuffer(1, 1, context.sampleRate);
+    prime.connect(context.destination);
+    prime.onended = () => prime.disconnect();
+    prime.start();
+  } catch { /* Audio is optional on browsers without Web Audio support. */ }
 }
