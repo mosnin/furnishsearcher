@@ -10,7 +10,7 @@ const messages = [
 
 export function AnnouncementBar() {
   return (
-    <Link className="getaway-announcement" href="/waitlist?from=home"
+    <Link prefetch={false} className="getaway-announcement" href="/waitlist?from=home"
       aria-label="Join the Getaway waitlist">
       <span className="getaway-announcement-sky" aria-hidden>
         <CloudShader still pixelBudget={32_000}

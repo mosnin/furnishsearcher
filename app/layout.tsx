@@ -14,17 +14,19 @@ import { Skiper106 } from "@/components/v1/skiper106";
 import { SquiCircleFilter } from "@/components/v1/skiper63";
 import "./getaway.css";
 import "@/components/v1/skiper87.css";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, siteUrl } from "@/lib/seo/site";
+import { socialImage, siteOpenGraph } from "@/lib/seo/social";
 import { SiteJsonLd } from "@/components/seo/site-json-ld";
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: {
-    default: "Getaway | Monthly Furnished Rentals",
-    template: "%s | Getaway",
+    default: SITE_TITLE,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "Search furnished monthly rentals by location, dates, budget and amenities. Contact owners and manage your stay requests.",
+  description: SITE_DESCRIPTION,
   keywords: [
     "furnished rentals",
     "monthly rentals",
@@ -32,19 +34,12 @@ export const metadata: Metadata = {
     "corporate housing",
     "furnished apartments",
   ],
-  openGraph: {
-    siteName: "Getaway",
-    title: "Getaway | Monthly Furnished Rentals",
-    description:
-      "Search furnished monthly rentals by location, dates, budget and amenities. Contact owners and manage your stay requests.",
-    type: "website",
-    locale: "en_US",
-  },
+  openGraph: siteOpenGraph,
   twitter: {
     card: "summary_large_image",
-    title: "Getaway | Monthly Furnished Rentals",
-    description:
-      "Search furnished monthly rentals by location, dates, budget and amenities. Contact owners and manage your stay requests.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [socialImage],
   },
 };
 

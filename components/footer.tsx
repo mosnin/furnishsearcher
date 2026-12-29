@@ -46,14 +46,14 @@ export default function Footer() {
   return (
     <footer className="w-footer">
       <div className="w-footer-main">
-        <Link href="/" aria-label="Getaway home" className="w-footer-mark">
+        <Link prefetch={false} href="/" aria-label="Getaway home" className="w-footer-mark">
           <GetawayMark size={36} />
         </Link>
         {groups.map((group) => (
           <div key={group.title}>
             <h2>{group.title}</h2>
             {group.links.map(([label, href]) => (
-              <Link key={href} href={href}>
+              <Link prefetch={false} key={href} href={href}>
                 {label}
               </Link>
             ))}
@@ -65,7 +65,7 @@ export default function Footer() {
         <span>© {new Date().getUTCFullYear()} Getaway</span>
         <nav className="w-footer-legal" aria-label="Legal">
           {footerLegalLinks().map((link) => (
-            <Link key={link.href} href={link.href}>
+            <Link prefetch={false} key={link.href} href={link.href}>
               {link.label}
             </Link>
           ))}

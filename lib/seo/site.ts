@@ -3,8 +3,9 @@
  * `NEXT_PUBLIC_SITE_URL` wins, then `NEXT_PUBLIC_APP_URL` (both in .env.example).
  */
 export const SITE_NAME = "Getaway";
+export const SITE_TITLE = "Getaway | Furnished Monthly Rentals Worldwide";
 export const SITE_DESCRIPTION =
-  "Search furnished monthly rentals by location, dates, budget and amenities. Contact owners and manage your stay requests.";
+  "Find a furnished home for a month or longer. Search by neighborhood, style, and budget, then message owners directly with no traveler booking fees.";
 
 type Env = Record<string, string | undefined>;
 
