@@ -23,8 +23,9 @@ export async function GET(request: Request, ctx: Context) {
   const { access, document } = await ctx.params;
   if (!/^[a-zA-Z0-9_-]{43}$/.test(access)) return missing();
   if (createHash("sha256").update(access).digest("hex") !== fingerprint) return missing();
-  if (document !== "Getaway.pdf" && document !== "Getaway-Mobile.pdf") return missing();
-  const file = document === "Getaway.pdf" ? "full.dat" : "mobile.dat";
+  const tour = document === "Getaway-walkthrough.html";
+  if (!tour && document !== "Getaway.pdf" && document !== "Getaway-Mobile.pdf") return missing();
+  const file = tour ? "tour.dat" : document === "Getaway.pdf" ? "full.dat" : "mobile.dat";
   const encoded = await readFile(join(process.cwd(), "guide-files", file));
   const aes = createDecipheriv("aes-256-gcm", Buffer.from(access, "base64url"), encoded.subarray(0,12));
   aes.setAuthTag(encoded.subarray(12,28));
@@ -43,9 +44,12 @@ export async function GET(request: Request, ctx: Context) {
     }
   }
   const disposition = new URL(request.url).searchParams.has("view") ? "inline" : "attachment";
-  const out = new Headers({...headers, "Content-Type": "application/pdf",
+  const out = new Headers({...headers, "Content-Type": tour ? "text/html; charset=utf-8" : "application/pdf",
     "Content-Disposition": disposition+'; filename="'+document+'"',
     "Content-Length": String(last-first+1), "Accept-Ranges": "bytes" });
+  if (tour) {
+    out.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+  }
   if (range) out.set("Content-Range", "bytes "+first+"-"+last+"/"+data.byteLength);
   function* chunks() {
     for (let pos=first;pos<=last;pos+=65536) yield data.subarray(pos,Math.min(pos+65536,last+1));
