@@ -297,12 +297,13 @@ export const CloudShader = ({
 
     let frame = 0;
     let running = true;
+    let visible = true;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let previous = -Infinity;
     let ready = false;
     const requestDraw = () => {
       cancelAnimationFrame(frame);
-      if (!running || document.hidden) return;
+      if (!running || !visible || document.hidden) return;
       previous = -Infinity;
       frame = requestAnimationFrame(draw);
     };
@@ -326,7 +327,7 @@ export const CloudShader = ({
 
     const start = performance.now();
     const draw = (now: number) => {
-      if (!running || document.hidden) return;
+      if (!running || !visible || document.hidden) return;
       if (now - previous < 1000 / 22 && !reduceMotion.matches) {
         frame = requestAnimationFrame(draw);
         return;
@@ -348,6 +349,12 @@ export const CloudShader = ({
       if (!reduceMotion.matches) frame = requestAnimationFrame(draw);
     };
 
+    // Suspend the sky once the announcement scrolls out of the viewport.
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      requestDraw();
+    });
+    visibility.observe(canvas);
     const lost = () => { canvas.style.opacity = "0"; running = false; };
     canvas.addEventListener("webglcontextlost", lost);
     document.addEventListener("visibilitychange", requestDraw);
@@ -360,6 +367,7 @@ export const CloudShader = ({
       running = false;
       cancelAnimationFrame(frame);
       observer.disconnect();
+      visibility.disconnect();
       canvas.removeEventListener("webglcontextlost", lost);
       document.removeEventListener("visibilitychange", requestDraw);
       reduceMotion.removeEventListener("change", requestDraw);

@@ -2,156 +2,135 @@
 
 import Link from "next/link";
 import { useAction } from "convex/react";
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CheckCircle } from "@phosphor-icons/react";
 import { api } from "@/convex/_generated/api";
 import { Turnstile, turnstileEnabled } from "@/components/turnstile";
-import { NumberPop } from "@/components/public-experience/motion";
 import { errorMessage } from "@/lib/errors";
 
-type Role = "guest" | "host" | "both";
-
-const ROLES: { value: Role; label: string }[] = [
+const roles = [
   { value: "guest", label: "Traveler" },
-  { value: "host", label: "Property owner" },
+  { value: "host", label: "Owner" },
   { value: "both", label: "Both" },
-];
+] as const;
+type Role = (typeof roles)[number]["value"];
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** Waitlist sign-up through E's `waitlist.join` action, with Turnstile when it is configured. */
-export function WaitlistForm() {
+export function WaitlistForm({ source = "direct" }: { source?: string }) {
   const join = useAction(api.waitlist.join);
-  const [role, setRole] = useState<Role>("guest");
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
   const [token, setToken] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);
+  const [ready, setReady] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [emailError, setEmailError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ position: number; total: number } | null>(null);
-
+  const [error, setError] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [joined, setJoined] = useState<{ role: Role; email: string }>();
+  const emailField = useRef<HTMLInputElement>(null);
+  const confirmation = useRef<HTMLHeadingElement>(null);
+  const pending = useRef(false);
   const waitingForCheck = turnstileEnabled && !token;
 
-  async function submit(event: React.FormEvent) {
+  useEffect(() => setReady(true), []);
+  useEffect(() => {
+    if (joined) confirmation.current?.focus();
+  }, [joined]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError(null);
-    if (!EMAIL.test(email.trim())) {
+    if (pending.current || !ready || waitingForCheck) return;
+    const values = new FormData(event.currentTarget);
+    const text = (key: string) => String(values.get(key) ?? "").trim();
+    const email = text("email");
+    const name = text("name");
+    const city = text("city");
+    const role = roles.find((option) => option.value === values.get("role"))?.value ?? "guest";
+    setError("");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !emailField.current?.validity.valid) {
       setEmailError("Enter a valid email address.");
+      emailField.current?.focus();
       return;
     }
-    setEmailError(null);
-    if (waitingForCheck) {
-      setError("Complete the security check, then try again.");
-      return;
-    }
+
+    setEmailError("");
+    pending.current = true;
     setSubmitting(true);
     try {
-      const joined = await join({
-        email: email.trim(),
-        role,
-        ...(name.trim() ? { name: name.trim() } : {}),
+      await join({
+        email, role, source,
+        ...(name ? { name } : {}),
+        ...(city ? { city } : {}),
         ...(token ? { turnstileToken: token } : {}),
       });
-      setResult(joined);
+      setJoined({ role, email });
     } catch (caught) {
-      setError(errorMessage(caught, "Could not add you to the waitlist. Please try again."));
+      setError(errorMessage(caught, "We couldn’t save your details. Please try again."));
     } finally {
+      pending.current = false;
       setSubmitting(false);
-      // A Turnstile token is single use.
-      if (turnstileEnabled) setResetKey((key) => key + 1);
+      if (turnstileEnabled) {
+        setToken(null);
+        setResetKey((key) => key + 1);
+      }
     }
   }
 
-  if (result) {
+  if (joined) {
+    const owner = joined.role === "host";
     return (
-      <section className="w-form-panel w-form-done w-waitlist-done" role="status">
-        <h2>You are on the list</h2>
-        <p>
-          You are number <NumberPop value={result.position} /> of <NumberPop value={result.total} /> on the Getaway
-          waitlist. We will write to {email.trim()}.
-        </p>
-        <div className="public-content-actions">
-          <Link className="w-black-button" href="/search">
-            Browse rentals
-          </Link>
-          <Link className="w-outline-button" href="/list-your-property">
-            For property owners
-          </Link>
-        </div>
-      </section>
+      <div role="status" className="waitlist-done">
+        <CheckCircle size={54} weight="duotone" aria-hidden />
+        <h1 ref={confirmation} tabIndex={-1}>You’re on the list</h1>
+        <p>We’ll use <strong>{joined.email}</strong> for Getaway updates.</p>
+        <Link className="waitlist-action" href={owner ? "/list-your-property" : "/search"}>
+          {owner ? "Explore owner tools" : "Browse homes"}
+        </Link>
+      </div>
     );
   }
 
   return (
-    <form className="w-form w-form-panel" onSubmit={submit} noValidate aria-describedby={error ? "waitlist-error" : undefined}>
-      <fieldset className="ds-field w-waitlist-roles">
-        <legend>I am joining as</legend>
-        <div className="w-segmented" role="group" aria-label="I am joining as">
-          {ROLES.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={role === option.value}
-              onClick={() => setRole(option.value)}
-              disabled={submitting}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <div className="w-form-row">
-        <label className="ds-field">
+    <>
+      <h1>Join the waitlist</h1>
+      <p>Be first to hear when Getaway opens in your city.</p>
+      <form onSubmit={submit} method="post" noValidate aria-busy={submitting}>
+        <fieldset disabled={submitting} className="waitlist-interest">
+          <legend>I’m joining as</legend>
+          <div>
+            {roles.map(({ value, label }) => (
+              <label key={value}>
+                <input type="radio" name="role" value={value} defaultChecked={value === "guest"} />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label className="waitlist-field">
           <span>Email</span>
-          <input
-            className="ds-input"
-            type="email"
-            autoComplete="email"
-            maxLength={254}
-            required
-            value={email}
-            disabled={submitting}
-            aria-invalid={emailError ? true : undefined}
-            aria-describedby={emailError ? "waitlist-email-error" : undefined}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              if (emailError) setEmailError(null);
-            }}
-          />
-          {emailError && (
-            <span id="waitlist-email-error" className="w-form-error">
-              {emailError}
-            </span>
-          )}
+          <input type="email" className="ds-input" name="email" required ref={emailField}
+            autoComplete="email" inputMode="email" placeholder="you@example.com" maxLength={254}
+            disabled={submitting} aria-invalid={!!emailError}
+            aria-describedby={emailError ? "wl-email-error" : undefined}
+            onInput={() => { if (emailError) setEmailError(""); }} />
         </label>
-        <label className="ds-field">
-          <span>
-            Name <small>(optional)</small>
-          </span>
-          <input
-            className="ds-input"
-            type="text"
-            autoComplete="name"
-            maxLength={100}
-            value={name}
-            disabled={submitting}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </label>
-      </div>
-      <Turnstile onToken={setToken} resetKey={resetKey} />
-      {error && (
-        <p id="waitlist-error" className="w-form-error" role="alert">
-          {error}
+        {emailError && <p className="waitlist-error" id="wl-email-error" role="alert">{emailError}</p>}
+        <div className="waitlist-extra">
+          <label className="waitlist-field">
+            <span>Name <small>(optional)</small></span>
+            <input className="ds-input" type="text" name="name" autoComplete="name" maxLength={100} disabled={submitting} />
+          </label>
+          <label className="waitlist-field">
+            <span>City <small>(optional)</small></span>
+            <input className="ds-input" type="text" name="city" autoComplete="address-level2" maxLength={100} disabled={submitting} />
+          </label>
+        </div>
+        <Turnstile onToken={setToken} resetKey={resetKey} />
+        {error && <p className="waitlist-error" role="alert">{error}</p>}
+        <button className="waitlist-action" type="submit" disabled={!ready || submitting || waitingForCheck}>
+          {submitting ? "Joining…" : "Join the waitlist"}
+        </button>
+        <p className="waitlist-privacy">
+          By joining, you agree to receive Getaway emails. <Link href="/privacy">Privacy Policy</Link>
         </p>
-      )}
-      <button className="w-black-button" type="submit" disabled={submitting || waitingForCheck}>
-        {submitting ? "Joining…" : "Join the waitlist"}
-      </button>
-      <p className="w-form-hint">
-        We use your email only for Getaway updates. Read the <Link href="/privacy">Privacy Policy</Link>.
-      </p>
-    </form>
+      </form>
+    </>
   );
 }

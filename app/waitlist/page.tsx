@@ -1,45 +1,75 @@
 import type { Metadata } from "next";
-import { ContentFaq, ContentSection, PublicFrame, PublicHeader } from "@/components/public-page";
+import Link from "next/link";
+import { ArrowLeft, CalendarBlank, ChatCircle, HouseLine, Receipt } from "@phosphor-icons/react/dist/ssr";
+import { AuthSky } from "@/components/auth-sky";
+import { Brand } from "@/components/brand";
 import { WaitlistForm } from "./waitlist-form";
+import "./waitlist.css";
 
 export const metadata: Metadata = {
   title: "Join the waitlist",
-  description: "Leave your email to hear from Getaway about furnished monthly stays and listing your home.",
+  description: "Find furnished monthly stays directly from owners. Join the Getaway waitlist as a traveler, a property owner or both.",
   alternates: { canonical: "/waitlist" },
 };
 
-const FAQ = [
+const benefits = [
   {
-    q: "What happens after I join?",
-    a: "We keep your email on the list and write to you with Getaway updates. Joining again with the same address does not add a second entry.",
+    icon: CalendarBlank,
+    title: "Monthly pricing up front",
+    body: "Compare rent, deposits and included utilities without converting nightly rates.",
   },
   {
-    q: "Does joining cost anything?",
-    a: "No. Joining the waitlist is free and does not create an account or a subscription.",
+    icon: Receipt,
+    title: "No traveler booking fees",
+    body: "Some sites add a service fee at checkout. On Getaway, travelers can search, message and request a stay for free.",
   },
   {
-    q: "Can I join as both a traveler and a property owner?",
-    a: "Yes. Choose “Both” and we will keep both in mind when we write to you.",
+    icon: ChatCircle,
+    title: "Talk directly with the owner",
+    body: "Ask about pets, parking or a different move-in date before you commit.",
   },
   {
-    q: "How do I leave the waitlist?",
-    a: "Send a request through the contact form and we will remove your details.",
+    icon: HouseLine,
+    title: "More than a listing board",
+    body: "Owners can manage availability, reply to inquiries, send offers and share documents in one place.",
   },
 ];
 
-export default function WaitlistPage() {
+export default async function WaitlistPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string | string[] }>;
+}) {
+  const { from } = await searchParams;
+  // Only collect known referral paths, never arbitrary query strings.
+  const source = from === "home" ? "announcement" : from === "footer" ? "footer" : "direct";
+
   return (
-    <PublicFrame>
-      <main className="public-content-width">
-        <PublicHeader
-          title="Join the Getaway waitlist"
-          description="Leave your email and we will let you know about furnished monthly stays and listing your home on Getaway."
-        />
-        <WaitlistForm />
-        <ContentSection title="Questions">
-          <ContentFaq items={FAQ} />
-        </ContentSection>
-      </main>
-    </PublicFrame>
+    <main className="getaway-auth waitlist-page">
+      <AuthSky />
+      <header className="waitlist-nav">
+        <Link className="waitlist-back" href="/" aria-label="Back to Getaway">
+          <ArrowLeft size={19} aria-hidden />
+        </Link>
+        <Link href="/" className="public-brand"><Brand size={40} /></Link>
+      </header>
+      <div className="waitlist-sheet">
+        <section className="waitlist-signup">
+          <WaitlistForm source={source} />
+        </section>
+        <section className="waitlist-benefits" aria-labelledby="why-getaway">
+          <h2 id="why-getaway">Why Getaway?</h2>
+          <ul>
+            {benefits.map(({ icon: Icon, title, body }) => (
+              <li key={title}>
+                <span><Icon size={22} aria-hidden /></span>
+                <div><h3>{title}</h3><p>{body}</p></div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      <Link className="ds-caption" href="/contact">Contact Getaway</Link>
+    </main>
   );
 }

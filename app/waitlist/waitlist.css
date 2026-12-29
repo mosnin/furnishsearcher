@@ -1,0 +1,140 @@
+.waitlist-page {
+  font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -.016em;
+  color: #101b23;
+}
+.waitlist-page a { text-decoration: none; }
+.waitlist-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 1008px);
+  position: relative;
+  min-height: 44px;
+}
+.waitlist-nav .public-brand { display: flex; margin: 0; }
+.waitlist-back {
+  position: absolute;
+  left: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #172938;
+  background: rgb(255 255 255 / .73);
+  backdrop-filter: blur(16px) saturate(145%);
+  box-shadow: var(--glass-shadow);
+}
+.waitlist-sheet {
+  display: grid;
+  width: min(100%, 1008px);
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: clamp(28px, 3.5vw, 46px) 0;
+  margin: auto 0;
+  border: 1px solid #ffffffeb;
+  border-radius: 34px;
+  background: rgb(255 255 255 / .935);
+  box-shadow: inset 0 1px #fff, 0 16px 70px #173d521f, 0 4px 12px #173d520b;
+  -webkit-backdrop-filter: blur(24px) saturate(128%);
+  backdrop-filter: blur(24px) saturate(128%);
+}
+.waitlist-sheet section { min-width: 0; padding-inline: clamp(28px,3.5vw,48px); }
+.waitlist-benefits { border-left: 1px solid #172a3818; }
+.waitlist-sheet :is(h1,h2,h3,p,ul) { margin: 0; }
+.waitlist-sheet h1, .waitlist-sheet h2 { font-weight: 600; letter-spacing: -.049em; line-height: 1.12; }
+.waitlist-sheet h1 { font-size: clamp(32px,3.3vw,40px); outline: none; }
+.waitlist-sheet h2 { font-size: clamp(23px,2vw,28px); }
+.waitlist-sheet p { color: #4a5660; font-size: 15px; line-height: 1.45; text-wrap: pretty; }
+.waitlist-sheet h1 + p { margin: 12px 0 22px; max-width: 39ch; }
+.waitlist-signup form, .waitlist-field { display: grid; gap: 15px; }
+.waitlist-field { min-width: 0; gap: 7px; }
+.waitlist-field > span, .waitlist-interest legend { font-size: 14px; font-weight: 530; }
+.waitlist-field small { font-size: 12px; color: #5c6770; font-weight: 420; }
+.waitlist-field input.ds-input {
+  width: 100%;
+  min-width: 0;
+  background: white;
+  height: 46px;
+  border-radius: 13px;
+  border-color: #142d4436;
+  font-size: 16px;
+}
+.waitlist-field input:focus-visible { outline: 2px solid #253745; outline-offset: -1px; }
+.waitlist-interest { border: 0; padding: 0; margin: 0; min-width: 0; }
+.waitlist-interest > div { display: flex; gap: clamp(16px, 2.1vw, 32px); margin-top: 3px; }
+.waitlist-interest label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.waitlist-interest input { width: 17px; height: 17px; accent-color: #111a20; margin: 0; }
+.waitlist-extra { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.waitlist-sheet .waitlist-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 99px;
+  background: #111a20;
+  color: white;
+  font-size: 15px;
+  font-weight: 550;
+  margin-top: 5px;
+  cursor: pointer;
+}
+.waitlist-action:disabled { opacity: .65; cursor: wait; }
+.waitlist-sheet .waitlist-action:hover { background: #213341; }
+.waitlist-sheet .waitlist-error { font-size: 13px; color: #ae2631; margin-top: -5px; }
+.waitlist-sheet .waitlist-privacy { font-size: 12px; line-height: 1.5; text-align: center; margin-inline: auto; }
+.waitlist-sheet .waitlist-privacy a { text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.waitlist-benefits ul { display: grid; gap: clamp(18px,1.7vw,24px); padding: 0; margin-top: 26px; list-style: none; }
+.waitlist-benefits li { display: grid; grid-template-columns: auto 1fr; gap: 15px; }
+.waitlist-benefits li > span {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  color: #192d3b;
+  background: #ffffffd9;
+  box-shadow: var(--glass-shadow);
+}
+.waitlist-benefits h3 { font-size: 17px; letter-spacing: -.03em; font-weight: 600; line-height: 1.25; margin-bottom: 5px; }
+.waitlist-benefits p { font-size: 14px; line-height: 1.47; }
+.waitlist-done { text-align: center; overflow-wrap: anywhere; padding-block: 26px; }
+.waitlist-done > svg { color: #226c59; margin: 0 auto 14px; }
+.waitlist-done h1 + p { margin: 12px auto 24px; }
+.waitlist-done strong { color: #101b23; font-weight: 550; }
+@media (max-width: 800px) {
+  .waitlist-page { gap: 22px; padding: max(22px,env(safe-area-inset-top)) 16px max(22px,env(safe-area-inset-bottom)); }
+  .waitlist-sheet, .waitlist-nav { max-width: 486px; }
+  .waitlist-nav .getaway-wordmark { max-width: 140px; }
+  .waitlist-sheet { grid-template-columns: 100%; border-radius: 28px; padding: 25px 0; }
+  .waitlist-sheet section { padding-inline: 22px; }
+  .waitlist-sheet h1 + p { font-size: 14px; margin: 10px 0 18px; }
+  .waitlist-benefits { border: 0; padding-top: 24px; margin-top: 24px; position: relative; }
+  .waitlist-benefits::before { content: ""; position: absolute; inset: 0 22px auto; height: 1px; background: #172a3818; }
+  .waitlist-benefits ul { margin-top: 20px; gap: 19px; }
+  .waitlist-benefits li { gap: 12px; }
+  .waitlist-benefits li > span { width: 37px; height: 37px; border-radius: 12px; }
+  .waitlist-benefits h3 { font-size: 16px; }
+  .waitlist-interest > div { justify-content: space-between; gap: 8px; }
+  .waitlist-interest label { min-height: 42px; }
+  .waitlist-signup form { gap: 12px; }
+  .waitlist-extra { gap: 10px; }
+}
+@media (max-width: 360px) {
+  .waitlist-sheet section { padding-inline: 16px; }
+  .waitlist-interest label { font-size: 14px; gap: 5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .waitlist-sheet, .waitlist-done { animation: getaway-settle .32s var(--glass-ease) both; }
+  .waitlist-action,.waitlist-back { transition: transform .18s, background .18s; }
+  :is(.waitlist-action,.waitlist-back):active { transform: scale(.985); }
+}

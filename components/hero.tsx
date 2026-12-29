@@ -162,7 +162,8 @@ export default function Hero() {
       <div className="w-hero-shade" />
       <div className="w-hero-dissolve" aria-hidden="true" />
       <div className="w-hero-copy">
-        <h1>Furnished homes by the month</h1>
+        <h1>Where’s your next <span>getaway? <span className="getaway-sun" aria-hidden>☀️</span></span></h1>
+        <p>Rent a furnished home by the month, directly from the owner.</p>
       </div>
     </section>
   );

@@ -1,8 +1,25 @@
 import Link from "next/link";
-import { House, Tag, ChatText, CalendarCheck } from "@phosphor-icons/react/dist/ssr";
+import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
+import { AnnouncementBar } from "@/components/announcement-bar";
 import Navbar from "@/components/navbar";
 import Hero from "@/components/hero";
 import FeaturedListings from "@/components/featured-listings";
 import Footer from "@/components/footer";
-import { Reveal } from "@/components/public-experience/motion";
-export default function HomePage(){return <div className="public-site w-site"><Navbar/><main><Hero/><FeaturedListings/><section className="w-home-story"><Reveal><h2>Nothing between you and your next stay</h2><p>Find a furnished home for a month or more. Talk directly with the owner, agree on the details and keep your stay organized.</p><Link href="/list-your-property" className="w-owner-story-link"><House size={24}/><span>Have a home worth sharing?<strong>List your property ↗</strong></span></Link></Reveal><div className="w-story-features">{[{icon:House,title:'A place for your next chapter',description:'Search furnished homes for work, relocation and longer stays.'},{icon:Tag,title:'Clear monthly rental details',description:'Review pricing, fees and included amenities before sending an inquiry.'},{icon:ChatText,title:'Speak directly with the owner',description:'Ask questions and discuss your proposed stay in one conversation.'},{icon:CalendarCheck,title:'Plan your stay together',description:'Request your dates, wait for owner approval and review shared stay documents.'}].map((item,index)=><Reveal as="article" index={index} key={item.title}><span><item.icon size={20}/></span><h3>{item.title}</h3><p>{item.description}</p></Reveal>)}</div></section></main><Footer/></div>;}
+
+export default function HomePage() {
+  return (
+    <div className="public-site w-site">
+      <AnnouncementBar />
+      <Navbar />
+      <main>
+        <Hero />
+        <FeaturedListings />
+        <nav className="getaway-home-links" aria-label="More rentals">
+          <Link href="/search">Browse all homes <ArrowUpRight aria-hidden size={16} /></Link>
+          <Link href="/list-your-property">List your property <ArrowUpRight aria-hidden size={16} /></Link>
+        </nav>
+      </main>
+      <Footer />
+    </div>
+  );
+}

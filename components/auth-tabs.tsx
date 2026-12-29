@@ -24,3 +24,28 @@ export function AuthTabs({ query }: { query: string }) {
     </nav>
   );
 }
+
+export function AuthSwitch({
+  signup,
+  disabled,
+  onChange,
+}: {
+  signup: boolean;
+  disabled: boolean;
+  onChange: (signup: boolean) => void;
+}) {
+  return (
+    <div className="getaway-auth-tabs" role="group" aria-label="Account access" data-signup={signup}>
+      {modes.map(({ href, label, icon: Icon }) => {
+        const isSignup = href === "/sign-up";
+        const current = isSignup === signup;
+        return (
+          <button key={href} title={label} type="button" disabled={disabled}
+            aria-label={label} aria-pressed={current} onClick={() => onChange(isSignup)}>
+            <Icon size={22} weight={current ? "fill" : "regular"} aria-hidden />
+          </button>
+        );
+      })}
+    </div>
+  );
+}

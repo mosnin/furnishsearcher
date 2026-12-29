@@ -156,12 +156,12 @@ body.furnish-ui { background: #fff; }
   color: #111a20;
 }
 .getaway-auth .public-auth-card { max-width: 432px; padding: 24px 30px 25px; }
-.getaway-auth .public-auth-card > h1 { font-size: clamp(26px,3vw,31px); line-height: 1.12; letter-spacing: -.05em; text-wrap: balance; }
+.getaway-auth .public-auth-card > h1, .getaway-access-title h2 { font-size: clamp(26px,3vw,31px); line-height: 1.12; letter-spacing: -.05em; text-wrap: balance; }
 .getaway-auth .public-auth-card > h1 + .w-auth-form { margin-top: 20px; }
 .getaway-auth .public-auth-card > p { margin: 6px 0 20px; color: #455360; line-height: 1.48; }
 .getaway-auth input { background: white; }
 .getaway-auth .w-auth-form [type=submit] { background: #111a20; color: #fff; border-radius: 50px; min-height: 46px; }
-/* Inline sign-in keeps the selected property underneath the same glass. */
+/* Account dialogs overlay the current listing without losing a search or request. */
 .ds-portal:has(.w-auth-dialog:not(.w-contact-dialog)) .ds-backdrop {
   background: rgba(255,255,255,.28);
   -webkit-backdrop-filter: saturate(145%) blur(18px);
@@ -193,7 +193,7 @@ body.furnish-ui { background: #fff; }
   transition: background-color .2s, color .2s, box-shadow .2s, border-color .2s, scale .17s var(--glass-ease);
 }
 .getaway-auth .w-auth-legal, .w-auth-dialog .w-auth-legal { color: #636c74; }
-.getaway-auth .w-auth-form .ds-input { border-radius: 13px; }
+.getaway-auth .w-auth-form .ds-input, .getaway-access-dialog .w-auth-form .ds-input { border-radius: 13px; }
 .getaway-auth > .ds-caption {
   color: #162d3b;
   font-weight: 550;
@@ -223,7 +223,7 @@ body.furnish-ui { background: #fff; }
   width: 126px;
   margin: 0 auto 18px;
 }
-.getaway-auth-tabs a, .getaway-tabs a, .furnish-ui .w-search-actions .w-view-controls button[aria-pressed] {
+.getaway-auth-tabs :is(a,button), .getaway-tabs a, .furnish-ui .w-search-actions .w-view-controls button[aria-pressed] {
   position: relative;
   display: grid;
   place-items: center;
@@ -239,7 +239,7 @@ body.furnish-ui { background: #fff; }
   touch-action: manipulation;
   transition: color .18s ease, transform .24s var(--glass-ease);
 }
-.getaway-auth-tabs a[aria-current], .getaway-tabs a[aria-current],
+.getaway-auth-tabs a[aria-current], .getaway-auth-tabs button[aria-pressed=true], .getaway-tabs a[aria-current],
 .furnish-ui .w-search-actions .w-view-controls button[aria-pressed=true] { color: #05090b; }
 :is(.getaway-auth-tabs,.getaway-tabs,.w-view-controls) :is(a,button):focus-visible {
   outline: 2px solid #2367ca;
@@ -381,4 +381,161 @@ body.furnish-ui { background: #fff; }
   .getaway-auth .w-auth-form [type=submit], .getaway-onboarding-card button[aria-pressed],
   :is(.getaway-auth-tabs,.getaway-tabs,.w-view-controls) :is(svg,button,a) { transition:none; }
   :is(.getaway-auth-tabs,.getaway-tabs,.w-view-controls) :active svg { transform:none; }
+}
+
+/* The announcement leaves with the page. The navigation stays over the film. */
+.getaway-announcement {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 17px;
+  min-height: calc(39px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 10px 0;
+  overflow: hidden;
+  color: #0c2639;
+  background: linear-gradient(110deg, #c8e8f6, #e6f5fb 44%, #d6edf8 60%, #cae8fa);
+  font-size: 14px;
+  line-height: 1.3;
+  letter-spacing: -.018em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.getaway-announcement-sky {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse 35% 110% at 23% 102%, #fff9f2, transparent),
+    radial-gradient(ellipse 29% 130% at 80% 0%, #fffefa, transparent);
+}
+.getaway-announcement-sky > div {
+  position: absolute;
+  height: clamp(164px, 25vw, 420px);
+  min-height: 0;
+  top: 50%;
+  transform: translateY(-68%);
+  opacity: .79;
+  filter: blur(2px);
+}
+.getaway-bulletins { display: grid; text-align: center; font-weight: 500; }
+.getaway-bulletins span { grid-area: 1/1; }
+.getaway-bulletins span:not(:first-child) { opacity: 0; }
+.getaway-announcement-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 650;
+}
+.getaway-announcement-link::before {
+  content: "";
+  position: absolute;
+  left: -9px;
+  height: 13px;
+  width: 1px;
+  background: #0d355537;
+}
+.getaway-announcement:focus-visible { outline: 2px solid #1260b5; outline-offset: -3px; }
+.getaway-announcement:is(:focus-visible,:hover) .getaway-announcement-link { text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes getaway-notice {
+    0%, 29% { transform: translateY(0); opacity: 1; }
+    33.33%, 96% { transform: translateY(-9px); opacity: 0; }
+    96.01% { transform: translateY(9px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  .getaway-bulletins span { animation: getaway-notice 13.5s ease-in-out infinite; }
+  .getaway-bulletins span:nth-child(2) { animation-delay: -9s; }
+  .getaway-bulletins span:nth-child(3) { animation-delay: -4.5s; }
+  .getaway-announcement:is(:hover,:focus-visible) .getaway-bulletins span { animation-play-state: paused; }
+}
+.w-site .w-header[data-home=true] {
+  position: sticky;
+  top: env(safe-area-inset-top);
+  margin-bottom: -72px;
+}
+.w-site .w-hero-copy h1 > span { white-space: nowrap; }
+.w-site .getaway-sun { display: inline-block; font-size: .84em; vertical-align: .04em; }
+.w-site .w-hero-copy p {
+  margin: 13px auto 0;
+  font-size: clamp(16px,1.31vw,20px);
+  font-weight: 450;
+  line-height: 1.42;
+  color: white;
+  letter-spacing: -.018em;
+  text-shadow: 0 1px 7px #05142378;
+}
+.w-site .w-property-showcase { padding-bottom: 0; }
+.getaway-home-links { display: flex; align-items: center; gap: 24px; padding: 20px 48px 28px; }
+.getaway-home-links a { display: inline-flex; gap: 5px; align-items: center; padding-block: 10px; min-height: 44px; font-weight: 550; font-size: 15px; }
+.getaway-home-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width:760px) {
+  .getaway-announcement { font-size: 13px; min-height: calc(38px + env(safe-area-inset-top)); }
+  .w-site .w-header[data-home=true] { margin-bottom: -112px; }
+  .w-site .w-hero-copy h1 { font-size: clamp(30px,9.4vw,44px); }
+  .w-site .w-hero-copy p { font-size: 15px; max-width: 326px; margin-top: 12px; }
+  .getaway-home-links { justify-content: space-between; padding: 12px 20px 20px; gap: 8px; }
+  .getaway-home-links a { font-size: 14px; }
+}
+@media (max-width:360px) {
+  .getaway-announcement { font-size: 12px; }
+  .getaway-home-links a { font-size: 13px; }
+}
+
+/* The modal shares the full-page sky and the same account switcher. */
+.ds-portal:has(.getaway-access-dialog) .ds-backdrop {
+  background: #d7edf8;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  overflow: hidden;
+}
+.ds-portal .ds-backdrop .getaway-sky { position: absolute; z-index: 0; }
+.ds-portal .getaway-access-dialog.w-auth-dialog {
+  width: min(432px, calc(100vw - 32px));
+  background: rgb(255 255 255 / .94);
+  border-radius: 30px;
+  border: 1px solid rgb(255 255 255 / .88);
+  box-shadow: inset 0 1px #fff, 0 16px 64px #17405121, 0 4px 12px #1740510a;
+  padding: 24px 30px 25px;
+  color: #111a20;
+}
+.ds-portal .getaway-access-dialog .ds-dialog-header {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: transparent;
+  padding: 0;
+  z-index: 1;
+}
+.getaway-access-dialog .ds-dialog-header > h2 {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ds-portal .getaway-access-dialog .ds-dialog-header button {
+  width: 42px; height: 42px; border-radius: 50%; background: transparent;
+}
+.ds-portal .getaway-access-dialog .ds-dialog-header button:hover { background: #122e4109; }
+.getaway-access-brand {
+  display: flex;
+  position: absolute;
+  top: max(32px, env(safe-area-inset-top));
+  inset-inline: 0;
+  justify-content: center;
+  color: white;
+  pointer-events: none;
+}
+@media (max-height: 630px) { .getaway-access-brand { display: none; } }
+.getaway-access-title { margin-bottom: 6px; }
+.getaway-access-title h2 { font-weight: 600; margin: 0; }
+.getaway-access-dialog .getaway-auth-tabs button { cursor: pointer; }
+@media (max-width:760px) {
+  .ds-portal .getaway-access-dialog.w-auth-dialog { padding: 22px 20px; border-radius: 25px; }
+}
+@media (max-width:374px) {
+  .ds-portal .getaway-access-dialog.w-auth-dialog { padding: 19px 16px; }
 }

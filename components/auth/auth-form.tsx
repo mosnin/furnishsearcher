@@ -14,6 +14,7 @@ import { previewOnly } from "@/lib/preview-services";
 import { authClient, googleSignInEnabled } from "@/lib/auth-client";
 import { safeReturnTo } from "@/lib/auth-redirect";
 import { dashboardHome } from "@/lib/dashboard-access";
+import { AuthSwitch } from "@/components/auth-tabs";
 import { OtpInput } from "./otp-input";
 import { authErrorMessage } from "./auth-errors";
 import { errorMessage } from "@/lib/errors";
@@ -385,6 +386,19 @@ export function AuthForm({
       method="post"
       onSubmit={usingPassword ? submitPassword : submitEmail}
     >
+      {mode === "modal" && (
+        <div className="getaway-access-title">
+          {previewOnly && (
+            <AuthSwitch signup={signUp} disabled={busy} onChange={(value) => {
+              if (value === createInModal) return;
+              setCreateInModal(value);
+              setError("");
+              setNotice("");
+            }} />
+          )}
+          <h2>{previewOnly ? (signUp ? "Create an account" : "Log in") : "Log in or sign up"}</h2>
+        </div>
+      )}
       {googleSignInEnabled ? (
         <>
           <Button
@@ -457,15 +471,6 @@ export function AuthForm({
       >
         {usingPassword ? "Email me a code instead" : "Use a password instead"}
       </button>}
-      {mode === "modal" && previewOnly && (
-        <button type="button" className="w-auth-link w-auth-switch" disabled={busy}
-          onClick={() => {
-            setCreateInModal(!createInModal);
-            setError("");
-          }}>
-          {signUp ? "Log in instead" : "Create an account"}
-        </button>
-      )}
       {mode !== "modal" && !previewOnly ? (
         <p className="w-auth-note w-auth-alt">
           {signUp ? "Already have an account? " : "New to Getaway? "}

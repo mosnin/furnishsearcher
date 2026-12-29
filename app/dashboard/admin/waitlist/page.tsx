@@ -17,6 +17,7 @@ import {
 import { DirectoryFoot } from "@/components/admin/admin-ui";
 import { formatDate } from "@/lib/utils";
 import { errorMessage } from "@/lib/errors";
+import { previewOnly } from "@/lib/preview-services";
 
 type Filter = "waiting" | "invited" | "joined" | "all";
 const tabs = [
@@ -42,6 +43,15 @@ export default function AdminWaitlistPage() {
   const convex = useConvex();
   const [inviting, setInviting] = useState<Id<"waitlist"> | null>(null),
     [exporting, setExporting] = useState(false);
+
+  async function copyEmail(email: string) {
+    try {
+      await navigator.clipboard.writeText(email);
+      toast.success("Email copied");
+    } catch {
+      toast.error("Select the email in the table and copy it.");
+    }
+  }
 
   async function send(id: Id<"waitlist">, email: string) {
     setInviting(id);
@@ -85,7 +95,7 @@ export default function AdminWaitlistPage() {
     <div className="ds-page">
       <PageHeader
         title="Waitlist"
-        description="People who asked for access. Invite them one at a time, or export the list."
+        description={previewOnly ? undefined : "Invite people individually or export the list."}
         action={
           <Button
             variant="secondary"
@@ -178,7 +188,12 @@ export default function AdminWaitlistPage() {
                       </td>
                       <td>
                         <div className="ds-row-actions">
-                          {entry.status === "waiting" && (
+                          {previewOnly ? (
+                            <Button variant="secondary" onClick={() => void copyEmail(entry.email)}
+                              aria-label={`Copy email for ${entry.name || entry.email}`}>
+                              Copy email
+                            </Button>
+                          ) : entry.status === "waiting" && (
                             <Button
                               variant="secondary"
                               disabled={inviting !== null}

@@ -297,6 +297,7 @@ export function Modal({
   children,
   className,
   finalFocus,
+  backdrop,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -304,13 +305,14 @@ export function Modal({
   description?: string;
   children: ReactNode;
   className?: string;
+  backdrop?: ReactNode;
   finalFocus?: ComponentProps<typeof Dialog.Popup>["finalFocus"];
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <div className="furnish-ui ds-portal">
-          <Dialog.Backdrop className="ds-backdrop" />
+          <Dialog.Backdrop className="ds-backdrop">{backdrop}</Dialog.Backdrop>
           <Dialog.Popup
             className={cn("ds-dialog", className)}
             finalFocus={finalFocus}

@@ -6,6 +6,7 @@ const groups = [
   {
     title: "Company",
     links: [
+      ["Join the waitlist", "/waitlist?from=footer"],
       ["About", "/about"],
       ["Blog", "/blog"],
       ["Contact", "/contact"],
