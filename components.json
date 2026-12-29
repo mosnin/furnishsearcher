@@ -18,6 +18,7 @@
     "hooks": "@/hooks"
   },
   "registries": {
+    "@skiper-ui": "https://skiper-ui.com/registry/{name}.json",
     "@aceternity": "https://ui.aceternity.com/registry/{name}.json",
     "@uiarc": "https://uiarc.dev/r/{name}.json",
     "@snapcn": {

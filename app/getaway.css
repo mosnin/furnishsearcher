@@ -766,3 +766,69 @@ svg[data-jiggicon][data-variant="outline"] > g[stroke-width="1.5"] { stroke-widt
 }
 .getaway-welcome-still { display: grid; gap: 22px; justify-items: center; }
 .getaway-welcome-still img { aspect-ratio: 1; object-fit: cover; border-radius: 20px; }
+
+/* Skiper63 shapes the painted layers. The icons, labels, photo pixels and
+   moving hero remain unfiltered. Keep the SVG definitions available to Safari. */
+.getaway-surfaces { display: contents; }
+.getaway-filter-bank {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.getaway-filter-bank > svg { width: 0; height: 0; }
+.furnish-ui :is(.w-card-photo, .getaway-welcome-still img) {
+  border-radius: 6%;
+  clip-path: url(#getaway-photo-corners);
+}
+.furnish-ui .w-card-photo { background: #fff; }
+.furnish-ui .getaway-tab-lens,
+.furnish-ui .getaway-auth-tabs::before,
+.furnish-ui .w-view-controls::before {
+  border: 3px solid transparent;
+  border-radius: 17px;
+  background: white padding-box;
+  box-shadow: none;
+  filter: url(#SquiCircleFilter) drop-shadow(0 1px 3px #10253221);
+}
+.furnish-ui .getaway-tabs,
+.furnish-ui .getaway-auth-tabs { border-radius: 23px; }
+.furnish-ui .w-search-actions .w-view-controls { border-radius: 18px; }
+.furnish-ui .w-search-actions .w-view-controls::before { border-radius: 14px; }
+.furnish-ui :is(.w-search-pill .w-search-submit, .getaway-search-actions .w-black-button,
+  .w-date-foot .w-black-button, .w-guests .w-black-button, .w-auth-form button[type=submit]) {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  border-radius: 16px;
+}
+.furnish-ui :is(.w-search-pill .w-search-submit, .getaway-search-actions .w-black-button,
+  .w-date-foot .w-black-button, .w-guests .w-black-button, .w-auth-form button[type=submit])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  border: 3px solid transparent;
+  background: #080a0c padding-box;
+  filter: url(#SquiCircleFilter);
+  transition: background-color .16s ease;
+}
+.furnish-ui .w-search-pill { border-radius: 21px; }
+.furnish-ui .w-search-segment { border-radius: 16px; }
+@media (hover: hover) {
+  .furnish-ui :is(.w-search-submit, .w-auth-form button[type=submit], .getaway-search-actions .w-black-button):hover::before {
+    background-color: #232629;
+  }
+}
+@supports (corner-shape: superellipse(1.4)) {
+  .furnish-ui :is(.public-auth-card, .getaway-onboarding-card, .getaway-auth-tabs, .getaway-tabs,
+    .w-search-popover, .w-view-controls, .w-auth-dialog, .w-search-pill, .public-gallery) {
+    corner-shape: superellipse(1.4);
+  }
+}

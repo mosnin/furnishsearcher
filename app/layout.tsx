@@ -9,6 +9,7 @@ import "@/components/ui-system/motion.css";
 import { PublicAuthProvider } from "@/components/public-experience/auth-context";
 import { ConvexClientProvider } from "./providers";
 import MobileTabs from "@/components/mobile-tabs";
+import { SquiCircleFilter } from "@/components/v1/skiper63";
 import "./getaway.css";
 import { SiteJsonLd } from "@/components/seo/site-json-ld";
 
@@ -56,10 +57,23 @@ export default function RootLayout({
           <style>{"vercel-live-feedback{display:none!important;visibility:hidden!important;pointer-events:none!important}"}</style>
         )}
         <SiteJsonLd />
-        <ConvexClientProvider>
-          <PublicAuthProvider>{children}<MobileTabs /></PublicAuthProvider>
-          <Toaster position="bottom-right" richColors />
-        </ConvexClientProvider>
+        <div className="getaway-surfaces">
+          <div className="getaway-filter-bank" aria-hidden="true">
+            <SquiCircleFilter blurValue={10} colorMatrixValue={20} alphaValue={-7} />
+            {/* A shared clip keeps scrollable photos sharp in iOS WebKit. */}
+            <svg width="0" height="0" focusable="false">
+              <defs>
+                <clipPath id="getaway-photo-corners" clipPathUnits="objectBoundingBox">
+                  <path d="M.14 0 H.86 C.965 0 1 .035 1 .14 V.86 C1 .965 .965 1 .86 1 H.14 C.035 1 0 .965 0 .86 V.14 C0 .035 .035 0 .14 0 Z" />
+                </clipPath>
+              </defs>
+            </svg>
+          </div>
+          <ConvexClientProvider>
+            <PublicAuthProvider>{children}<MobileTabs /></PublicAuthProvider>
+            <Toaster position="bottom-right" richColors />
+          </ConvexClientProvider>
+        </div>
       </body>
     </html>
   );
