@@ -37,15 +37,33 @@ playback starts one second in. Each video has 120 frames and fades to white at
 both ends. Check the active element's current source and time across the whole
 loop. Loading the poster alone does not verify playback.
 
-The lower edge uses a variable-radius blur in the footage and a white gradient
-in app/getaway.css. Keep the soft focus in the encoded media because some mobile
-browsers composite hardware video outside CSS backdrop filters. The source data
-and scene order are recorded in public/media/source.json.
+Keep all four clips, both posters and both animated fallbacks sharp. Only the
+last 10% of the hero, at most 48 CSS pixels, should dissolve into the white
+listing section. There are no playback controls. The source data and scene
+order are recorded in public/media/source.json.
 
-Test with MP4 requests blocked. The animated WebP should still rotate through
-the same scenes. With reduced motion enabled, the poster should stay still until
-Play is selected. Scroll down to check that the header remains translucent and
-readable over the listing photos.
+Block MP4 requests. The animated WebP should still rotate through the same
+scenes. With reduced motion enabled, the still poster should remain visible
+and the announcement should stop rotating. Check changes to that preference
+while the page stays open. Scroll down to verify that the announcement leaves
+the viewport and the frosted navigation stays pinned above the content.
+
+Open account access from a listing. Both modes should have the same sky as
+the standalone routes, and closing the dialog should return to that listing.
+Submitting the login should preserve the requested dates and guest count.
+
+## Waitlist
+
+1. Let the home announcement cycle through its three messages. Open the
+   waitlist using the link. Check an invalid address and then submit a
+   unique test address with a name, city and interest.
+2. Submit the same address with different capitalization from /waitlist.
+   Both submissions should get a confirmation without a list position.
+3. Use the staff account in a separate profile to open /dashboard/admin/waitlist.
+   Refresh and check for one entry with its original details and Announcement
+   as the source. Check the entry in the CSV too. Keep exports private.
+4. The preview supports collection, copying an address and CSV export.
+   Email delivery and invitations require a configured mail provider.
 
 ## Build checks
 
