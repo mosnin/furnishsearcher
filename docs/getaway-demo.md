@@ -161,3 +161,8 @@ so the browser can scroll the photos without blurring the image pixels.
   Getaway cloud shader. The image must load without signing in.
 
 Component credits are available at /ui-credits.txt.
+
+When checking a second Vercel branch, open its stable branch URL in a new
+tab. Confirm that the canonical URL and social image point to that same
+host. A commit built for a different branch can have the right UI but an
+outdated image URL in its HTML.
