@@ -3,36 +3,61 @@
 import { Player, type PlayerRef } from "@remotion/player";
 import { useEffect, useRef } from "react";
 import { Brand } from "@/components/brand";
-import { useSound } from "@/components/sounds/react-bits-sound";
+import { preloadSound, useSound } from "@/components/sounds/react-bits-sound";
 import aurora from "@/components/sounds/aurora";
 import { film, GetawayWelcome, shots, places } from "./film";
 
 const tuning = { pitch: -7, tone: 0.57, length: 0.87, space: 0.78, punch: 0.6, variation: 0.16 };
 
-export function WelcomePlayer({ running, onFinish }: { running: boolean; onFinish: () => void }) {
+let media: Promise<unknown> | undefined;
+export function prepareMedia() {
+  if (!media) {
+    const urls = [...places.map(place => place.photo), ...shots, "/brand/getaway-mark.svg", "/brand/getaway-wordmark.svg"];
+    media = Promise.all(urls.map(src => {
+      const image = new Image();
+      image.src = src;
+      return image.decode().catch(() => undefined);
+    }));
+    try { preloadSound(aurora, tuning); } catch { /* The film can run silently. */ }
+  }
+  return media;
+}
+
+export function WelcomePlayer({ visible, onStart, onFinish }: {
+  visible: boolean; onStart: () => void; onFinish: () => void;
+}) {
   const player = useRef<PlayerRef>(null);
   const played = useRef(false);
   const play = useSound(aurora, tuning);
   useEffect(() => {
-    for (const src of [...places.map(place => place.photo), ...shots, "/brand/getaway-mark.svg", "/brand/getaway-wordmark.svg"]) {
-      const image = new Image();
-      image.src = src;
-      void image.decode().catch(() => undefined);
-    }
-  }, []);
-  useEffect(() => {
     const current = player.current;
-    if (!running || !current) return;
-    current.addEventListener("ended", onFinish);
-    if (!played.current) {
-      played.current = true;
-      current.play();
-      play();
+    if (!current) return;
+    if (!visible) {
+      if (played.current) current.pause();
+      return;
     }
-    return () => current.removeEventListener("ended", onFinish);
-  }, [running, onFinish, play]);
+    let active = true;
+    current.addEventListener("ended", onFinish);
+    const start = () => {
+      if (!active) return;
+      active = false;
+      current.play();
+      if (!played.current) {
+        played.current = true;
+        onStart();
+        play();
+      }
+    };
+    // Start once the destination photos are available, even on a cold cache.
+    const timer = window.setTimeout(start, 2000);
+    void prepareMedia().then(start, start);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      current.removeEventListener("ended", onFinish);
+    };
+  }, [visible, onStart, onFinish, play]);
 
-  if (!running) return null;
   return (
     <div className="getaway-welcome-film" data-welcome="playing" aria-hidden>
       <Player ref={player} component={GetawayWelcome} durationInFrames={film.durationInFrames}

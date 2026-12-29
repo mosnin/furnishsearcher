@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { prepareWelcome } from "@/components/welcome/welcome-sequence";
 import { useConvexAuth, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Button, Input } from "@/components/ui-system/primitives";
@@ -80,6 +81,7 @@ export function AuthForm({
   const [resendAt, setResendAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const finishing = useRef(false);
+  const registering = useRef(false);
   const target = safeReturnTo(returnTo, "");
   const signUp = mode === "sign-up" || createInModal;
 
@@ -121,9 +123,10 @@ export function AuthForm({
         }
         onDone?.();
         if (result.status === "pending_type") {
-          router.replace(
-            target ? `/onboarding?redirect=${encodeURIComponent(target)}` : "/onboarding",
-          );
+          const next = new URLSearchParams();
+          if (target) next.set("redirect", target);
+          if (registering.current) next.set("welcome", "1");
+          router.replace(next.size ? `/onboarding?${next}` : "/onboarding");
           return;
         }
         if (mode === "modal") {
@@ -195,6 +198,8 @@ export function AuthForm({
     const fields = new FormData(event.currentTarget);
     const address = String(fields.get("email") ?? "").trim().toLowerCase();
     const password = String(fields.get("password") ?? "");
+    registering.current = signUp;
+    if (signUp) prepareWelcome();
     setEmail(address);
     void run(async () => {
       if (signUp) {
@@ -234,6 +239,10 @@ export function AuthForm({
 
   function verify(value = code) {
     if (step.kind !== "code" || value.length !== 6) return;
+    if (step.purpose === "email-verification") {
+      registering.current = true;
+      prepareWelcome();
+    }
     void run(async () => {
       const result =
         step.purpose === "sign-in"

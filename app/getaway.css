@@ -661,3 +661,5 @@ svg[data-jiggicon][data-variant="outline"] > g[stroke-width="1.5"] { stroke-widt
   -webkit-mask-image: radial-gradient(ellipse 50% 50%, #000 63%, transparent 100%);
   mask-image: radial-gradient(ellipse 50% 50%, #000 63%, transparent 100%);
 }
+.getaway-welcome-still { display: grid; gap: 22px; justify-items: center; }
+.getaway-welcome-still img { aspect-ratio: 1; object-fit: cover; border-radius: 20px; }
