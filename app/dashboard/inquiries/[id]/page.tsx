@@ -8,7 +8,7 @@ import {
   usePaginatedQuery,
 } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { ArrowLeft, LockSimple, MapPin } from "@phosphor-icons/react";
+import { ArrowLeft, LockSimple, MapPin } from "@/components/icons";
 import { toast } from "sonner";
 import { RentalSteps } from "@/components/rental-steps";
 import { SendOfferButton } from "@/components/send-offer-button";

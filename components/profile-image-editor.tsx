@@ -1,7 +1,8 @@
 "use client";
+import { ProfileAvatar } from "@/components/profile-avatar";
 import { useEffect, useRef, useState } from "react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
-import { Camera } from "@phosphor-icons/react";
+import { Camera } from "@/components/icons";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import { PHOTO_TYPES, convexSiteUrl } from "@/lib/photos";
@@ -140,7 +141,9 @@ export function ProfileImageEditor({ kind }: { kind: "profile" | "pet" }) {
           kind === "profile" ? `${styles.photo} ${styles.round}` : styles.photo
         }
       >
-        {current?.url ? (
+        {kind === "profile" ? (
+          <ProfileAvatar name={label} src={current?.url || undefined} size="xl" />
+        ) : current?.url ? (
           <img src={current.url} alt={label} />
         ) : (
           <span>

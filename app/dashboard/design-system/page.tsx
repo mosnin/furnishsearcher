@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Menu } from "@base-ui/react/menu";
-import { DotsThree } from "@phosphor-icons/react";
+import { DotsThree } from "@/components/icons";
 import {
   Button,
   Input,

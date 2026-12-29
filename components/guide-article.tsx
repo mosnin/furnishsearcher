@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Check } from "@phosphor-icons/react/dist/ssr";
+import { Check } from "@/components/icons";
 import { ContentActions, PublicFrame } from "@/components/public-page";
 import { Reveal, ScrollProgress } from "@/components/public-experience/motion";
 
@@ -55,7 +55,7 @@ export function GuideChecklist({ items }: { items: string[] }) {
     <ul className="w-guide-checklist">
       {items.map((item) => (
         <li key={item}>
-          <Check size={16} weight="bold" aria-hidden="true" />
+          <Check size={16} aria-hidden="true" />
           <span>{item}</span>
         </li>
       ))}

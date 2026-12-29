@@ -1,7 +1,7 @@
 "use client";
 
 import { previewOnly } from "@/lib/preview-services";
-import { Bell, ShieldCheck } from "@phosphor-icons/react";
+import { Bell, ShieldCheck } from "@/components/icons";
 import {
   ActionLink,
   PageHeader,

@@ -24,7 +24,7 @@ export default function WishlistPage() {
   const { account, loading, signedIn } = usePublicAccount();
   const { results, status, loadMore } = usePaginatedQuery(
     api.saved.mine,
-    account?.role === "tenant" && !account.accountTypePending ? {} : "skip",
+    account && (account.role === "tenant" || account.activeMode) && !account.accountTypePending ? {} : "skip",
     { initialNumItems: firstPage },
   );
   const remove = useMutation(api.saved.unsave),
@@ -42,7 +42,7 @@ export default function WishlistPage() {
         href="/onboarding"
       />
     );
-  if (account.role !== "tenant")
+  if (account.role !== "tenant" && !account.activeMode)
     return <AccountRoleBoundary role={account.role} subject="Your wishlist" />;
   if (status === "LoadingFirstPage")
     return (

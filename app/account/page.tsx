@@ -1,4 +1,6 @@
 "use client";
+import { ProfileAvatar } from "@/components/profile-avatar";
+import { WorkspaceSwitch } from "@/components/auth/workspace-switch";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,7 +19,7 @@ import {
   ShieldCheck,
   LockSimple,
   SignOut,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import { Modal } from "@/components/ui-system/primitives";
 import { dashboardHome } from "@/lib/dashboard-access";
 import {
@@ -54,18 +56,19 @@ export default function AccountPage() {
     <main className="w-account-page">
       <header className="w-account-identity">
         <span className="w-account-initial" aria-hidden="true">
-          {displayName.trim().slice(0, 1).toUpperCase() || "A"}
+          <ProfileAvatar name={displayName} src={account.profilePhoto} size="xl" />
         </span>
         <div>
           <h1>{displayName}</h1>
           <p>
             {account.role === "landlord"
-              ? "Property owner account"
+              ? (account.activeMode ? "Hosting" : "Property owner account")
               : account.role === "admin"
                 ? "Platform admin account"
-                : "Traveler account"}
+                : account.activeMode ? "Traveling" : "Traveler account"}
           </p>
         </div>
+        <WorkspaceSwitch />
       </header>
       <section className="w-account-group" aria-labelledby="account-heading">
         <h2 id="account-heading">Your account</h2>

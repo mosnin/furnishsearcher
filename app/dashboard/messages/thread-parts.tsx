@@ -1,4 +1,5 @@
 "use client";
+import { ProfileAvatar } from "@/components/profile-avatar";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,7 +16,7 @@ import {
   Clock,
   FileText,
   Tag,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { formatStayDate } from "@/lib/utils";
@@ -39,9 +40,7 @@ const time = (at: number) =>
 
 export function Avatar({ name, src }: { name?: string; src?: string }) {
   return (
-    <span className="ds-avatar" aria-hidden="true">
-      {src ? <img src={src} alt="" /> : (name?.trim()[0]?.toUpperCase() ?? "?")}
-    </span>
+    <ProfileAvatar name={name || "Getaway member"} src={src} className="ds-avatar" aria-hidden />
   );
 }
 

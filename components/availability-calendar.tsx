@@ -9,7 +9,7 @@ import {
   PencilSimple,
   Plus,
   Trash,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import {
   Button,
   CheckField,

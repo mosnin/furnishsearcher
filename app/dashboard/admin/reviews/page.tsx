@@ -4,7 +4,7 @@ import { useConvexAuth, usePaginatedQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Star } from "@phosphor-icons/react";
+import { Star } from "@/components/icons";
 import { toast } from "sonner";
 import {
   PageHeader,
@@ -138,7 +138,7 @@ function ModerationCard({ r, view }: { r: Row; view: View }) {
           <p className="ds-admin-meta">
             <span>{r.reviewerName}</span>
             <span aria-label={`${r.rating} out of 5`}>
-              <Star size={11} weight="fill" /> {r.rating}/5
+              <Star size={11} /> {r.rating}/5
             </span>
             <span>Revision {r.revision}</span>
             <span>

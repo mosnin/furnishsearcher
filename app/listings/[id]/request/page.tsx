@@ -11,7 +11,7 @@ import {
   Users,
   ShieldCheck,
   CaretLeft,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import {
   SuccessCheck,
   MotionText,
@@ -156,7 +156,7 @@ function StayRequest({ id }: { id: string }) {
         return;
       }
       if (me === null) return;
-      if (me?.role !== "tenant") {
+      if (me?.role !== "tenant" && !me?.activeMode) {
         setError("A traveler account is required to send a stay request.");
         return;
       }
@@ -168,7 +168,7 @@ function StayRequest({ id }: { id: string }) {
   }
   async function send(event: React.FormEvent) {
     event.preventDefault();
-    if (inFlight.current || !me || me.role !== "tenant") return;
+    if (inFlight.current || !me || (me.role !== "tenant" && !me.activeMode)) return;
     inFlight.current = true;
     setBusy(true);
     setError("");

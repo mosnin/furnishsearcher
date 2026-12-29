@@ -1,5 +1,6 @@
 // Keep the demo catalog and integrations isolated from regular production builds.
 // The same Better Auth routes, session and Convex provider run on both targets.
+import "../scripts/getaway-icons.mjs";
 import { spawnSync } from "node:child_process";
 
 const env = { ...process.env, NEXT_TELEMETRY_DISABLED: "1" };

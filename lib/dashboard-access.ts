@@ -20,3 +20,8 @@ export function dashboardRouteAllowed(role: AccountRole, path: string) {
   if (within(path, "/dashboard/rental-tools")) return role !== "admin";
   return true;
 }
+
+export function canChooseMode(user: { _id: string; accountTypeChangedBy?: string; role: AccountRole }) {
+  return user.role !== "admin" &&
+    (!user.accountTypeChangedBy || user.accountTypeChangedBy === user._id);
+}

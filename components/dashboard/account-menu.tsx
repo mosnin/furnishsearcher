@@ -1,8 +1,10 @@
 "use client";
 import Link from "next/link";
 import { Menu } from "@base-ui/react/menu";
-import { SignOut, ShieldCheck, UserCircle } from "@phosphor-icons/react";
-import { useSignOutTo } from "@/components/auth/use-account";
+import { SignOut, ShieldCheck, UserCircle } from "@/components/icons";
+import { ProfileAvatar } from "@/components/profile-avatar";
+import { WorkspaceSwitch } from "@/components/auth/workspace-switch";
+import { useCurrentAccount, useSignOutTo } from "@/components/auth/use-account";
 
 /** The dashboard bar's account menu (replaces the previous provider's user button). */
 export function DashboardAccountMenu({
@@ -13,11 +15,11 @@ export function DashboardAccountMenu({
   email?: string;
 }) {
   const signOutTo = useSignOutTo();
-  const initial = (name || email || "A").trim().charAt(0).toUpperCase();
+  const account = useCurrentAccount();
   return (
     <Menu.Root>
       <Menu.Trigger className="dashboard-avatar" aria-label="Open account menu">
-        {initial}
+        <ProfileAvatar name={name || "Your account"} src={account?.profilePhoto} />
       </Menu.Trigger>
       <Menu.Portal>
         <div className="furnish-ui ds-portal">
@@ -28,6 +30,7 @@ export function DashboardAccountMenu({
                 {email ? <small>{email}</small> : null}
               </div>
               <Menu.Separator className="dashboard-account-menu-rule" />
+              <WorkspaceSwitch menu="dashboard" />
               <Menu.LinkItem
                 className="ds-menu-item"
                 render={<Link href="/account" />}

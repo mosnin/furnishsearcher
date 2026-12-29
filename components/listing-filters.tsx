@@ -1,6 +1,6 @@
 "use client";
 import { Slider } from '@base-ui/react/slider';
-import { Minus,Plus } from '@phosphor-icons/react';
+import { Minus,Plus } from '@/components/icons';
 import type {SearchFilters} from '@/lib/search';
 import {PROPERTY_TYPES,AMENITIES,amenityLabel,propertyTypeLabel} from '@/lib/search-options';
 import {Input} from '@/components/ui/input';

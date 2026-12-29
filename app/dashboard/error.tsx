@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { ArrowClockwise } from "@phosphor-icons/react";
+import { ArrowClockwise } from "@/components/icons";
 import {
   ActionLink,
   Button,

@@ -5,7 +5,7 @@ import { usePaginatedQuery, useMutation, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
-import { MagnifyingGlass } from "@phosphor-icons/react";
+import { MagnifyingGlass } from "@/components/icons";
 import { buildSearchUrl, criteriaOnly } from "@/lib/search";
 import { formatPrice, formatStayDate } from "@/lib/utils";
 import { amenityLabel, propertyTypeLabel } from "@/lib/search-options";

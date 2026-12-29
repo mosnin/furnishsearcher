@@ -17,7 +17,7 @@ import {
   DotsThree,
   House,
   PaperPlaneRight,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { formatDate } from "@/lib/utils";
@@ -658,7 +658,7 @@ function AccountMessages() {
                       disabled={!draft.trim() || !!sending}
                       onClick={() => void handleSend()}
                     >
-                      <PaperPlaneRight size={15} weight="fill" />
+                      <PaperPlaneRight size={15} />
                     </Button>
                   </div>
                   <p className="ds-composer-hint">
@@ -697,7 +697,7 @@ function ConversationActions({
         aria-label="Conversation actions"
         disabled={busy}
       >
-        <DotsThree size={18} weight="bold" />
+        <DotsThree size={18} />
       </Menu.Trigger>
       <Menu.Portal>
         <div className="furnish-ui ds-portal">

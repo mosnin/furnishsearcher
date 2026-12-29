@@ -5,7 +5,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Button, Input, Modal } from "@/components/ui-system/primitives";
 import { toast } from "sonner";
-import { GearSix } from "@phosphor-icons/react";
+import { GearSix } from "@/components/icons";
 import { errorMessage } from "@/lib/errors";
 export function MessageComposerTools({
   draft,

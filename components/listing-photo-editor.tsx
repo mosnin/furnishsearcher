@@ -1,5 +1,5 @@
 "use client";
-import { CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight } from "@/components/icons";
 import { PhotoUpload } from "@/components/photo-upload";
 import { Button, Input } from "@/components/ui-system/primitives";
 import { Field, FormNote } from "@/components/listing-form";

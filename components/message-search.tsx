@@ -5,7 +5,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { prepareMessageSearch } from "@/lib/message-search";
 import { formatDate } from "@/lib/utils";
-import { MagnifyingGlass } from "@phosphor-icons/react";
+import { MagnifyingGlass } from "@/components/icons";
 import { Button, CheckField, Input } from "./ui-system/primitives";
 import { errorMessage } from "@/lib/errors";
 type Folder = "all" | "unread" | "archived" | "blocked";

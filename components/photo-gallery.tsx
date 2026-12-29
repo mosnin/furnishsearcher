@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight } from "@/components/icons";
 import { Modal, Button } from "@/components/ui-system/primitives";
 import { cn } from "@/lib/utils";
 interface PhotoGalleryProps {

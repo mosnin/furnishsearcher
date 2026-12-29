@@ -19,7 +19,7 @@ import {
   PlusCircle,
   List,
   Wrench,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import { Button, Modal, Input } from "@/components/ui-system/primitives";
 import { NumberPop } from "@/components/public-experience/motion";
 import { NotificationBell } from "@/components/notification-bell";
@@ -185,7 +185,7 @@ export default function DashboardLayout({
                   title={item.label}
                   onClick={() => setDrawer(false)}
                 >
-                  <item.icon weight="fill" />
+                  <item.icon />
                   <span>{item.label}</span>
                   <NavCount count={navCount(item.href)} />
                 </Link>
@@ -201,7 +201,7 @@ export default function DashboardLayout({
             className="dashboard-nav-link"
             title="Add listing"
           >
-            <PlusCircle weight="fill" />
+            <PlusCircle />
             <span>Add listing</span>
           </Link>
         )}
@@ -215,7 +215,7 @@ export default function DashboardLayout({
             }
             title={item.label}
           >
-            <item.icon weight="fill" />
+            <item.icon />
             <span>{item.label}</span>
           </Link>
         ))}
@@ -233,7 +233,7 @@ export default function DashboardLayout({
               } catch {}
             }}
           >
-            <SidebarSimple size={16} weight="fill" />
+            <SidebarSimple size={16} />
             <span>Collapse sidebar</span>
           </button>
         )}
@@ -395,7 +395,7 @@ function RentalToolsNav({
         aria-label="Rental tools"
         title="Rental tools"
       >
-        <Wrench weight="fill" />
+        <Wrench />
         <span>Rental tools</span>
         <CaretDown size={11} />
       </Collapsible.Trigger>
@@ -412,7 +412,7 @@ function RentalToolsNav({
               title={item.label}
               onClick={onNavigate}
             >
-              <item.icon size={14} weight="fill" />
+              <item.icon size={14} />
               <span>{item.label}</span>
             </Link>
           ))}

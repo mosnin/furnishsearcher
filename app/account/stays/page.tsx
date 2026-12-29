@@ -23,7 +23,7 @@ export default function StaysPage() {
   const { account, loading, signedIn } = usePublicAccount();
   const { results, status, loadMore } = usePaginatedQuery(
     api.inquiries.getMine,
-    account?.role === "tenant" && !account.accountTypePending
+    account && (account.role === "tenant" || account.activeMode) && !account.accountTypePending
       ? { as: "tenant" }
       : "skip",
     { initialNumItems: 15 },
@@ -39,7 +39,7 @@ export default function StaysPage() {
         href="/onboarding"
       />
     );
-  if (account.role !== "tenant")
+  if (account.role !== "tenant" && !account.activeMode)
     return <AccountRoleBoundary role={account.role} subject="Stay history" />;
   if (status === "LoadingFirstPage") return <AccountLoading />;
   if (!results.length && status === "Exhausted")

@@ -5,7 +5,7 @@ import { api } from "@/convex/_generated/api";
 import type { SearchFilters } from "@/lib/search";
 import type { PlaceCandidate } from "@/lib/geo";
 import { Switch } from "@base-ui/react/switch";
-import { CaretDown } from "@phosphor-icons/react";
+import { CaretDown } from "@/components/icons";
 import { errorMessage } from "@/lib/errors";
 export function LocationSearch({
   filters,

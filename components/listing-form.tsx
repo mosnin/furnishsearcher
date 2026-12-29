@@ -3,7 +3,7 @@
 import { forwardRef, type ReactNode } from "react";
 import { Select } from "@base-ui/react/select";
 import { Switch } from "@base-ui/react/switch";
-import { CaretDown, Check, X } from "@phosphor-icons/react";
+import { CaretDown, Check, X } from "@/components/icons";
 import { ActionLink, CheckField } from "@/components/ui-system/primitives";
 import { cn } from "@/lib/utils";
 import { amenityLabel } from "@/lib/search-options";

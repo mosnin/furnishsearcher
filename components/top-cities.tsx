@@ -6,7 +6,7 @@ import {
   MagnifyingGlass as Search,
   MapPin,
   CaretDown as ChevronDown,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import { TOP_CITIES, STATES, type City } from "@/lib/cities";
 
 type SortOption = "popular" | "alpha" | "state";

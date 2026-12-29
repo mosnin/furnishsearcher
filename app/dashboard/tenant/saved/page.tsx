@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useMutation, usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { House, MagnifyingGlass } from "@phosphor-icons/react";
+import { House, MagnifyingGlass } from "@/components/icons";
 import { formatPrice } from "@/lib/utils";
 import {
   ActionLink,

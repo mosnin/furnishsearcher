@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { House, Plus, ArrowUpRight } from "@phosphor-icons/react";
+import { House, Plus, ArrowUpRight } from "@/components/icons";
 import {
   PageHeader,
   ActionLink,

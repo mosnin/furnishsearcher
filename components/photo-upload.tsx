@@ -6,7 +6,7 @@ import { PHOTO_TYPES } from "@/lib/photos";
 import { uploadPhotoFile } from "@/lib/upload-photo";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { Camera, ImageSquare, UploadSimple, X } from "@phosphor-icons/react";
+import { Camera, ImageSquare, UploadSimple, X } from "@/components/icons";
 import { convexToken } from "@/lib/auth-client";
 import { errorMessage } from "@/lib/errors";
 import styles from "./photo-upload.module.css";
@@ -122,7 +122,7 @@ export function PhotoUpload({
       aria-label={variant === "cover" ? "Remove cover photo" : "Remove photo"}
       className={styles.remove}
     >
-      <X size={12} weight="bold" />
+      <X size={12} />
     </button>
   );
   const emptyIcon =

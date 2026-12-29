@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Brand, GetawayMark } from "@/components/brand";
+import { GetawayMark } from "@/components/brand";
 import { footerLegalLinks } from "@/lib/legal";
 
 const groups = [
@@ -45,12 +45,6 @@ const groups = [
 export default function Footer() {
   return (
     <footer className="w-footer">
-      <div className="w-footer-social">
-        <Brand size={28} />
-        <Link href="/search">Monthly rentals</Link>
-        <Link href="/guides/travel-nurse">Travel nurses</Link>
-        <Link href="/guides/corporate-housing">Corporate housing</Link>
-      </div>
       <div className="w-footer-main">
         <Link href="/" aria-label="Getaway home" className="w-footer-mark">
           <GetawayMark size={36} />

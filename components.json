@@ -18,6 +18,13 @@
     "hooks": "@/hooks"
   },
   "registries": {
-    "@aceternity": "https://ui.aceternity.com/registry/{name}.json"
+    "@aceternity": "https://ui.aceternity.com/registry/{name}.json",
+    "@uiarc": "https://uiarc.dev/r/{name}.json",
+    "@snapcn": {
+      "url": "https://snapcn.dev/r/{name}.json",
+      "headers": {
+        "Authorization": "Bearer ${SNAPCN_API_KEY}"
+      }
+    }
   }
 }

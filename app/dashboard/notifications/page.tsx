@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useConvexAuth, usePaginatedQuery, useQuery } from "convex/react";
-import { Checks, GearSix } from "@phosphor-icons/react";
+import { Checks, GearSix } from "@/components/icons";
 import { api } from "@/convex/_generated/api";
 import {
   ActionLink,

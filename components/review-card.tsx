@@ -1,6 +1,6 @@
 "use client";
 
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { ProfileAvatar } from "@/components/profile-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { StarRating } from "@/components/star-rating";
@@ -21,14 +21,6 @@ interface ReviewCardProps {
   className?: string;
 }
 
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
-}
 
 function formatReviewDate(timestamp: number): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -50,7 +42,7 @@ export function ReviewCard({
   listingTitle,
   className,
 }: ReviewCardProps) {
-  const initials = getInitials(reviewerName);
+
 
   return (
     <Card className={cn("border-border", className)}>
@@ -58,14 +50,7 @@ export function ReviewCard({
         {/* Header: avatar + name + date */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Avatar className="h-9 w-9 shrink-0">
-              {reviewerAvatar && (
-                <AvatarImage src={reviewerAvatar} alt={reviewerName} />
-              )}
-              <AvatarFallback className="text-xs font-semibold bg-muted text-muted-foreground">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
+            <ProfileAvatar name={reviewerName} src={reviewerAvatar ?? undefined} aria-hidden />
             <span className="font-semibold text-sm text-foreground truncate">
               {reviewerName}
             </span>

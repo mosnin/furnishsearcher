@@ -4,7 +4,7 @@ import {
   ShieldCheck,
   Star,
   type Icon,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 interface LandlordBadgesProps {
@@ -63,7 +63,7 @@ export function LandlordBadges({
     >
       {earned.map(({ label, rule, icon: BadgeIcon }) => (
         <li key={label} title={rule}>
-          <BadgeIcon size={13} weight="fill" aria-hidden />
+          <BadgeIcon size={13} aria-hidden />
           {label}
           <span className="sr-only">: {rule}</span>
         </li>

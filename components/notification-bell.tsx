@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { toast } from "sonner";
-import { Bell } from "@phosphor-icons/react";
+import { Bell } from "@/components/icons";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { errorMessage } from "@/lib/errors";
@@ -112,7 +112,7 @@ export function NotificationBell({
         data-variant={variant}
         aria-label={bellLabel(count)}
       >
-        <Bell size={isPublic ? 21 : 18} weight={isPublic ? "regular" : "fill"} />
+        <Bell size={isPublic ? 21 : 18} />
         {label && (
           <span
             key={label}

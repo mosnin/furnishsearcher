@@ -1,5 +1,5 @@
 {
-  "description": "Getaway. Four five-second silent H.264 scenes. Each clip runs at 24 fps, with 20-frame fades at both ends. The footage stays sharp throughout the frame. The first play skips the initial white frame.",
+  "description": "Four seven-second scenes, encoded in one silent loop. The final ten frames of each shot dissolve directly into the next, including the loop back to palms.",
   "desktop": "wide/",
   "mobile": "mobile/",
   "sources": [
@@ -7,29 +7,39 @@
       "requested": "https://www.pexels.com/video/tropical-high-rise-buildings-with-palm-trees-35082943/",
       "resolved": "https://videos.pexels.com/video-files/35082943/14862660_1920_1080_60fps.mp4",
       "sha256": "68b613b20508fe0a1e1ce9b488e205d9b46c2028aeb8d740bac3f738ef50bf7f",
-      "filename": "palms.mp4"
+      "scene": "palms",
+      "startSeconds": 0
     },
     {
       "requested": "https://www.pexels.com/video/drone-footage-of-a-city-8493717/",
       "resolved": "https://videos.pexels.com/video-files/8493717/8493717-uhd_4096_2160_24fps.mp4",
       "sha256": "8b113ea9c4cf2cf246d78fc224c2e4e47331592e732aef73000a0bdcb97c5481",
-      "filename": "skyline.mp4"
+      "scene": "skyline",
+      "startSeconds": 7
     },
     {
       "requested": "https://www.pexels.com/video/ibiza-old-town-spain-28236419/",
       "resolved": "https://videos.pexels.com/video-files/28236419/12335648_3840_2160_30fps.mp4",
       "sha256": "5b1df9c12ff57f4c6f3f4cb9e83bc2e011bf7abfb4a051c7c02cc400f654b2ca",
-      "filename": "ibiza.mp4"
+      "scene": "ibiza",
+      "startSeconds": 14
     },
     {
       "requested": "https://www.pexels.com/video/pyrenees-estaing-village-drone-25809319/",
       "resolved": "https://videos.pexels.com/video-files/25809319/11911142_3840_2160_30fps.mp4",
       "sha256": "112eceee57f62e681c38d2d201d552f69a5f8f5791347884034559207fce87b2",
-      "filename": "pyrenees.mp4"
+      "scene": "pyrenees",
+      "startSeconds": 21
     }
   ],
   "autoplayFallback": {
     "filename": "loop.webp",
     "fps": 10
+  },
+  "video": {
+    "filename": "getaway.mp4",
+    "seconds": 28,
+    "fps": 24,
+    "dissolveFrames": 10
   }
 }

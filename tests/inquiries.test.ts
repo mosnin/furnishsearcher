@@ -65,6 +65,19 @@ async function fixture() {
 }
 
 describe("booking inquiries", () => {
+  it("keeps a dual member's listing bookable when traveling and rejects self-bookings", async () => {
+    const { t, ids, request, owner, tenant } = await fixture();
+    await t.run(async ctx => {
+      await ctx.db.patch(ids.owner, { activeMode: "tenant" });
+      await ctx.db.patch(ids.tenant, { role: "landlord", activeMode: "landlord" });
+    });
+    await expect(owner.mutation(api.inquiries.create, request)).rejects.toThrow("own property");
+    const id = await tenant.mutation(api.inquiries.create, request);
+    const inbox = await owner.query(api.inquiries.getMine, {
+      as: "landlord", paginationOpts: { cursor: null, numItems: 10 },
+    });
+    expect(inbox.page.map(item => item._id)).toContain(id);
+  });
   it("creates a private inquiry and lets its tenant withdraw", async () => {
     const { tenant, owner, other, request } = await fixture();
     const id = await tenant.mutation(api.inquiries.create, request);

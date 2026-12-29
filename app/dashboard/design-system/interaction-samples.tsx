@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { Slider } from "@base-ui/react/slider";
-import { Heart, Minus, Plus, SlidersHorizontal } from "@phosphor-icons/react";
+import { Heart, Minus, Plus, SlidersHorizontal } from "@/components/icons";
 import { Button, Input, Widget } from "@/components/ui-system/primitives";
 import {
   CardSkeletonGrid,

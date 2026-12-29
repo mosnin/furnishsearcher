@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
-import { Phone } from "@phosphor-icons/react";
+import { Phone } from "@/components/icons";
 import { Button } from "@/components/ui-system/primitives";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";

@@ -10,7 +10,7 @@ import { amenityLabel } from "@/lib/search-options";
 import { Button, CheckField, Input } from "@/components/ui-system/primitives";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight } from "@/components/icons";
 import { ListingPhotoEditor } from "@/components/listing-photo-editor";
 import { photoAssetsFromDrafts, type PhotoDraft } from "@/lib/photos";
 import {

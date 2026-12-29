@@ -19,7 +19,7 @@ import TravelerNextSteps, {
   useTravelerDashboard,
 } from "@/components/traveler-next-steps";
 import { RecentMessages } from "@/components/dashboard/home-widgets";
-import { MagnifyingGlass, House } from "@phosphor-icons/react";
+import { MagnifyingGlass, House } from "@/components/icons";
 import { formatPrice, formatStayDate } from "@/lib/utils";
 import { buildSearchUrl, criteriaOnly } from "@/lib/search";
 import { toast } from "sonner";

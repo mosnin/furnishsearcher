@@ -182,18 +182,6 @@
 .furnish-ui .ds-checkbox [data-checked] svg {
   animation: t-check-appear var(--check-draw) var(--motion-ease);
 }
-.furnish-ui .ds-checkbox[data-checked] svg path {
-  stroke-dasharray: 40;
-  animation: t-check-stroke var(--check-draw) var(--motion-ease);
-}
-@keyframes t-check-stroke {
-  from {
-    stroke-dashoffset: 40;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
 @keyframes t-check-appear {
   from {
     opacity: 0;
@@ -324,19 +312,6 @@
   display: inline-flex;
   vertical-align: middle;
   animation: t-success-settle 250ms var(--motion-ease);
-}
-.t-success-check path {
-  stroke-dasharray: 24;
-  stroke-dashoffset: 0;
-  animation: t-success-draw var(--check-path-dur) var(--motion-ease);
-}
-@keyframes t-success-draw {
-  from {
-    stroke-dashoffset: 24;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
 }
 @keyframes t-success-settle {
   from {
@@ -814,7 +789,6 @@ a:focus-visible .t-learn-arrow {
   .t-text-swap,
   .t-digit,
   .t-success-check,
-  .t-success-check path,
   .t-error-shake,
   .t-content-reveal,
   .ds-view-panel,

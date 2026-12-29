@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useConvexAuth, useMutation, usePaginatedQuery } from "convex/react";
 import type { FunctionArgs } from "convex/server";
-import { X } from "@phosphor-icons/react";
+import { X } from "@/components/icons";
 import { api } from "@/convex/_generated/api";
 import { userError } from "@/convex/lib/errors";
 import { useCurrentAccount } from "@/components/auth/use-account";

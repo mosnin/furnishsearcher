@@ -18,6 +18,7 @@ import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { requireMessagingAllowed } from "./lib/messageAccess";
 import { isAccountBlocked, requireUser } from "./lib/auth";
+import { canTravel } from "./lib/accountRoles";
 import {
   DAY,
   OFFER_TTL,
@@ -75,7 +76,7 @@ export const create = mutation({
   returns: v.id("bookingInquiries"),
   handler: async (ctx, args) => {
     const tenant = await requireUser(ctx);
-    if (tenant.role !== "tenant") throw userError("A traveler account is required to request a stay.");
+    if (!canTravel(tenant)) throw userError("A traveler account is required to request a stay.");
     if (args.clientRequestId !== undefined) {
       if (
         !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(
@@ -475,7 +476,7 @@ export const sendOffer = mutation({
     if (!listing || listing.landlordId !== host._id || !(await publiclyVisible(ctx, listing)))
       throw userError("Only a published rental can receive a special offer.");
     const traveler = await ctx.db.get(conv.tenantId);
-    if (!traveler || traveler.role !== "tenant" || isAccountBlocked(traveler))
+    if (!traveler || !canTravel(traveler) || isAccountBlocked(traveler))
       throw userError("This traveler can no longer receive offers.");
     await requireMessagingAllowed(ctx, host._id, traveler._id);
     requireParty(listing, args.occupants, args.pets);

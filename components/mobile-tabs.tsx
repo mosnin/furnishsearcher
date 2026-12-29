@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useAuthState, useCurrentAccount } from "@/components/auth/use-account";
 import {
   Buildings, CalendarBlank, ChatCircle, Heart, House, Lifebuoy, MagnifyingGlass, UserCircle,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 
 const explore = { label: "Explore", href: "/", icon: MagnifyingGlass };
 const inbox = { label: "Inbox", href: "/dashboard/messages", icon: ChatCircle };
@@ -60,7 +60,7 @@ export default function MobileTabs() {
                 window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
               }
             }}>
-            <Icon size={24} weight={i === selected ? "fill" : "regular"} aria-hidden />
+            <Icon size={24} aria-hidden />
           </Link>
         );
       })}

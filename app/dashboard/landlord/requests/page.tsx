@@ -26,7 +26,7 @@ import {
   Status,
   Widget,
 } from "@/components/ui-system/primitives";
-import { ChatCircle } from "@phosphor-icons/react";
+import { ChatCircle } from "@/components/icons";
 import { DAY, formatCents, stayRange } from "@/lib/stays";
 import { useAuthState } from "@/components/auth/use-account";
 import { errorMessage } from "@/lib/errors";

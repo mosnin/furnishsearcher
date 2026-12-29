@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { ShareNetwork } from "@phosphor-icons/react";
+import { ShareNetwork } from "@/components/icons";
 import { toast } from "sonner";
 import { Modal } from "@/components/ui-system/primitives";
 export function ShareListingButton({

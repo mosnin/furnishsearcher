@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useConvex, useMutation, usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { DownloadSimple } from "@phosphor-icons/react";
+import { DownloadSimple } from "@/components/icons";
 import { toast } from "sonner";
 import {
   PageHeader,

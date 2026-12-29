@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, CalendarBlank, ChatCircle, HouseLine, Receipt } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft, CalendarBlank, ChatCircle, HouseLine, Receipt } from "@/components/icons";
 import { AuthSky } from "@/components/auth-sky";
 import { Brand } from "@/components/brand";
 import { WaitlistForm } from "./waitlist-form";

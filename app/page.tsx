@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
+import { ArrowUpRight } from "@/components/icons";
 import { AnnouncementBar } from "@/components/announcement-bar";
 import Navbar from "@/components/navbar";
 import Hero from "@/components/hero";

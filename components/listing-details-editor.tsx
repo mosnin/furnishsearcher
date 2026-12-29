@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { Plus } from "@phosphor-icons/react";
+import { Plus } from "@/components/icons";
 import { Button, Input } from "@/components/ui-system/primitives";
 import { Textarea } from "@/components/ui/textarea";
 import {

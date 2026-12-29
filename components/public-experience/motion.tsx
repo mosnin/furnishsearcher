@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { Check } from "../icons";
 import { cn } from "@/lib/utils";
 
 /** The semantic state changes immediately; only its duplicate visual label transitions. */
@@ -106,21 +107,7 @@ export function SuccessCheck({
       role="img"
       aria-label={label}
     >
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          d="m5 12 4 4L19 6"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <Check size={22} aria-hidden />
     </span>
   );
 }

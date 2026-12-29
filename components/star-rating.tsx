@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Star } from "@phosphor-icons/react";
+import { Star } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 interface StarRatingProps {
@@ -59,7 +59,7 @@ export function StarRating({
               aria-pressed={starValue === rating}
             >
               <Star
-                weight={filled ? "fill" : "regular"}
+                data-filled={filled}
                 className={cn(
                   iconSize,
                   "transition-colors",
@@ -101,7 +101,7 @@ export function StarRating({
             aria-hidden="true"
           >
             {/* Background empty star */}
-            <Star className={cn(iconSize, "text-muted-foreground/30")} />
+            <Star data-filled="false" className={iconSize} />
             {/* Filled overlay */}
             {(filled || half) && (
               <span
@@ -109,7 +109,7 @@ export function StarRating({
                 style={{ width: filled ? "100%" : "50%" }}
               >
                 <Star
-                  weight="fill"
+                  data-filled="true"
                   className={cn(iconSize, "text-amber-400")}
                 />
               </span>

@@ -502,6 +502,9 @@ export default defineSchema({
     accountTypePending: v.optional(v.boolean()),
     accountTypeSelectedAt: v.optional(v.number()),
     accountTypeChangedBy: v.optional(v.id("users")),
+    // Only dual members have an active mode. Their owner record stays valid
+    // for publication and incoming requests even while they travel.
+    activeMode: v.optional(v.union(v.literal("tenant"), v.literal("landlord"))),
     role: v.union(
       v.literal("tenant"),
       v.literal("landlord"),

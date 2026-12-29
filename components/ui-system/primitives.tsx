@@ -8,7 +8,7 @@ import { Select } from "@base-ui/react/select";
 import { Checkbox } from "@base-ui/react/checkbox";
 import { Tabs } from "@base-ui/react/tabs";
 import { Dialog } from "@base-ui/react/dialog";
-import { CaretDown, Check, X } from "@phosphor-icons/react";
+import { CaretDown, Check, X } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { NumberPop } from "@/components/public-experience/motion";
 
@@ -133,21 +133,7 @@ export function CheckField({
         className="ds-checkbox"
       >
         <Checkbox.Indicator>
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 16 16"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="m3 8 3 3 7-7"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <Check size={12} aria-hidden />
         </Checkbox.Indicator>
       </Checkbox.Root>
       {children}

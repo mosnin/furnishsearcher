@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { Select as Base } from "@base-ui/react/select";
-import { CaretDown, Check } from "@phosphor-icons/react";
+import { CaretDown, Check } from "@/components/icons";
 import { cn } from "@/lib/utils";
 function collectItems(
   children: React.ReactNode,

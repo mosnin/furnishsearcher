@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useConvexAuth, useMutation, useAction } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { MagnifyingGlass, House } from "@phosphor-icons/react";
+import { MagnifyingGlass, House, ArrowsLeftRight } from "@/components/icons";
 import wizard from "@/components/onboardingwizard.module.css";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -13,7 +13,7 @@ import { dashboardHome } from "@/lib/dashboard-access";
 import { safeReturnTo } from "@/lib/auth-redirect";
 import { errorMessage } from "@/lib/errors";
 
-type Role = "tenant" | "landlord";
+type Role = "tenant" | "landlord" | "both";
 
 /** useSearchParams needs a Suspense boundary so the route can prerender. */
 export default function OnboardingPage() {
@@ -31,6 +31,7 @@ function Onboarding() {
   const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
   const ensureCurrent = useMutation(api.users.ensureCurrent);
   const updateRole = useMutation(api.users.updateRole);
+  const setWorkspace = useMutation(api.users.setWorkspace);
   const sendWelcome = useAction(api.emails.sendWelcomeEmail);
 
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
@@ -85,20 +86,26 @@ function Onboarding() {
         router.replace(returnTo || dashboardHome(user.role));
         return;
       }
-      // Choose the new account type exactly once.
-      await updateRole({ userId: user._id, role: selectedRole });
+      const firstMode = selectedRole === "both"
+        ? (returnTo.startsWith("/dashboard/landlord") ? "landlord" : "tenant")
+        : selectedRole;
+      if (selectedRole === "both") {
+        await setWorkspace({ mode: firstMode, enableBoth: true });
+      } else {
+        await updateRole({ userId: user._id, role: firstMode });
+      }
 
       // The welcome email never blocks setup: the account type is already saved,
       // so a mail failure must not leave the person on this step.
       if (!previewOnly) void sendWelcome({
         toEmail: user.email,
         toName: user.displayName || user.name,
-        role: selectedRole,
+        role: firstMode,
       }).catch(() => undefined);
 
       // Redirect to the appropriate dashboard
       router.push(
-        selectedRole === "landlord"
+        firstMode === "landlord"
           ? (previewOnly ? "/dashboard/landlord" : "/dashboard/landlord/listings/new")
           : returnTo || "/dashboard/tenant",
       );
@@ -137,9 +144,9 @@ function Onboarding() {
   return (
     <main className={wizard.shell}>
       <p className={wizard.eyebrow}>Welcome to Getaway</p>
-      <h1 className={wizard.heading}>Choose your account</h1>
+      <h1 className={wizard.heading}>Travel, host or both?</h1>
       <p className={wizard.intro}>
-        How would you like to use Getaway?
+        You can switch anytime with one login.
       </p>
       <div className={wizard.step}>
         <div className={wizard.choices}>
@@ -149,15 +156,21 @@ function Onboarding() {
                 role: "tenant",
                 title: "Find a furnished home",
                 description:
-                  "Explore monthly rentals and connect with property owners.",
+                  "Search monthly rentals and message owners.",
                 icon: MagnifyingGlass,
               },
               {
                 role: "landlord",
                 title: "Share your property",
                 description:
-                  "Create your listing and manage monthly stay requests.",
+                  "List a home and manage stay requests.",
                 icon: House,
+              },
+              {
+                role: "both",
+                title: "Travel and host",
+                description: "Book stays and manage your own rentals.",
+                icon: ArrowsLeftRight,
               },
             ] as const
           ).map((option) => (
@@ -169,7 +182,7 @@ function Onboarding() {
               disabled={isLoading}
               onClick={() => handleRoleSelect(option.role)}
             >
-              <option.icon size={25} weight="regular" aria-hidden="true" />
+              <option.icon size={25} aria-hidden="true" />
               <span>
                 <strong>{option.title}</strong>
                 <small>{option.description}</small>
@@ -208,10 +221,6 @@ function Onboarding() {
           {isLoading ? "Setting up…" : "Continue"}
         </button>
       </div>
-      <p className={wizard.note}>
-        Your account type is chosen once. Property owners create a draft before
-        requesting publication.
-      </p>
       <p className={wizard.note}>
         By continuing you agree to our{" "}
         <Link href="/terms">terms of service</Link> and{" "}

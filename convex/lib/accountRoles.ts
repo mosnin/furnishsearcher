@@ -3,6 +3,16 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { isRemoved } from "./auth";
 import { currentAuthUser } from "./authUsers";
 import { userError } from "./errors";
+export function canTravel(user: Pick<Doc<"users">, "role" | "activeMode">) {
+  return user.role === "tenant" || (user.role === "landlord" && user.activeMode !== undefined);
+}
+
+export async function requireLiveSession(ctx: MutationCtx, caller: Doc<"users">) {
+  const authUser = await currentAuthUser(ctx);
+  if (!authUser || !caller.authUserId || authUser._id !== caller.authUserId)
+    throw userError("Your sign-in expired. Log in again.");
+}
+
 export async function applyAccountRole(
   ctx: MutationCtx,
   caller: Doc<"users">,
@@ -31,11 +41,10 @@ export async function applyAccountRole(
   // Role changes need a live sign-in session, not only an unexpired token, so a
   // revoked session (sign-out elsewhere, revokeAuthSessions) cannot change roles in
   // the up-to-15-minute JWT window (02 section 4.2).
-  const authUser = await currentAuthUser(ctx);
-  if (!authUser || !caller.authUserId || authUser._id !== caller.authUserId)
-    throw userError("Your sign-in expired. Log in again.");
+  await requireLiveSession(ctx, caller);
   await ctx.db.patch(userId, {
     role,
+    activeMode: undefined,
     accountTypePending: false,
     accountTypeSelectedAt: Date.now(),
     accountTypeChangedBy: caller._id,

@@ -1,4 +1,5 @@
 import { globePreview } from "./globePreview";
+import samplePhotos from "../../public/homes/sources.json";
 import { syncRecommendation } from "./recommendations";
 import { isActiveDoc } from "./auth";
 import { recordMapEligibility } from "./mapEligibility";
@@ -10,6 +11,11 @@ import { internal } from "../_generated/api";
 import { billingMode } from "../../lib/billing";
 import { activePaidSubscription } from "./billing";
 type Ctx = QueryCtx | MutationCtx;
+const bundledPhotos = new Set(Object.keys(samplePhotos).map(file => "/homes/" + file));
+function legacyPhoto(url: string | undefined) {
+  return !!url && (url.startsWith("https://") || (globePreview && bundledPhotos.has(url)));
+}
+
 export async function contentIssues(ctx: Ctx, listing: Doc<"listings">) {
   const issues: string[] = [];
   if (!listing.title.trim() || !listing.description.trim())
@@ -29,13 +35,13 @@ export async function contentIssues(ctx: Ctx, listing: Doc<"listings">) {
       if (
         asset.storageId
           ? !!(await ctx.storage.getUrl(asset.storageId))
-          : !!asset.legacyUrl?.startsWith("https://")
+          : legacyPhoto(asset.legacyUrl)
       )
         count++;
       if (count >= 2) break;
     }
   else
-    count = listing.photos.filter((url) => url.startsWith("https://")).length;
+    count = listing.photos.filter(legacyPhoto).length;
   if (count < 2) issues.push("Upload at least two property photos.");
   return issues;
 }

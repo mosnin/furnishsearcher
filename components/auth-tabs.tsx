@@ -1,6 +1,6 @@
 "use client";
 
-import { SignIn, UserPlus } from "@phosphor-icons/react";
+import { SignIn, UserPlus } from "@/components/icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { previewOnly } from "@/lib/preview-services";
@@ -18,7 +18,7 @@ export function AuthTabs({ query }: { query: string }) {
       {modes.map(({ href, label, icon: Icon }) => (
         <Link key={href} href={href + query} title={label} aria-label={label}
           aria-current={path === href ? "page" : undefined}>
-          <Icon size={22} weight={path === href ? "fill" : "regular"} aria-hidden />
+          <Icon size={22} aria-hidden />
         </Link>
       ))}
     </nav>
@@ -42,7 +42,7 @@ export function AuthSwitch({
         return (
           <button key={href} title={label} type="button" disabled={disabled}
             aria-label={label} aria-pressed={current} onClick={() => onChange(isSignup)}>
-            <Icon size={22} weight={current ? "fill" : "regular"} aria-hidden />
+            <Icon size={22} aria-hidden />
           </button>
         );
       })}

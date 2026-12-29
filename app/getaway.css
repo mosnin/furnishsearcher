@@ -76,7 +76,7 @@ body.furnish-ui { background: #fff; }
 .w-site .w-hero video::-webkit-media-controls-start-playback-button { display: none; }
 .w-site .w-hero video:not([data-active=true]), .w-site .w-hero[data-playback=animation] video { opacity: 0; }
 .w-site .w-hero-media { object-position: 50% 66%; }
-.w-site .w-hero[data-playback=video] video[data-active=true] { background: white; }
+.w-site .w-hero[data-playback=video] video[data-active=true] { background: transparent; }
 .w-site .w-hero-shade {
   background: linear-gradient(180deg, #08132166, #08132115 28%, transparent 78%),
               radial-gradient(ellipse 66% 41% at 50% 54%, #07132285, transparent);
@@ -442,9 +442,9 @@ body.furnish-ui { background: #fff; }
 .getaway-announcement:is(:focus-visible,:hover) .getaway-announcement-link { text-decoration: underline; text-underline-offset: 3px; }
 @media (prefers-reduced-motion:no-preference) {
   @keyframes getaway-notice {
-    0%, 29% { transform: translateY(0); opacity: 1; }
-    33.33%, 96% { transform: translateY(-9px); opacity: 0; }
-    96.01% { transform: translateY(9px); opacity: 0; }
+    0%, 29.7% { transform: translateY(0); opacity: 1; }
+    31.4%, 98.1% { transform: translateY(-9px); opacity: 0; }
+    98.11% { transform: translateY(9px); opacity: 0; }
     100% { transform: translateY(0); opacity: 1; }
   }
   .getaway-bulletins span { animation: getaway-notice 13.5s ease-in-out infinite; }
@@ -539,3 +539,98 @@ body.furnish-ui { background: #fff; }
 @media (max-width:374px) {
   .ds-portal .getaway-access-dialog.w-auth-dialog { padding: 19px 16px; }
 }
+
+.w-site .w-property-showcase + .w-property-showcase { padding-top: clamp(29px, 3vw, 46px); }
+.w-site .w-showcase-header { min-height: 36px; }
+.w-site .w-showcase-header h2 { font-size: clamp(17px, 1.35vw, 22px); font-weight: 600; letter-spacing: -.035em; }
+.w-site .w-showcase-header button:disabled { opacity: .38; cursor: default; transform: none; }
+.w-site .w-property-strip { overscroll-behavior-x: contain; }
+@media(max-width: 760px){
+  .w-site .w-showcase-header { margin-bottom: 10px; }
+  .w-site .w-property-strip { margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; }
+  .w-site .w-property-strip .w-property-card { scroll-snap-stop: always; }
+}
+@media(max-width: 365px){
+  .w-site .w-showcase-header h2 { font-size: 16px; }
+  .w-site .w-showcase-header button { width: 32px; height: 32px; }
+}
+
+/* Use the saved account photo everywhere the member can open their profile. */
+.furnish-ui :is(.w-account-avatar,.dashboard-avatar,.w-account-initial,.w-profile-avatar) > [data-avatar] {
+  width: 100%; height: 100%; border-radius: 50%;
+}
+.furnish-ui .dashboard-avatar { padding: 0; }
+.w-account-identity { flex-wrap: wrap; }
+.w-account-identity .w-account-initial { width: 56px; height: 56px; flex: 0 0 auto; }
+.w-account-identity > div { flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; }
+.w-account-identity h1 { font-size: 21px; letter-spacing: -.04em; }
+.furnish-ui .getaway-mode-switch {
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  gap: 9px; background: #111a20; color: white; font-size: 14px; font-weight: 550;
+  min-height: 44px; padding: 0 18px; border-radius: 50px; border: none;
+  letter-spacing: -.02em; transition: transform .18s var(--glass-ease), background .18s;
+}
+.furnish-ui .getaway-mode-switch:hover { background: #263540; }
+.furnish-ui .getaway-mode-switch:active { transform: scale(.97); }
+.furnish-ui .getaway-mode-switch:disabled { cursor: progress; opacity: .7; }
+.w-account-menu .getaway-menu-switch { display: flex; align-items: center; gap: 9px; font-weight: 600; }
+.getaway-onboarding-card > main > p:nth-of-type(2) { margin-bottom: 22px; }
+.getaway-onboarding-card button[aria-pressed] { padding: 15px 17px; text-align: left; }
+.getaway-onboarding-card > main > div:last-of-type { margin-top: 14px; }
+@media (max-width: 540px) {
+  .w-account-identity .getaway-mode-switch { flex: 1 0 100%; }
+  .getaway-onboarding-card button[aria-pressed] { padding: 13px; }
+  .getaway-onboarding-card button[aria-pressed] small { line-height: 1.35; }
+}
+
+/* UIArc handles the image and its loading transition. The glyph is a separate layer. */
+.getaway-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  vertical-align: middle;
+  --radius-pill: 50%;
+  --border: transparent;
+  --surface-muted: transparent;
+  --duration-standard: 180ms;
+  --ease-enter: ease-out;
+}
+.furnish-ui :is(.w-account-avatar, .dashboard-avatar, .w-account-initial, .w-profile-avatar) .getaway-avatar > [role="img"] {
+  width: 100%;
+  height: 100%;
+}
+.getaway-avatar > svg[data-jiggicon] {
+  position: absolute;
+  inset: 20%;
+  width: 60%;
+  height: 60%;
+  pointer-events: none;
+}
+
+/* Glass icons have fixed materials. Give photo controls a light surface and
+   distinguish selection without changing the artwork inside the SVG. */
+.furnish-ui .w-header[data-hero=true] .w-menu-trigger,
+.furnish-ui .w-card-photo .w-save-heart {
+  background: rgb(255 255 255 / 85%);
+  box-shadow: inset 0 0 0 1px #ffffffb5, 0 1px 5px #0d1a2714;
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  border-radius: 50%;
+  filter: none;
+}
+.furnish-ui .w-card-photo .w-save-heart {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+.furnish-ui .w-card-photo .w-save-heart svg { width: 23px; height: 23px; }
+.furnish-ui :is(.w-card-photo .w-save-heart, .w-property-round-action)[aria-pressed=true] {
+  background: #fa617a;
+  box-shadow: inset 0 0 0 1px #ffffff60, 0 2px 8px #6f10262b;
+}
+.furnish-ui [data-jiggicon="star"][data-filled=false] { opacity: .25; }
+.furnish-ui .getaway-tabs a[aria-current] > svg { scale: 1.08; }
+.furnish-ui .w-showcase-header button > svg { width: 20px; height: 20px; }
+.furnish-ui .w-search-pill [data-jiggicon="search"] { width: 20px; height: 20px; }
+.furnish-ui .ds-checkbox:where([data-checked],[data-indeterminate]) [data-jiggicon] { width: 15px; height: 15px; }

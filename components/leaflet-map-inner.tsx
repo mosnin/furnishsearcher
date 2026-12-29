@@ -14,7 +14,7 @@ import {
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./public-experience/search.css";
-import { CaretLeft, CaretRight, X } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight, X } from "@/components/icons";
 import type { MapListing } from "./map-view";
 import { wrapLongitude } from "@/lib/geo";
 import type { Bounds, Point } from "@/lib/geo";

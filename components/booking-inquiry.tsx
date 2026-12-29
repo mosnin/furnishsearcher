@@ -2,7 +2,7 @@
 import { Suspense, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Popover } from "@base-ui/react/popover";
-import { CaretDown, Minus, Plus } from "@phosphor-icons/react";
+import { CaretDown, Minus, Plus } from "@/components/icons";
 import { DateRangeCalendar } from "@/components/public-experience/search-pill";
 import { parseDate } from "@/lib/search";
 

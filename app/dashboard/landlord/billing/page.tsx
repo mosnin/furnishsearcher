@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { useQuery, useAction, usePaginatedQuery } from "convex/react";
-import { CalendarBlank } from "@phosphor-icons/react";
+import { CalendarBlank } from "@/components/icons";
 import { api } from "@/convex/_generated/api";
 import { Id, Doc } from "@/convex/_generated/dataModel";
 import {

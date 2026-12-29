@@ -9,7 +9,7 @@ import {
   Toilet,
   WashingMachine,
   Wheelchair,
-} from "@phosphor-icons/react";
+} from "../components/icons";
 import { AMENITIES } from "../lib/search-options";
 import {
   amenityIcon,
@@ -25,6 +25,7 @@ vi.mock("@/components/auth/use-account", () => ({
   useAuthState: () => ({ authUserId: null, isLoaded: true }),
 }));
 // There is no vitest alias config; map the "@/" imports these modules use.
+vi.mock("@/components/icons", () => vi.importActual("../components/icons"));
 vi.mock("@/components/ui-system/primitives", () => ({
   Modal: () => null,
   Button: () => null,

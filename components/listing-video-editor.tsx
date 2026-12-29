@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAction, useQuery } from "convex/react";
 import { toast } from "sonner";
-import { FilmStrip, Trash, UploadSimple } from "@phosphor-icons/react";
+import { FilmStrip, Trash, UploadSimple } from "@/components/icons";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Button, Modal, Status } from "@/components/ui-system/primitives";

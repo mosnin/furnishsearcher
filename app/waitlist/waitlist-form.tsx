@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useAction } from "convex/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { CheckCircle } from "@phosphor-icons/react";
+import { CheckCircle } from "@/components/icons";
 import { api } from "@/convex/_generated/api";
 import { Turnstile, turnstileEnabled } from "@/components/turnstile";
 import { errorMessage } from "@/lib/errors";
@@ -77,7 +77,7 @@ export function WaitlistForm({ source = "direct" }: { source?: string }) {
     const owner = joined.role === "host";
     return (
       <div role="status" className="waitlist-done">
-        <CheckCircle size={54} weight="duotone" aria-hidden />
+        <CheckCircle size={54} aria-hidden />
         <h1 ref={confirmation} tabIndex={-1}>You’re on the list</h1>
         <p>We’ll use <strong>{joined.email}</strong> for Getaway updates.</p>
         <Link className="waitlist-action" href={owner ? "/list-your-property" : "/search"}>

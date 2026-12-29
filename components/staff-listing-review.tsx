@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "convex/react";
 import type { Id } from "@/convex/_generated/dataModel";
 import { api } from "@/convex/_generated/api";
-import { ArrowSquareOut, MapPin } from "@phosphor-icons/react";
+import { ArrowSquareOut, MapPin } from "@/components/icons";
 import {
   Button,
   Input,

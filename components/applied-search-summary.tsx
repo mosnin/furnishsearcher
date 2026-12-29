@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { X } from "@phosphor-icons/react";
+import { X } from "@/components/icons";
 import type { SearchFilters } from "../lib/search";
 import { buildSearchUrl } from "../lib/search";
 import { intentChips, removeChip } from "../lib/intent";
@@ -31,7 +31,7 @@ export function AppliedSearchSummary({
           onClick={() => onChange(removeChip(filters, chip.key))}
         >
           <span>{chip.label}</span>
-          <X size={13} weight="bold" aria-hidden="true" />
+          <X size={13} aria-hidden="true" />
         </button>
       ))}
       <Link

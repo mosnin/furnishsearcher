@@ -3,7 +3,7 @@ import { securityHeaders } from "./lib/security-headers";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  experimental: { optimizePackageImports: ["@phosphor-icons/react"] },
+  experimental: { optimizePackageImports: ["jiggicons-react", "@/components/icons"] },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [

@@ -54,7 +54,7 @@ export const get = query({
       (listing.landlordId === user._id ||
         (await publiclyVisible(ctx, listing)));
     let profilePath: string | null = null;
-    if (other?.role === "landlord") profilePath = `/landlords/${otherId}`;
+    if (other?.role === "landlord" && otherId === conv.landlordId) profilePath = `/landlords/${otherId}`;
     else if (other && (await canReadTraveler(ctx, otherId)))
       profilePath = `/travelers/${otherId}`;
     return {

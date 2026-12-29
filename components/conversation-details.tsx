@@ -1,8 +1,9 @@
 "use client";
+import { ProfileAvatar } from "@/components/profile-avatar";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery, usePaginatedQuery } from "convex/react";
-import { CaretDown, CaretUp } from "@phosphor-icons/react";
+import { CaretDown, CaretUp } from "@/components/icons";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { formatDate, formatStayDate } from "@/lib/utils";
@@ -123,13 +124,8 @@ export function ConversationDetails({
                   ) : (
                     <>
                       <div className="ds-context-person">
-                        {data.recipient.image && (
-                          <img
-                            src={data.recipient.image}
-                            alt=""
-                            className="ds-avatar"
-                          />
-                        )}
+                        <ProfileAvatar name={data.recipient.name}
+                          src={data.recipient.image ?? undefined} className="ds-avatar" aria-hidden />
                         <strong>{data.recipient.name}</strong>
                       </div>
                       {(data.recipient.city || data.recipient.state) && (

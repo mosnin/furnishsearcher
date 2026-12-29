@@ -19,11 +19,13 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Bed, Heart, Shield } from "@phosphor-icons/react";
+import { Bed, Heart, Shield } from "@/components/icons";
 import { toast } from "sonner";
 import { errorMessage } from "@/lib/errors";
 import { ListingSkeleton } from "./listing-skeleton";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { canChooseMode } from "@/lib/dashboard-access";
+import { WorkspaceSwitch } from "@/components/auth/workspace-switch";
+import { ProfileAvatar } from "@/components/profile-avatar";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { ListingVideo } from "@/components/listing-video";
 import {
@@ -126,7 +128,7 @@ export default function ListingClient({ id }: { id: string }) {
       return;
     }
     if (!convexUser || !listing) return;
-    if (convexUser.role !== "tenant") {
+    if (convexUser.role !== "tenant" && !convexUser.activeMode) {
       toast.error("Saving rentals requires a traveler account.");
       return;
     }
@@ -171,7 +173,7 @@ export default function ListingClient({ id }: { id: string }) {
       return;
     }
     if (!convexUser) return;
-    if (convexUser.role !== "tenant") {
+    if (convexUser.role !== "tenant" && !convexUser.activeMode) {
       toast.error(
         "Contacting owners about a stay requires a traveler account.",
       );
@@ -225,12 +227,6 @@ export default function ListingClient({ id }: { id: string }) {
 
   const landlordName = landlord?.name ?? "Property owner";
   const landlordAvatar = landlord?.avatar;
-  const landlordInitials = landlordName
-    .split(" ")
-    .map((n: string) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
 
   const similarListings = ((featuredListings ?? []) as ListingCardData[])
     .filter((l: ListingCardData) => l._id !== listing._id)
@@ -281,7 +277,7 @@ export default function ListingClient({ id }: { id: string }) {
                 <div className="w-property-action-buttons">
                   {listing.isPublic &&
                     !listing.canManage &&
-                    (!convexUser || convexUser.role === "tenant") && (
+                    (!convexUser || convexUser.role === "tenant" || !!convexUser.activeMode) && (
                       <button
                         aria-label={
                           displaySaved
@@ -301,7 +297,6 @@ export default function ListingClient({ id }: { id: string }) {
                       >
                         <Heart
                           size={20}
-                          weight={displaySaved ? "fill" : "regular"}
                         />
                       </button>
                     )}
@@ -336,12 +331,7 @@ export default function ListingClient({ id }: { id: string }) {
                 <p className="w-property-unit">{listing.unitName}</p>
               )}
               <div className="w-property-owner">
-                <Avatar className="w-property-owner-avatar">
-                  {landlordAvatar && (
-                    <AvatarImage src={landlordAvatar} alt={landlordName} />
-                  )}
-                  <AvatarFallback>{landlordInitials}</AvatarFallback>
-                </Avatar>
+                <ProfileAvatar name={landlordName} src={landlordAvatar} size="lg" className="w-property-owner-avatar" />
                 <div>
                   <Link href={`/landlords/${landlordId}`}>
                     Listed by {landlordName}
@@ -375,7 +365,7 @@ export default function ListingClient({ id }: { id: string }) {
                   <div className="w-property-room-grid">
                     {listing.details.rooms.map((room, i) => (
                       <article key={i}>
-                        <Bed size={26} weight="light" aria-hidden />
+                        <Bed size={26} aria-hidden />
                         <h3>{room.name}</h3>
                         <p>{room.beds}</p>
                       </article>
@@ -408,7 +398,7 @@ export default function ListingClient({ id }: { id: string }) {
                   amenities={amenities}
                   renderIcon={(name) => {
                     const Icon = amenityIcon(name);
-                    return <Icon size={22} weight="light" aria-hidden />;
+                    return <Icon size={22} aria-hidden />;
                   }}
                 />
               ) : (
@@ -559,7 +549,7 @@ export default function ListingClient({ id }: { id: string }) {
               </div>
               {listing.isPublic &&
               !listing.canManage &&
-              (!convexUser || convexUser.role === "tenant") ? (
+              (!convexUser || convexUser.role === "tenant" || !!convexUser.activeMode) ? (
                 <BookingInquiry
                   key={`${listing._id}:${convexUser?._id ?? "guest"}`}
                   listingId={listing._id}
@@ -568,6 +558,8 @@ export default function ListingClient({ id }: { id: string }) {
                   needsProfile={!!authUser && convexUser === null}
                   maxOccupancy={listing.maxOccupancy}
                 />
+              ) : !listing.canManage && convexUser?.role === "landlord" && canChooseMode(convexUser) ? (
+                <WorkspaceSwitch destination={`/listings/${id}`} />
               ) : (
                 <p className="w-property-muted">
                   {listing.canManage
@@ -582,7 +574,7 @@ export default function ListingClient({ id }: { id: string }) {
             </div>
             {listing.isPublic &&
               !listing.canManage &&
-              (!convexUser || convexUser.role === "tenant") && (
+              (!convexUser || convexUser.role === "tenant" || !!convexUser.activeMode) && (
                 <div className="w-property-contact">
                   <button
                     className="w-property-contact-button"

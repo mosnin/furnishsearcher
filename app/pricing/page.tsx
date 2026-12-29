@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CheckCircle } from "@phosphor-icons/react/dist/ssr";
+import { CheckCircle } from "@/components/icons";
 import {
   ContentActions,
   ContentFaq,

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
+import { ArrowUpRight } from "@/components/icons";
 import { CloudShader } from "@/components/ui/cloud-shader";
 
 const messages = [
@@ -20,7 +20,7 @@ export function AnnouncementBar() {
         {messages.map((message) => <span key={message}>{message}</span>)}
       </span>
       <span className="getaway-announcement-link">
-        Join the waitlist <ArrowUpRight size={14} weight="bold" aria-hidden />
+        Join the waitlist <ArrowUpRight size={14} aria-hidden />
       </span>
     </Link>
   );

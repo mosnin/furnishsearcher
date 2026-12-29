@@ -26,7 +26,7 @@ import {
   Wheelchair,
   WifiHigh,
   type Icon,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 
 /**
  * Phosphor icon for an amenity label. Owners can type their own labels

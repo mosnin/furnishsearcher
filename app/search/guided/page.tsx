@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Popover } from "@base-ui/react/popover";
 import { Switch } from "@base-ui/react/switch";
-import { ArrowLeft, Sparkle, X } from "@phosphor-icons/react";
+import { ArrowLeft, Sparkle, X } from "@/components/icons";
 import { api } from "@/convex/_generated/api";
 import {
   normalizeSearch,
@@ -331,7 +331,7 @@ function AccountSearch() {
                     onClick={() => setExcluded((keys) => [...keys, chip.key])}
                   >
                     <span>{chip.label}</span>
-                    <X size={13} weight="bold" aria-hidden="true" />
+                    <X size={13} aria-hidden="true" />
                   </button>
                 ))}
               </div>

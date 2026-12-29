@@ -1,3 +1,4 @@
+import { canTravel } from "./lib/accountRoles";
 import {
   paginationOptsValidator,
   paginationResultValidator,
@@ -28,7 +29,7 @@ export const account = query({
     const user = await requireUser(ctx),
       checkedAt = Date.now(),
       day = Math.floor(checkedAt / DAY) * DAY;
-    if (user.role !== "tenant") throw userError("A traveler account is required.");
+    if (!canTravel(user)) throw userError("A traveler account is required.");
     const [search, saved] = await Promise.all([
       ctx.db
         .query("savedSearches")
@@ -145,7 +146,7 @@ export const stays = query({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx),
       day = Math.floor(Date.now() / DAY) * DAY;
-    if (user.role !== "tenant") throw userError("A traveler account is required.");
+    if (!canTravel(user)) throw userError("A traveler account is required.");
     // The account's native day freezes the cursor range. Older windows remain
     // readable, but classification always uses today's native clock.
     const windowDay = args.windowDay ?? day;

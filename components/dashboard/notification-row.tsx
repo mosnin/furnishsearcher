@@ -10,7 +10,7 @@ import {
   FileText,
   Lifebuoy,
   Star,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import type { Doc } from "@/convex/_generated/dataModel";
 import {
   notificationTone,
@@ -48,7 +48,7 @@ export function NotificationRow({
   const content = (
     <>
       <span className="notification-icon" aria-hidden="true">
-        <Icon size={15} weight="fill" />
+        <Icon size={15} />
       </span>
       <span className="notification-copy">
         <strong>{row.title}</strong>

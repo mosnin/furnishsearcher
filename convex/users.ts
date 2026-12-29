@@ -1,4 +1,5 @@
-import {applyAccountRole} from "./lib/accountRoles";
+import { canChooseMode } from "../lib/dashboard-access";
+import { applyAccountRole, requireLiveSession } from "./lib/accountRoles";
 import {
   ACCOUNT_SUSPENDED,
   assertSubjectActive,
@@ -13,7 +14,7 @@ import { canonicalEmail } from "../lib/email-contact";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { billingMode } from "../lib/billing";
-import { identityPassed } from "./lib/publication";
+import { identityPassed, publiclyVisible } from "./lib/publication";
 import { v } from "convex/values";
 import { mutation, query, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
@@ -42,7 +43,11 @@ const accountStatus = (user: Doc<"users">) =>
 /** The signed-in account as the app shows it. Legacy and linking fields stay server-side. */
 async function accountView(ctx: QueryCtx | MutationCtx, user: Doc<"users">) {
   const view = withoutLegacyFields(await profileView(ctx, user));
-  return { ...view, phoneVerified: currentPhoneProof(user) };
+  return {
+    ...view,
+    role: user.role === "landlord" ? user.activeMode ?? user.role : user.role,
+    phoneVerified: currentPhoneProof(user),
+  };
 }
 
 function displayName(name: string, email: string) {
@@ -140,6 +145,40 @@ export const current = query({
     if (!identity) return null;
     const user = await findActiveUser(ctx, identity.subject);
     return user ? await accountView(ctx, user) : null;
+  },
+});
+
+// A personal workspace preference, never a general role assignment. The
+// caller is derived from a live session and cannot select another account.
+export const setWorkspace = mutation({
+  args: {
+    mode: v.union(v.literal("tenant"), v.literal("landlord")),
+    enableBoth: v.optional(v.boolean()),
+  },
+  returns: v.null(),
+  handler: async (ctx, { mode, enableBoth }) => {
+    const user = await requireUser(ctx);
+    if (!canChooseMode(user)) throw userError("This account is managed by an administrator.");
+    await requireLiveSession(ctx, user);
+    if (!user.activeMode && !enableBoth)
+      throw userError("Choose travel and hosting first.");
+    if (user.activeMode === mode) return null;
+    const enabling = !user.activeMode;
+    await ctx.db.patch(user._id, {
+      ...(enabling ? {
+        role: "landlord" as const,
+        accountTypePending: false,
+        accountTypeSelectedAt: Date.now(),
+        accountTypeChangedBy: user._id,
+      } : {}),
+      activeMode: mode,
+    });
+    await audit(ctx, {
+      actorId: user._id, targetType: "users", targetId: user._id,
+      action: enabling ? "workspace.enableBoth" : "workspace.switch",
+      detail: { from: user.activeMode ?? user.role, to: mode },
+    });
+    return null;
   },
 });
 
@@ -366,8 +405,20 @@ export const getPublicProfile = query({
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
     if (!user || !(await isActiveDoc(ctx, user))) return null;
-    if (user.role !== "landlord" && !(await canReadTraveler(ctx, user._id)))
-      return null;
+    // Enabling hosting alone must not make a traveler's profile public.
+    const privateProfile = user.role !== "landlord" || !!user.activeMode;
+    const travelerAccess = privateProfile && await canReadTraveler(ctx, user._id);
+    if (privateProfile && !travelerAccess) {
+      if (user.role !== "landlord") return null;
+      const homes = await ctx.db.query("listings")
+        .withIndex("by_owner_public_created", q => q.eq("landlordId", user._id).eq("status", "active"))
+        .order("desc").take(10);
+      let visible = false;
+      for (const home of homes) {
+        if (await publiclyVisible(ctx, home)) { visible = true; break; }
+      }
+      if (!visible) return null;
+    }
     const visible = await profileView(ctx, user);
     const identityVerified = await identityPassed(ctx, user);
     return {
@@ -376,8 +427,8 @@ export const getPublicProfile = query({
       displayName: user.displayName,
       avatar: visible.avatar,
       profilePhoto: visible.profilePhoto,
-      petInfo: user.petInfo,
-      petPhoto: visible.petPhoto,
+      petInfo: user.activeMode && !travelerAccess ? undefined : user.petInfo,
+      petPhoto: user.activeMode && !travelerAccess ? undefined : visible.petPhoto,
       city: user.city,
       state: user.state,
       occupation: user.occupation,

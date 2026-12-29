@@ -22,7 +22,7 @@ import {
   ClipboardText,
   ListChecks,
   GearSix,
-} from "@phosphor-icons/react";
+} from "../icons";
 export type DashboardRole = "tenant" | "landlord" | "admin";
 export const NOTIFICATIONS_HREF = "/dashboard/notifications";
 export const SETTINGS_HREF = "/dashboard/settings";

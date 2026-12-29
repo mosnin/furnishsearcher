@@ -1,5 +1,6 @@
+import { ProfileAvatar } from "@/components/profile-avatar";
 import type { ReactNode } from "react";
-import { SealCheck } from "@phosphor-icons/react";
+import { SealCheck } from "@/components/icons";
 
 const memberSince = (ms: number) =>
   new Date(ms).toLocaleDateString("en-US", {
@@ -19,7 +20,7 @@ export function initials(name: string) {
 }
 
 /**
- * Identity block for public owner and traveler profiles: photo or initials,
+ * Identity block for public owner and traveler profiles: photo or default avatar,
  * role label, name, facts, verification and anything extra (badges).
  */
 export function ProfileIdentity({
@@ -46,7 +47,7 @@ export function ProfileIdentity({
   return (
     <header className="w-profile-identity">
       <div className="w-profile-avatar" aria-hidden={!photo}>
-        {photo ? <img src={photo} alt={name} /> : <span>{initials(name)}</span>}
+        <ProfileAvatar name={name} src={photo ?? undefined} size="xl" />
       </div>
       <div className="w-profile-copy">
         <p className="w-profile-role">{role}</p>
@@ -63,7 +64,7 @@ export function ProfileIdentity({
         )}
         {verified && (
           <p className="w-profile-verified">
-            <SealCheck size={16} weight="fill" aria-hidden />
+            <SealCheck size={16} aria-hidden />
             {verified}
           </p>
         )}

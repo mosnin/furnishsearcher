@@ -9,7 +9,7 @@ import {
 } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { ArrowLeft, MapPin } from "@phosphor-icons/react";
+import { ArrowLeft, MapPin } from "@/components/icons";
 import {
   ActionLink,
   Button,

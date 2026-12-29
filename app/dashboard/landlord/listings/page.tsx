@@ -11,7 +11,7 @@ import {
   House,
   CaretDown,
   CaretUp,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { US_STATES } from "@/lib/locations";
@@ -402,7 +402,7 @@ function ListingRows({
                   />
                 }
               >
-                <DotsThree size={20} weight="bold" />
+                <DotsThree size={20} />
               </Menu.Trigger>
               <Menu.Portal>
                 <div className="furnish-ui ds-portal">

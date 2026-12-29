@@ -14,7 +14,7 @@ import {
   ListBullets,
   Columns,
   BookmarkSimple,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import { Switch } from "@base-ui/react/switch";
 import { toast } from "sonner";
 import { useRentalSearch } from "@/components/use-rental-search";

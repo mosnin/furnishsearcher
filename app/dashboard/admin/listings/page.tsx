@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMutation, usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { House, ArrowSquareOut, Trash } from "@phosphor-icons/react";
+import { House, ArrowSquareOut, Trash } from "@/components/icons";
 import { toast } from "sonner";
 import {
   PageHeader,

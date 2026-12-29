@@ -5,7 +5,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useMutation, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { toast } from "sonner";
-import { ArrowSquareOut, Plus } from "@phosphor-icons/react";
+import { ArrowSquareOut, Plus } from "@/components/icons";
 import { formatPrice, formatStayDate } from "@/lib/utils";
 import { buildSearchUrl, criteriaOnly } from "@/lib/search";
 import { errorMessage } from "@/lib/errors";

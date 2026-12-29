@@ -102,3 +102,28 @@ export const setup = internalMutation({
     };
   },
 });
+
+// Refresh only the original, unedited stock galleries in an existing preview.
+// Private uploads, modified listings and every non-preview environment are excluded.
+export const refreshGalleries = internalMutation({
+  args: { apply: v.boolean() },
+  handler: async (ctx, { apply }) => {
+    if (!globePreview) throw new Error("An isolated preview is required.");
+    let matched = 0;
+    for (const item of catalog.listings) {
+      const row = await ctx.db.query("listings")
+        .withIndex("by_publicId", q => q.eq("publicId", item.publicId)).unique();
+      if (!row || row.title !== item.title || row.createdAt !== item.createdAt) continue;
+      const original = fixtures.listings.find(sample => sample._id === item._id);
+      if (!original || JSON.stringify(row.photos) !== JSON.stringify(original.photos)) continue;
+      if (row.photoAssets && (row.photoAssets.length !== row.photos.length ||
+        row.photoAssets.some((p, i) => p.storageId || p.legacyUrl !== row.photos[i]))) continue;
+      matched++;
+      if (apply) await ctx.db.patch(row._id, {
+        photos: item.photos,
+        photoAssets: item.photos.map((legacyUrl, i) => ({ legacyUrl, caption: item.photoCaptions[i] })),
+      });
+    }
+    return { matched, updated: apply ? matched : 0 };
+  },
+});
