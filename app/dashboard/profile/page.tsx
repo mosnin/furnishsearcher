@@ -10,7 +10,7 @@ import { formatPrice, formatStayDate } from "@/lib/utils";
 import { buildSearchUrl, criteriaOnly } from "@/lib/search";
 import { errorMessage } from "@/lib/errors";
 import { PublicReviews } from "@/components/public-reviews";
-import { STATES } from "@/lib/cities";
+import { REGION_KEYS } from "@/lib/cities";
 import { ProfileImageEditor } from "@/components/profile-image-editor";
 import { OwnerPhoneSettings } from "@/components/listing-phone-contact";
 import PhoneVerifyDialog from "@/components/phone-verify-dialog";
@@ -398,21 +398,21 @@ function PersonalInfo({
               autoComplete="address-level2"
             />
           </Field>
-          <Field label="State">
+          <Field label="Country or US state">
             <select
               value={form.state}
               onChange={set("state")}
               className="w-full px-2.5"
             >
-              <option value="">Choose a state</option>
-              {STATES.map((state) => (
+              <option value="">Choose a country or US state</option>
+              {REGION_KEYS.map((state) => (
                 <option key={state} value={state}>
                   {state}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="ZIP code">
+          <Field label="Postal code">
             <Input
               value={form.zip}
               onChange={set("zip")}

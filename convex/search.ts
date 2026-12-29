@@ -274,6 +274,8 @@ export const listings = query({
     let ordered = source
       .order(filters.sort === "price_asc" ? "asc" : "desc")
       .filter((q) => q.neq(q.field("moderationHold"), true));
+    if (ready?.complete && filters.state)
+      ordered = ordered.filter(q => q.eq(q.field("searchState"), filters.state!));
     if (filters.minPrice !== undefined)
       ordered = ordered.filter((q) =>
         q.gte(q.field("price"), filters.minPrice!),

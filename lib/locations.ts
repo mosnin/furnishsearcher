@@ -1,3 +1,5 @@
+import countries from "./countries.json";
+
 export const US_STATES: Record<string, string> = {
   AL: "Alabama",
   AK: "Alaska",
@@ -52,16 +54,38 @@ export const US_STATES: Record<string, string> = {
   WY: "Wyoming",
 };
 
+// Keep the existing region field compatible with US state abbreviations.
+// Elsewhere the canonical country name avoids ambiguous codes such as CA.
+export const REGIONS: Record<string, string> = {
+  ...US_STATES,
+  ...Object.fromEntries(Object.values(countries)
+    .filter(name => name !== "United States" && name !== "Georgia")
+    .map(name => [name, name])),
+  "Georgia (country)": "Georgia (country)",
+};
+
+export function foldPlace(value: string) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+export const COUNTRY_ALIASES: Record<string, string> = {
+  uk: "United Kingdom", england: "United Kingdom", scotland: "United Kingdom",
+  wales: "United Kingdom", "great britain": "United Kingdom", britain: "United Kingdom",
+  uae: "United Arab Emirates", brasil: "Brazil", espana: "Spain", italia: "Italy",
+  deutschland: "Germany", nederland: "Netherlands", "the netherlands": "Netherlands",
+  "czech republic": "Czechia", turkey: "Türkiye", "new zealand": "New Zealand",
+};
+const regionKeys = new Map([
+  ...Object.entries(REGIONS).map(([key, value]) => [foldPlace(value), key] as const),
+  ...Object.entries(COUNTRY_ALIASES),
+]);
+
 export function normalizeState(value: string) {
   const text = value.trim();
-  if (US_STATES[text.toUpperCase()]) return text.toUpperCase();
-  return (
-    Object.entries(US_STATES).find(
-      ([, name]) => name.toLowerCase() === text.toLowerCase(),
-    )?.[0] ?? text.toUpperCase()
-  );
+  if (Object.hasOwn(US_STATES, text.toUpperCase())) return text.toUpperCase();
+  return regionKeys.get(foldPlace(text)) ?? text.toUpperCase();
 }
 
 export function normalizeCity(value: string) {
-  return value.trim().replace(/\s+/g, " ").toLowerCase();
+  return foldPlace(value);
 }

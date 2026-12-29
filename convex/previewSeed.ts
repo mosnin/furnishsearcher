@@ -1,10 +1,12 @@
 import { v } from "convex/values";
-import { internalMutation } from "./_generated/server";
+import { internalMutation, type MutationCtx } from "./_generated/server";
 import type { Id, Doc } from "./_generated/dataModel";
 import { buildSearchText } from "../lib/taxonomy";
+import { normalizeCity, normalizeState } from "../lib/locations";
 import { userSearchText } from "./lib/userSearch";
 import { globePreview } from "./lib/globePreview";
 import fixtures from "./demoSeedData.json";
+import destinations from "./previewDestinations.json";
 import catalog from "../vercel-preview/public-demo.json";
 
 // One-time setup for the isolated, empty preview. Called from the deployment
@@ -86,6 +88,7 @@ export const setup = internalMutation({
           : undefined,
       });
     }
+    await addDestinations(ctx, landlordId, true);
     const chosen = catalog.listings.find(
       (l) => l.title === "Austin Lakeside Retreat",
     );
@@ -125,5 +128,68 @@ export const refreshGalleries = internalMutation({
       });
     }
     return { matched, updated: apply ? matched : 0 };
+  },
+});
+
+// Insert the extra preview inventory only into the sample owner's catalog.
+// Repeated runs leave existing homes, owner edits and uploads untouched.
+async function addDestinations(ctx: MutationCtx, landlordId: Id<"users">, apply: boolean) {
+  if (!globePreview) throw new Error("An isolated preview is required.");
+  let missing = 0;
+  for (const [i, item] of destinations.entries()) {
+    const current = await ctx.db.query("listings")
+      .withIndex("by_publicId", q => q.eq("publicId", item.publicId)).unique();
+    if (current) continue;
+    missing++;
+    if (!apply) continue;
+    const { area, extras, ...home } = item;
+    const createdAt = 1793313800000 + i * 1000;
+    const place = {
+      city: home.city, state: home.state, zip: home.zip,
+      address: area + " · " + home.publicId,
+      mapLatitude: home.mapLatitude, mapLongitude: home.mapLongitude,
+      locationConfirmedAt: createdAt,
+    };
+    const amenities = ["WiFi", "Dedicated Workspace", "Washer/Dryer", "Kitchen",
+      "Parking", "Utilities Included", home.state === "OR" ? "Heating" : "Air Conditioning", ...extras];
+    const listing: Omit<Doc<"listings">, "_id" | "_creationTime"> = {
+      ...home, ...place, amenities, createdAt, landlordId,
+      unitName: "Entire home", unitNameKey: "entire home",
+      searchCity: normalizeCity(home.city), searchState: normalizeState(home.state),
+      searchText: buildSearchText({ ...home, amenities }),
+      photoAssets: home.photos.map((legacyUrl, index) => ({ legacyUrl, caption: home.title + " · " + (index + 1) })),
+      propertyLocationVersion: 1, locationGeneration: 1, revision: 1,
+      approvedRevision: 1, approvalStatus: "approved", publicationRequested: true,
+      status: "active", firstPublishedAt: createdAt, independentSpaceConfirmedAt: createdAt,
+      utilitiesIncluded: true, parkingIncluded: true, availableFrom: 1790812800000,
+      maxOccupancy: home.bedrooms * 2, minStay: 1, views: 0,
+      details: {
+        rooms: Array.from({ length: home.bedrooms }, (_, index) => ({
+          name: "Bedroom " + (index + 1), beds: index ? "Queen bed" : "King bed",
+        })),
+        facilities: [], fees: [], smoking: "prohibited",
+        rules: (home.petFriendly ? "Pets welcome." : "No pets.") + " No smoking.",
+      },
+    };
+    const primaryListingId = await ctx.db.insert("listings", listing);
+    const propertyGroupId = await ctx.db.insert("properties", {
+      ...place, createdAt, ownerId: landlordId, primaryListingId, unitCount: 1,
+      locationVersion: 1, approvedLocationVersion: 1, setupCompletedAt: createdAt,
+    });
+    await ctx.db.patch(primaryListingId, { propertyGroupId });
+  }
+  return { missing, added: apply ? missing : 0 };
+}
+
+export const extendDestinations = internalMutation({
+  args: { apply: v.boolean() },
+  handler: async (ctx, { apply }) => {
+    if (!globePreview) throw new Error("An isolated preview is required.");
+    const anchor = catalog.listings[0];
+    const original = await ctx.db.query("listings")
+      .withIndex("by_publicId", q => q.eq("publicId", anchor.publicId)).unique();
+    if (!original || original.createdAt !== anchor.createdAt || original.title !== anchor.title)
+      throw new Error("The original sample catalog is required.");
+    return addDestinations(ctx, original.landlordId, apply);
   },
 });

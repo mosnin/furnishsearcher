@@ -1,4 +1,4 @@
-import { normalizeCity, normalizeState, US_STATES } from "./locations";
+import { normalizeCity, normalizeState, REGIONS } from "./locations";
 import { AMENITIES, PROPERTY_TYPES } from "./search-options";
 import type { SearchFilters } from "./search";
 import { userError } from "../convex/lib/errors";
@@ -9,8 +9,8 @@ export function marketScope(city?: string, state?: string) {
   if (!city && !state) return "all";
   const c = normalizeCity(city ?? ""),
     s = normalizeState(state ?? "");
-  if (!c || c.length > 100 || !US_STATES[s] || /[\u0000-\u001f|]/.test(c))
-    throw userError("Choose a city and US state together.");
+  if (!c || c.length > 100 || !Object.hasOwn(REGIONS, s) || /[\u0000-\u001f|]/.test(c))
+    throw userError("Choose a city and its country or US state.");
   return `${s}|${c}`;
 }
 export const bedroomBucket = (n?: number) =>
@@ -44,7 +44,7 @@ export function demandShape(
 ): DemandShape {
   const city = filters.city?.trim().replace(/\s+/g, " "),
     state = filters.state ? normalizeState(filters.state) : undefined;
-  const hasCity = city && state && US_STATES[state];
+  const hasCity = city && state && REGIONS[state];
   const days =
     filters.moveIn === undefined
       ? undefined

@@ -1,4 +1,6 @@
-import { US_STATES } from "./locations";
+import { REGIONS, US_STATES, foldPlace } from "./locations";
+import countries from "./countries.json";
+import worldCities from "./world-cities.json";
 
 export type City = {
   name: string;
@@ -8,6 +10,16 @@ export type City = {
   lng: number;
   popular?: boolean;
 };
+
+// City names and rounded coordinates adapted from GeoNames (CC BY 4.0).
+// See docs/geography.md for attribution and the selection rules.
+const featured = new Set(["Barcelona", "Cape Town", "Dubai", "Lisbon", "London", "Mexico City",
+  "Paris", "Rio de Janeiro", "Sydney", "Tokyo", "Ubud", "Vancouver"]);
+const international: City[] = worldCities.map(([name, code, lat, lng]) => {
+  const country = code === "GE" ? "Georgia (country)" : countries[code as keyof typeof countries];
+  return { name: String(name), state: country, stateCode: country,
+    lat: Number(lat), lng: Number(lng), popular: featured.has(String(name)) };
+});
 
 export const TOP_CITIES: City[] = [
   { name: "San Diego", state: "California", stateCode: "CA", lat: 32.7157, lng: -117.1611, popular: true },
@@ -110,8 +122,18 @@ export const TOP_CITIES: City[] = [
   { name: "West Palm Beach", state: "Florida", stateCode: "FL", lat: 26.7153, lng: -80.0534 },
   { name: "Flagstaff", state: "Arizona", stateCode: "AZ", lat: 35.1983, lng: -111.6513 },
   { name: "Naples", state: "Florida", stateCode: "FL", lat: 26.1420, lng: -81.7948 },
+  { name: "Key Largo", state: "Florida", stateCode: "FL", lat: 25.102, lng: -80.432 },
+  { name: "Islamorada", state: "Florida", stateCode: "FL", lat: 24.926, lng: -80.632 },
+  { name: "Key West", state: "Florida", stateCode: "FL", lat: 24.556, lng: -81.794 },
+  { name: "Marathon", state: "Florida", stateCode: "FL", lat: 24.712, lng: -81.078 },
+  { name: "Rhododendron", state: "Oregon", stateCode: "OR", lat: 45.333, lng: -121.904 },
+  { name: "Welches", state: "Oregon", stateCode: "OR", lat: 45.344, lng: -121.967 },
+  { name: "Government Camp", state: "Oregon", stateCode: "OR", lat: 45.304, lng: -121.753 },
+  { name: "Brightwood", state: "Oregon", stateCode: "OR", lat: 45.366, lng: -122.02 },
+  ...international,
 ];
 
+export const REGION_KEYS = Object.keys(REGIONS).sort((a, b) => REGIONS[a].localeCompare(REGIONS[b]));
 export const STATES = Object.keys(US_STATES).sort();
 
 export function getCitiesByState(stateCode: string): City[] {
@@ -119,11 +141,11 @@ export function getCitiesByState(stateCode: string): City[] {
 }
 
 export function searchCities(query: string): City[] {
-  const q = query.toLowerCase();
+  const q = foldPlace(query);
   return TOP_CITIES.filter(
     (c) =>
-      c.name.toLowerCase().includes(q) ||
-      c.state.toLowerCase().includes(q) ||
+      foldPlace(c.name).includes(q) ||
+      foldPlace(c.state).includes(q) ||
       c.stateCode.toLowerCase().includes(q)
   );
 }

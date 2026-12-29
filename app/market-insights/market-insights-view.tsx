@@ -7,7 +7,7 @@ import { api } from "@/convex/_generated/api";
 import { ContentSection } from "@/components/public-page";
 import { formatPrice } from "@/lib/utils";
 import { marketScope, MIN_MARKET_CONTRIBUTORS, type Bucket } from "@/lib/market-insights";
-import { US_STATES } from "@/lib/locations";
+import { REGIONS } from "@/lib/locations";
 import { buildSearchUrl } from "@/lib/search";
 import { errorMessage } from "@/lib/errors";
 import { amenityLabel, propertyTypeLabel } from "@/lib/search-options";
@@ -92,7 +92,7 @@ export function MarketInsightsView() {
   const cities = useQuery(api.analytics.getPricesByCity, {});
   const supply = data?.supply;
   const searches = data?.demand.find((x) => x.kind === "search");
-  const title = selected.city ? `${selected.city}, ${selected.state}` : "All US markets";
+  const title = selected.city ? `${selected.city}, ${selected.state}` : "All markets";
 
   function choose(nextCity: string, nextState: string) {
     try {
@@ -102,7 +102,7 @@ export function MarketInsightsView() {
       setState(nextState);
       setError("");
     } catch (err) {
-      setError(errorMessage(err, "Choose a city and state."));
+      setError(errorMessage(err, "Choose a city and country or US state."));
     }
   }
 
@@ -128,10 +128,10 @@ export function MarketInsightsView() {
           />
         </label>
         <label className="ds-field">
-          <span>State</span>
+          <span>Country or US state</span>
           <select className="ds-input" value={state} onChange={(event) => setState(event.target.value)}>
-            <option value="">Select state</option>
-            {Object.entries(US_STATES).map(([code, name]) => (
+            <option value="">Select country or US state</option>
+            {Object.entries(REGIONS).map(([code, name]) => (
               <option key={code} value={code}>
                 {name}
               </option>
@@ -245,7 +245,7 @@ export function MarketInsightsView() {
 
       <ContentSection
         title="What is listed"
-        description="Supply is separate from requested preferences. Only publishable US rental spaces with a valid city and state are included."
+        description="Supply is separate from requested preferences. Only published homes with a valid city and region are included."
       >
         <div className="w-market-grid">
           <Breakdown

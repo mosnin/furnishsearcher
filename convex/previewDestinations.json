@@ -1,0 +1,1670 @@
+[
+  {
+    "publicId": "FS-270101",
+    "title": "Seagrape Beach House",
+    "description": "A rustic beach house tucked behind sea grapes in the Florida Keys. Exposed ceiling beams, a shaded porch and a hammock face the water. The second bedroom doubles as an office.",
+    "city": "Key Largo",
+    "state": "FL",
+    "zip": "33037",
+    "mapLatitude": 25.102,
+    "mapLongitude": -80.432,
+    "area": "Key Largo",
+    "propertyType": "House",
+    "bedrooms": 2,
+    "bathrooms": 1,
+    "price": 2850,
+    "tags": [
+      "florida-keys",
+      "beach",
+      "outdoor-space",
+      "rustic",
+      "waterfront",
+      "quiet"
+    ],
+    "photos": [
+      "/homes/19130094.jpg",
+      "/homes/34277703.jpg",
+      "/homes/11700056.jpg",
+      "/homes/18207740.jpg",
+      "/homes/2785216.jpg"
+    ],
+    "extras": [],
+    "petFriendly": true
+  },
+  {
+    "publicId": "FS-270102",
+    "title": "Palm Cottage on the Shore",
+    "description": "Follow the palms to the beach from this timber cottage. A screened dining porch catches the evening breeze. The kitchen has a gas range and plenty of room for a long stay.",
+    "city": "Islamorada",
+    "state": "FL",
+    "zip": "33036",
+    "mapLatitude": 24.926,
+    "mapLongitude": -80.632,
+    "area": "Islamorada",
+    "propertyType": "House",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 3150,
+    "tags": [
+      "florida-keys",
+      "beach",
+      "outdoor-space",
+      "rustic",
+      "cozy",
+      "waterfront"
+    ],
+    "photos": [
+      "/homes/14384535.jpg",
+      "/homes/34277710.jpg",
+      "/homes/6750152.jpg",
+      "/homes/6774009.jpg",
+      "/homes/31546925.jpg"
+    ],
+    "extras": [],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-270103",
+    "title": "Marathon House by the Dunes",
+    "description": "A bright beach house with three bedrooms, a full kitchen and a reading nook looking out toward the palms. Keep paddleboards and beach gear under the covered deck.",
+    "city": "Marathon",
+    "state": "FL",
+    "zip": "33050",
+    "mapLatitude": 24.712,
+    "mapLongitude": -81.078,
+    "area": "Marathon",
+    "propertyType": "House",
+    "bedrooms": 3,
+    "bathrooms": 2,
+    "price": 3600,
+    "tags": [
+      "florida-keys",
+      "beach",
+      "outdoor-space",
+      "modern",
+      "views"
+    ],
+    "photos": [
+      "/homes/8407001.jpg",
+      "/homes/41765596.jpg",
+      "/homes/6774022.jpg",
+      "/homes/25003360.jpg",
+      "/homes/2785216.jpg"
+    ],
+    "extras": [
+      "Balcony"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-270104",
+    "title": "Hibiscus Hideaway",
+    "description": "A quiet Key West bungalow with rustic woodwork, tropical greenery and a short path to the beach. A separate workspace fits a monitor and a laptop.",
+    "city": "Key West",
+    "state": "FL",
+    "zip": "33040",
+    "mapLatitude": 24.556,
+    "mapLongitude": -81.794,
+    "area": "Key West",
+    "propertyType": "House",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 2650,
+    "tags": [
+      "florida-keys",
+      "beach",
+      "outdoor-space",
+      "rustic",
+      "cozy",
+      "quiet"
+    ],
+    "photos": [
+      "/homes/26743268.jpg",
+      "/homes/6750152.jpg",
+      "/homes/34277710.jpg",
+      "/homes/18207740.jpg",
+      "/homes/29957213.jpg"
+    ],
+    "extras": [],
+    "petFriendly": true
+  },
+  {
+    "publicId": "FS-270105",
+    "title": "Blue Heron House",
+    "description": "A light-filled house with a breezy upper deck near the bay. Open the doors for crosswinds and watch the water over breakfast. Three bedrooms and a separate den make it easy to spread out.",
+    "city": "Key Largo",
+    "state": "FL",
+    "zip": "33037",
+    "mapLatitude": 25.123,
+    "mapLongitude": -80.414,
+    "area": "Key Largo",
+    "propertyType": "House",
+    "bedrooms": 3,
+    "bathrooms": 2,
+    "price": 3950,
+    "tags": [
+      "florida-keys",
+      "beach",
+      "outdoor-space",
+      "luxury",
+      "waterfront",
+      "views"
+    ],
+    "photos": [
+      "/homes/19219055.jpg",
+      "/homes/8407007.jpg",
+      "/homes/41765596.jpg",
+      "/homes/14746021.jpg",
+      "/homes/31546925.jpg"
+    ],
+    "extras": [
+      "Balcony"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-270106",
+    "title": "Cedar A-frame at Mount Hood",
+    "description": "A cozy A-frame cabin in the Oregon woods near Mount Hood. Sit by the wood stove after a day on the trails, or work from the window seat overlooking the trees.",
+    "city": "Rhododendron",
+    "state": "OR",
+    "zip": "97049",
+    "mapLatitude": 45.333,
+    "mapLongitude": -121.904,
+    "area": "Mount Hood",
+    "propertyType": "Cabin",
+    "bedrooms": 2,
+    "bathrooms": 1,
+    "price": 1975,
+    "tags": [
+      "mount-hood",
+      "forest",
+      "cozy",
+      "rustic",
+      "fireplace",
+      "mountain",
+      "quiet"
+    ],
+    "photos": [
+      "/homes/14611656.jpg",
+      "/homes/5784432.jpg",
+      "/homes/10759626.jpg",
+      "/homes/11434514.jpg",
+      "/homes/18033787.jpg"
+    ],
+    "extras": [],
+    "petFriendly": true
+  },
+  {
+    "publicId": "FS-270107",
+    "title": "Zigzag Creek Cabin",
+    "description": "A cabin in the woods with a creekside trail, a stone hearth and a long pine table. A separate bedroom at the back of the house stays quiet through the day.",
+    "city": "Welches",
+    "state": "OR",
+    "zip": "97067",
+    "mapLatitude": 45.344,
+    "mapLongitude": -121.967,
+    "area": "Mount Hood",
+    "propertyType": "Cabin",
+    "bedrooms": 2,
+    "bathrooms": 1,
+    "price": 2275,
+    "tags": [
+      "mount-hood",
+      "forest",
+      "cozy",
+      "fireplace",
+      "rustic",
+      "outdoor-space"
+    ],
+    "photos": [
+      "/homes/41961544.jpg",
+      "/homes/10380831.jpg",
+      "/homes/37491905.jpg",
+      "/homes/17314424.jpg",
+      "/homes/19977692.jpg"
+    ],
+    "extras": [],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-270108",
+    "title": "Fernwood Lodge",
+    "description": "Walk to the trailhead from a cozy cedar lodge. A boot room by the entrance, a fireplace and a deep sofa make this a comfortable base for an Oregon winter.",
+    "city": "Government Camp",
+    "state": "OR",
+    "zip": "97028",
+    "mapLatitude": 45.304,
+    "mapLongitude": -121.753,
+    "area": "Mount Hood",
+    "propertyType": "Cabin",
+    "bedrooms": 3,
+    "bathrooms": 2,
+    "price": 2780,
+    "tags": [
+      "mount-hood",
+      "forest",
+      "cozy",
+      "mountain",
+      "fireplace",
+      "winter"
+    ],
+    "photos": [
+      "/homes/11479862.jpg",
+      "/homes/20678530.jpg",
+      "/homes/13438765.jpg",
+      "/homes/3493805.jpg",
+      "/homes/17314424.jpg"
+    ],
+    "extras": [],
+    "petFriendly": true
+  },
+  {
+    "publicId": "FS-270109",
+    "title": "Alder Grove Retreat",
+    "description": "A quiet cabin among alders and firs. A covered front step looks into the forest and the desk sits by a south-facing window. Groceries are a short drive away in Welches.",
+    "city": "Brightwood",
+    "state": "OR",
+    "zip": "97011",
+    "mapLatitude": 45.366,
+    "mapLongitude": -122.02,
+    "area": "Mount Hood",
+    "propertyType": "Cabin",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 1840,
+    "tags": [
+      "mount-hood",
+      "forest",
+      "cozy",
+      "quiet",
+      "rustic"
+    ],
+    "photos": [
+      "/homes/5644485.jpg",
+      "/homes/11434514.jpg",
+      "/homes/10380831.jpg",
+      "/homes/13438765.jpg",
+      "/homes/18033787.jpg"
+    ],
+    "extras": [],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-270110",
+    "title": "The Pines at Sandy River",
+    "description": "Follow a private path through tall evergreens to a cozy red cabin with a wood-burning fireplace. There is a sheltered picnic area just outside.",
+    "city": "Welches",
+    "state": "OR",
+    "zip": "97067",
+    "mapLatitude": 45.334,
+    "mapLongitude": -121.95,
+    "area": "Mount Hood",
+    "propertyType": "Cabin",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 2390,
+    "tags": [
+      "mount-hood",
+      "forest",
+      "cozy",
+      "rustic",
+      "outdoor-space",
+      "fireplace"
+    ],
+    "photos": [
+      "/homes/30550409.jpg",
+      "/homes/20678530.jpg",
+      "/homes/37491905.jpg",
+      "/homes/7212851.jpg",
+      "/homes/3493805.jpg"
+    ],
+    "extras": [],
+    "petFriendly": true
+  },
+  {
+    "publicId": "FS-270111",
+    "title": "Brickell Bay Corner Residence",
+    "description": "A fully furnished two-bedroom apartment in downtown Brickell, Miami. Modern walnut cabinetry, floor-to-ceiling windows and a dedicated desk look out over the bay. The building has a gym and a pool.",
+    "city": "Miami",
+    "state": "FL",
+    "zip": "33131",
+    "mapLatitude": 25.761,
+    "mapLongitude": -80.19,
+    "area": "Brickell",
+    "propertyType": "Apartment",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 3350,
+    "tags": [
+      "brickell",
+      "modern",
+      "downtown",
+      "views",
+      "remote-work"
+    ],
+    "photos": [
+      "/homes/2030037.jpg",
+      "/homes/17674509.jpg",
+      "/homes/8135492.jpg",
+      "/homes/6436768.jpg",
+      "/homes/33664888.jpg"
+    ],
+    "extras": [
+      "Gym",
+      "Pool",
+      "Elevator",
+      "Balcony"
+    ],
+    "petFriendly": true
+  },
+  {
+    "publicId": "FS-270112",
+    "title": "Brickell Avenue Apartment",
+    "description": "A modern two-bedroom apartment with pale oak tones and a sunny dining area. Fully furnished and a short walk to the Metromover, restaurants and shops in Brickell.",
+    "city": "Miami",
+    "state": "FL",
+    "zip": "33131",
+    "mapLatitude": 25.764,
+    "mapLongitude": -80.193,
+    "area": "Brickell",
+    "propertyType": "Apartment",
+    "bedrooms": 2,
+    "bathrooms": 1,
+    "price": 2875,
+    "tags": [
+      "brickell",
+      "modern",
+      "downtown",
+      "minimalist",
+      "walkable"
+    ],
+    "photos": [
+      "/homes/19239905.jpg",
+      "/homes/6903161.jpg",
+      "/homes/6436768.jpg",
+      "/homes/12218259.jpg",
+      "/homes/33664887.jpg"
+    ],
+    "extras": [
+      "Elevator",
+      "Gym"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-270113",
+    "title": "Brickell Riverwalk Flat",
+    "description": "A fully furnished Brickell apartment with a modern open kitchen, two bedrooms and a river-facing balcony. There is a coworking lounge downstairs and secure bike storage.",
+    "city": "Miami",
+    "state": "FL",
+    "zip": "33131",
+    "mapLatitude": 25.769,
+    "mapLongitude": -80.194,
+    "area": "Brickell",
+    "propertyType": "Apartment",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 3775,
+    "tags": [
+      "brickell",
+      "modern",
+      "downtown",
+      "luxury",
+      "waterfront"
+    ],
+    "photos": [
+      "/homes/9494898.jpg",
+      "/homes/6436790.jpg",
+      "/homes/8135496.jpg",
+      "/homes/17674509.jpg",
+      "/homes/11677639.jpg"
+    ],
+    "extras": [
+      "Elevator",
+      "Pool",
+      "Balcony"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-270114",
+    "title": "Aster on Brickell Key",
+    "description": "An upscale waterfront condo on Brickell Key in Miami. Polished marble floors run through the living and dining spaces. Take in bay views from the terrace or swim in the residents’ pool.",
+    "city": "Miami",
+    "state": "FL",
+    "zip": "33131",
+    "mapLatitude": 25.766,
+    "mapLongitude": -80.184,
+    "area": "Brickell Key",
+    "propertyType": "Condo",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 4350,
+    "tags": [
+      "brickell",
+      "modern",
+      "downtown",
+      "luxury",
+      "marble-floors",
+      "waterfront",
+      "views"
+    ],
+    "photos": [
+      "/homes/6899354.jpg",
+      "/homes/6987720.jpg",
+      "/homes/6903161.jpg",
+      "/homes/17674509.jpg",
+      "/homes/37089476.jpg"
+    ],
+    "extras": [
+      "Gym",
+      "Elevator",
+      "Balcony",
+      "Pool",
+      "Doorman"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-270115",
+    "title": "Biscayne Bay Marble Suite",
+    "description": "An elegant high-rise condo in Brickell with marble flooring, a quiet bedroom and a private balcony facing the bay. The lobby is staffed and the gym is open around the clock.",
+    "city": "Miami",
+    "state": "FL",
+    "zip": "33131",
+    "mapLatitude": 25.758,
+    "mapLongitude": -80.191,
+    "area": "Brickell",
+    "propertyType": "Condo",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 3450,
+    "tags": [
+      "brickell",
+      "modern",
+      "downtown",
+      "luxury",
+      "marble-floors",
+      "views"
+    ],
+    "photos": [
+      "/homes/6436790.jpg",
+      "/homes/6436768.jpg",
+      "/homes/5998120.jpg",
+      "/homes/28962832.jpg",
+      "/homes/17674509.jpg"
+    ],
+    "extras": [
+      "Gym",
+      "Elevator",
+      "Balcony",
+      "Doorman"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-270116",
+    "title": "Brickell City Centre Suite",
+    "description": "A furnished two-bedroom condo near Brickell City Centre. Light floods the living space and glints off the marble floors. Both bedrooms have blackout shades and generous storage.",
+    "city": "Miami",
+    "state": "FL",
+    "zip": "33131",
+    "mapLatitude": 25.767,
+    "mapLongitude": -80.196,
+    "area": "Brickell",
+    "propertyType": "Condo",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 3995,
+    "tags": [
+      "brickell",
+      "modern",
+      "downtown",
+      "luxury",
+      "marble-floors",
+      "walkable"
+    ],
+    "photos": [
+      "/homes/6987720.jpg",
+      "/homes/8135496.jpg",
+      "/homes/8135492.jpg",
+      "/homes/11677639.jpg",
+      "/homes/12218259.jpg"
+    ],
+    "extras": [
+      "Gym",
+      "Elevator",
+      "Pool"
+    ],
+    "petFriendly": true
+  },
+  {
+    "publicId": "FS-280101",
+    "title": "Marina Promenade",
+    "description": "Sunset views over the marina from a furnished corner apartment. A full-size desk sits beside the glass doors to the balcony.",
+    "city": "Dubai",
+    "state": "United Arab Emirates",
+    "zip": "00000",
+    "mapLatitude": 25.081,
+    "mapLongitude": 55.138,
+    "area": "Dubai Marina",
+    "propertyType": "Apartment",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 3150,
+    "tags": [
+      "dubai-marina",
+      "waterfront",
+      "views",
+      "modern",
+      "remote-work"
+    ],
+    "photos": [
+      "/homes/40707558.jpg",
+      "/homes/7195739.jpg",
+      "/homes/33693815.jpg",
+      "/homes/8082195.jpg",
+      "/homes/20713560.jpg"
+    ],
+    "extras": [
+      "Balcony",
+      "Gym",
+      "Pool"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280102",
+    "title": "Jumeirah Sky Loft",
+    "description": "An open-plan loft with high windows overlooking the water. A quiet sleeping alcove sits behind sliding oak panels.",
+    "city": "Dubai",
+    "state": "United Arab Emirates",
+    "zip": "00000",
+    "mapLatitude": 25.0854,
+    "mapLongitude": 55.1333,
+    "area": "Dubai Marina",
+    "propertyType": "Loft",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 2680,
+    "tags": [
+      "dubai-marina",
+      "downtown",
+      "luxury",
+      "views"
+    ],
+    "photos": [
+      "/homes/40134484.jpg",
+      "/homes/20348123.jpg",
+      "/homes/7749046.jpg",
+      "/homes/12329135.jpg",
+      "/homes/20713560.jpg"
+    ],
+    "extras": [
+      "Gym",
+      "Pool"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280103",
+    "title": "Ocean Heights Residence",
+    "description": "Polished marble floors, two private suites and a long balcony above Dubai Marina. Walk to the tram and the waterfront cafés.",
+    "city": "Dubai",
+    "state": "United Arab Emirates",
+    "zip": "00000",
+    "mapLatitude": 25.0772,
+    "mapLongitude": 55.1433,
+    "area": "Dubai Marina",
+    "propertyType": "Condo",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 3920,
+    "tags": [
+      "dubai-marina",
+      "luxury",
+      "modern",
+      "views",
+      "marble-floors"
+    ],
+    "photos": [
+      "/homes/6920439.jpg",
+      "/homes/6908565.jpg",
+      "/homes/36411723.jpg",
+      "/homes/10919431.jpg",
+      "/homes/20713560.jpg"
+    ],
+    "extras": [
+      "Balcony",
+      "Gym",
+      "Pool"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280104",
+    "title": "El Born Artist’s Loft",
+    "description": "Tall windows light a long table in this converted workshop in El Born. Walk to the market or the park in a few minutes.",
+    "city": "Barcelona",
+    "state": "Spain",
+    "zip": "08003",
+    "mapLatitude": 41.382,
+    "mapLongitude": 2.183,
+    "area": "El Born",
+    "propertyType": "Loft",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 1950,
+    "tags": [
+      "el-born",
+      "industrial",
+      "historic",
+      "walkable"
+    ],
+    "photos": [
+      "/homes/29252605.jpg",
+      "/homes/39017406.jpg",
+      "/homes/6817183.jpg",
+      "/homes/20276493.jpg",
+      "/homes/15193927.jpg"
+    ],
+    "extras": [],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280105",
+    "title": "Passeig del Born",
+    "description": "A colorful dining room and two quiet bedrooms above a pedestrian lane. Both bedrooms have shutters and a view of the courtyard.",
+    "city": "Barcelona",
+    "state": "Spain",
+    "zip": "08003",
+    "mapLatitude": 41.3864,
+    "mapLongitude": 2.1783,
+    "area": "El Born",
+    "propertyType": "Apartment",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 2625,
+    "tags": [
+      "el-born",
+      "modern",
+      "walkable",
+      "historic"
+    ],
+    "photos": [
+      "/homes/5417293.jpg",
+      "/homes/7045356.jpg",
+      "/homes/14613397.jpg",
+      "/homes/33599113.jpg",
+      "/homes/15193927.jpg"
+    ],
+    "extras": [
+      "Balcony"
+    ],
+    "petFriendly": true
+  },
+  {
+    "publicId": "FS-280106",
+    "title": "Ciutadella Garden Flat",
+    "description": "Indoor plants and a shaded terrace frame a slow morning near Parc de la Ciutadella. The kitchen opens onto a small courtyard.",
+    "city": "Barcelona",
+    "state": "Spain",
+    "zip": "08003",
+    "mapLatitude": 41.3782,
+    "mapLongitude": 2.1883,
+    "area": "El Born",
+    "propertyType": "Apartment",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 1820,
+    "tags": [
+      "el-born",
+      "cozy",
+      "quiet",
+      "outdoor-space"
+    ],
+    "photos": [
+      "/homes/5792855.jpg",
+      "/homes/7166645.jpg",
+      "/homes/4008334.jpg",
+      "/homes/6957081.jpg",
+      "/homes/15193927.jpg"
+    ],
+    "extras": [
+      "Balcony"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280107",
+    "title": "Roma Norte Courtyard",
+    "description": "A leafy courtyard, colorful tiles and a window seat for reading. Coffee shops and the weekend market are a short walk away.",
+    "city": "Mexico City",
+    "state": "Mexico",
+    "zip": "06700",
+    "mapLatitude": 19.418,
+    "mapLongitude": -99.162,
+    "area": "Roma Norte",
+    "propertyType": "Apartment",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 1650,
+    "tags": [
+      "roma-norte",
+      "boho",
+      "cozy",
+      "walkable"
+    ],
+    "photos": [
+      "/homes/27365268.jpg",
+      "/homes/7195739.jpg",
+      "/homes/34574606.jpg",
+      "/homes/8082195.jpg",
+      "/homes/32044085.jpg"
+    ],
+    "extras": [],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280108",
+    "title": "Orizaba House",
+    "description": "A restored home with a shaded central patio in Roma Norte. A second bedroom opens onto the garden.",
+    "city": "Mexico City",
+    "state": "Mexico",
+    "zip": "06700",
+    "mapLatitude": 19.4224,
+    "mapLongitude": -99.1667,
+    "area": "Roma Norte",
+    "propertyType": "House",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 2380,
+    "tags": [
+      "roma-norte",
+      "historic",
+      "outdoor-space",
+      "families"
+    ],
+    "photos": [
+      "/homes/41200063.jpg",
+      "/homes/20348123.jpg",
+      "/homes/33693815.jpg",
+      "/homes/12329135.jpg",
+      "/homes/32044085.jpg"
+    ],
+    "extras": [],
+    "petFriendly": true
+  },
+  {
+    "publicId": "FS-280109",
+    "title": "Álvaro Obregón Loft",
+    "description": "Exposed brick and high windows surround a desk and a long dining table. The bedroom faces a quiet lane behind Avenida Álvaro Obregón.",
+    "city": "Mexico City",
+    "state": "Mexico",
+    "zip": "06700",
+    "mapLatitude": 19.4142,
+    "mapLongitude": -99.1567,
+    "area": "Roma Norte",
+    "propertyType": "Loft",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 1700,
+    "tags": [
+      "roma-norte",
+      "industrial",
+      "downtown",
+      "remote-work"
+    ],
+    "photos": [
+      "/homes/6077367.jpg",
+      "/homes/6908565.jpg",
+      "/homes/7749046.jpg",
+      "/homes/10919431.jpg",
+      "/homes/32044085.jpg"
+    ],
+    "extras": [],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280110",
+    "title": "West End Parkside",
+    "description": "Two bedrooms and a broad window over the treetops of the West End. Stanley Park and the seawall are close by.",
+    "city": "Vancouver",
+    "state": "Canada",
+    "zip": "V6G 1C3",
+    "mapLatitude": 49.289,
+    "mapLongitude": -123.138,
+    "area": "West End",
+    "propertyType": "Condo",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 2900,
+    "tags": [
+      "modern",
+      "views",
+      "mountain",
+      "quiet"
+    ],
+    "photos": [
+      "/homes/7339157.jpg",
+      "/homes/39017406.jpg",
+      "/homes/36411723.jpg",
+      "/homes/20276493.jpg",
+      "/homes/11455843.jpg"
+    ],
+    "extras": [
+      "Gym",
+      "Elevator"
+    ],
+    "petFriendly": true
+  },
+  {
+    "publicId": "FS-280111",
+    "title": "English Bay Retreat",
+    "description": "A comfortable home near the beach with a reading chair by the window. A fold-down desk leaves room for dinner for four.",
+    "city": "Vancouver",
+    "state": "Canada",
+    "zip": "V6G 1C3",
+    "mapLatitude": 49.2934,
+    "mapLongitude": -123.1427,
+    "area": "West End",
+    "propertyType": "Apartment",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 2190,
+    "tags": [
+      "cozy",
+      "beach",
+      "walkable"
+    ],
+    "photos": [
+      "/homes/34579925.jpg",
+      "/homes/7045356.jpg",
+      "/homes/6817183.jpg",
+      "/homes/33599113.jpg",
+      "/homes/11455843.jpg"
+    ],
+    "extras": [],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280112",
+    "title": "Denman Street Studio",
+    "description": "Compact furnished studio with built-in storage and a bright workstation. Walk to groceries and the bus downtown.",
+    "city": "Vancouver",
+    "state": "Canada",
+    "zip": "V6G 1C3",
+    "mapLatitude": 49.2852,
+    "mapLongitude": -123.1327,
+    "area": "West End",
+    "propertyType": "Studio",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 1825,
+    "tags": [
+      "minimalist",
+      "remote-work",
+      "downtown"
+    ],
+    "photos": [
+      "/homes/33537442.jpg",
+      "/homes/7166645.jpg",
+      "/homes/14613397.jpg",
+      "/homes/6957081.jpg",
+      "/homes/11455843.jpg"
+    ],
+    "extras": [],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280113",
+    "title": "Marais Window Seat",
+    "description": "Tall windows and original parquet floors in Le Marais. A small marble table sits beside the window and the bedroom overlooks the courtyard.",
+    "city": "Paris",
+    "state": "France",
+    "zip": "75003",
+    "mapLatitude": 48.862,
+    "mapLongitude": 2.362,
+    "area": "Le Marais",
+    "propertyType": "Apartment",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 2480,
+    "tags": [
+      "le-marais",
+      "historic",
+      "cozy",
+      "walkable"
+    ],
+    "photos": [
+      "/homes/19866420.jpg",
+      "/homes/7195739.jpg",
+      "/homes/4008334.jpg",
+      "/homes/8082195.jpg",
+      "/homes/16823627.jpg"
+    ],
+    "extras": [
+      "Balcony"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280114",
+    "title": "Rue de Bretagne Loft",
+    "description": "A former print studio with original beams, two bedrooms and a generous kitchen. The long worktable is lit by skylights.",
+    "city": "Paris",
+    "state": "France",
+    "zip": "75003",
+    "mapLatitude": 48.8664,
+    "mapLongitude": 2.3573,
+    "area": "Le Marais",
+    "propertyType": "Loft",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 3480,
+    "tags": [
+      "le-marais",
+      "historic",
+      "industrial",
+      "remote-work"
+    ],
+    "photos": [
+      "/homes/5824894.jpg",
+      "/homes/20348123.jpg",
+      "/homes/34574606.jpg",
+      "/homes/12329135.jpg",
+      "/homes/16823627.jpg"
+    ],
+    "extras": [],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280115",
+    "title": "Studio des Archives",
+    "description": "A white oak kitchen, bistro table and full-size bed tucked into a courtyard studio. A short walk to Musée Picasso.",
+    "city": "Paris",
+    "state": "France",
+    "zip": "75003",
+    "mapLatitude": 48.8582,
+    "mapLongitude": 2.3673,
+    "area": "Le Marais",
+    "propertyType": "Studio",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 1870,
+    "tags": [
+      "le-marais",
+      "minimalist",
+      "quiet"
+    ],
+    "photos": [
+      "/homes/19991832.jpg",
+      "/homes/6908565.jpg",
+      "/homes/33693815.jpg",
+      "/homes/10919431.jpg",
+      "/homes/16823627.jpg"
+    ],
+    "extras": [],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280116",
+    "title": "Bondi Beach Terrace",
+    "description": "Glass doors open to a wide terrace a few blocks from Bondi Beach. Two bedrooms and an outdoor table make it easy to share.",
+    "city": "Sydney",
+    "state": "Australia",
+    "zip": "2026",
+    "mapLatitude": -33.891,
+    "mapLongitude": 151.271,
+    "area": "Bondi",
+    "propertyType": "Apartment",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 3240,
+    "tags": [
+      "bondi",
+      "modern",
+      "beach",
+      "outdoor-space",
+      "views"
+    ],
+    "photos": [
+      "/homes/7377669.jpg",
+      "/homes/39017406.jpg",
+      "/homes/7749046.jpg",
+      "/homes/20276493.jpg",
+      "/homes/35220484.jpg"
+    ],
+    "extras": [
+      "Balcony"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280117",
+    "title": "Gould Street Hideaway",
+    "description": "A quiet beach studio on a side street behind the shops. Make breakfast in the kitchenette before walking to the coastal path.",
+    "city": "Sydney",
+    "state": "Australia",
+    "zip": "2026",
+    "mapLatitude": -33.8866,
+    "mapLongitude": 151.2663,
+    "area": "Bondi",
+    "propertyType": "Studio",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 2070,
+    "tags": [
+      "bondi",
+      "beach",
+      "quiet",
+      "cozy"
+    ],
+    "photos": [
+      "/homes/30554297.jpg",
+      "/homes/7045356.jpg",
+      "/homes/36411723.jpg",
+      "/homes/33599113.jpg",
+      "/homes/35220484.jpg"
+    ],
+    "extras": [],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280118",
+    "title": "North Bondi House",
+    "description": "A three-bedroom beach home with a private garden. Keep surfboards by the outdoor shower and gather on the deck for dinner.",
+    "city": "Sydney",
+    "state": "Australia",
+    "zip": "2026",
+    "mapLatitude": -33.8948,
+    "mapLongitude": 151.2763,
+    "area": "Bondi",
+    "propertyType": "House",
+    "bedrooms": 3,
+    "bathrooms": 2,
+    "price": 3890,
+    "tags": [
+      "bondi",
+      "beach",
+      "families",
+      "outdoor-space"
+    ],
+    "photos": [
+      "/homes/34242414.jpg",
+      "/homes/7166645.jpg",
+      "/homes/6817183.jpg",
+      "/homes/6957081.jpg",
+      "/homes/35220484.jpg"
+    ],
+    "extras": [],
+    "petFriendly": true
+  },
+  {
+    "publicId": "FS-280119",
+    "title": "Notting Hill Garden Flat",
+    "description": "A light-filled flat with bookshelves, a small garden and two double bedrooms near Portobello Road. The kitchen has a breakfast table for four.",
+    "city": "London",
+    "state": "United Kingdom",
+    "zip": "W11 2BQ",
+    "mapLatitude": 51.513,
+    "mapLongitude": -0.203,
+    "area": "Notting Hill",
+    "propertyType": "Apartment",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 3420,
+    "tags": [
+      "notting-hill",
+      "historic",
+      "cozy",
+      "quiet",
+      "outdoor-space"
+    ],
+    "photos": [
+      "/homes/34579932.jpg",
+      "/homes/7195739.jpg",
+      "/homes/14613397.jpg",
+      "/homes/8082195.jpg",
+      "/homes/32666094.jpg"
+    ],
+    "extras": [
+      "Dishwasher"
+    ],
+    "petFriendly": true
+  },
+  {
+    "publicId": "FS-280120",
+    "title": "Portobello Mews",
+    "description": "A two-level mews house on a cobbled lane near the market. The ground floor opens into a large kitchen with a family dining table.",
+    "city": "London",
+    "state": "United Kingdom",
+    "zip": "W11 2BQ",
+    "mapLatitude": 51.5174,
+    "mapLongitude": -0.2077,
+    "area": "Notting Hill",
+    "propertyType": "Townhouse",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 3960,
+    "tags": [
+      "notting-hill",
+      "historic",
+      "walkable",
+      "families"
+    ],
+    "photos": [
+      "/homes/20411302.jpg",
+      "/homes/20348123.jpg",
+      "/homes/4008334.jpg",
+      "/homes/12329135.jpg",
+      "/homes/32666094.jpg"
+    ],
+    "extras": [],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280121",
+    "title": "Ladbroke Grove Studio",
+    "description": "A deep sofa, a full kitchen and a writing desk face a quiet street. The Tube station is just around the corner.",
+    "city": "London",
+    "state": "United Kingdom",
+    "zip": "W11 2BQ",
+    "mapLatitude": 51.5092,
+    "mapLongitude": -0.1977,
+    "area": "Notting Hill",
+    "propertyType": "Studio",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 2220,
+    "tags": [
+      "notting-hill",
+      "cozy",
+      "remote-work",
+      "walkable"
+    ],
+    "photos": [
+      "/homes/30386991.jpg",
+      "/homes/6908565.jpg",
+      "/homes/34574606.jpg",
+      "/homes/10919431.jpg",
+      "/homes/32666094.jpg"
+    ],
+    "extras": [],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280122",
+    "title": "Frangipani Pool Villa",
+    "description": "A private pool surrounded by tropical plants outside Ubud. Both bedrooms face the garden and the covered terrace stays shady all afternoon.",
+    "city": "Ubud",
+    "state": "Indonesia",
+    "zip": "80571",
+    "mapLatitude": -8.51,
+    "mapLongitude": 115.264,
+    "area": "Ubud",
+    "propertyType": "House",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 2180,
+    "tags": [
+      "bali",
+      "luxury",
+      "outdoor-space",
+      "quiet"
+    ],
+    "photos": [
+      "/homes/19570521.jpg",
+      "/homes/39017406.jpg",
+      "/homes/33693815.jpg",
+      "/homes/20276493.jpg",
+      "/homes/35428411.jpg"
+    ],
+    "extras": [
+      "Pool"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280123",
+    "title": "Bamboo Garden Villa",
+    "description": "A private villa with a plunge pool, woven shades and an outdoor dining space. Follow a footpath to the rice terraces.",
+    "city": "Ubud",
+    "state": "Indonesia",
+    "zip": "80571",
+    "mapLatitude": -8.5056,
+    "mapLongitude": 115.2593,
+    "area": "Ubud",
+    "propertyType": "House",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 1590,
+    "tags": [
+      "bali",
+      "rustic",
+      "cozy",
+      "outdoor-space"
+    ],
+    "photos": [
+      "/homes/2480608.jpg",
+      "/homes/7045356.jpg",
+      "/homes/7749046.jpg",
+      "/homes/33599113.jpg",
+      "/homes/35428411.jpg"
+    ],
+    "extras": [
+      "Pool"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280124",
+    "title": "Palm Court Guesthouse",
+    "description": "Settle into a detached guesthouse with a garden desk and covered patio. There is a shared pool beyond the palms.",
+    "city": "Ubud",
+    "state": "Indonesia",
+    "zip": "80571",
+    "mapLatitude": -8.5138,
+    "mapLongitude": 115.2693,
+    "area": "Ubud",
+    "propertyType": "Guesthouse",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 1160,
+    "tags": [
+      "bali",
+      "quiet",
+      "remote-work",
+      "outdoor-space"
+    ],
+    "photos": [
+      "/homes/8159777.jpg",
+      "/homes/7166645.jpg",
+      "/homes/36411723.jpg",
+      "/homes/6957081.jpg",
+      "/homes/35428411.jpg"
+    ],
+    "extras": [
+      "Pool"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280125",
+    "title": "Ipanema Beach House",
+    "description": "A bright two-bedroom house just back from the sand in Ipanema. A hammock hangs between the palm trees in the private courtyard.",
+    "city": "Rio de Janeiro",
+    "state": "Brazil",
+    "zip": "22420-003",
+    "mapLatitude": -22.985,
+    "mapLongitude": -43.205,
+    "area": "Ipanema",
+    "propertyType": "House",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 2490,
+    "tags": [
+      "ipanema",
+      "beach",
+      "outdoor-space",
+      "modern"
+    ],
+    "photos": [
+      "/homes/34053607.jpg",
+      "/homes/7195739.jpg",
+      "/homes/6817183.jpg",
+      "/homes/8082195.jpg",
+      "/homes/7443801.jpg"
+    ],
+    "extras": [],
+    "petFriendly": true
+  },
+  {
+    "publicId": "FS-280126",
+    "title": "Garcia d’Ávila Apartment",
+    "description": "Floor-to-ceiling doors frame an open-air breakfast spot near the beach. The kitchen is fully equipped for a longer stay.",
+    "city": "Rio de Janeiro",
+    "state": "Brazil",
+    "zip": "22420-003",
+    "mapLatitude": -22.9806,
+    "mapLongitude": -43.2097,
+    "area": "Ipanema",
+    "propertyType": "Apartment",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 1710,
+    "tags": [
+      "ipanema",
+      "beach",
+      "walkable",
+      "modern"
+    ],
+    "photos": [
+      "/homes/40271967.jpg",
+      "/homes/20348123.jpg",
+      "/homes/14613397.jpg",
+      "/homes/12329135.jpg",
+      "/homes/7443801.jpg"
+    ],
+    "extras": [
+      "Balcony"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280127",
+    "title": "Lagoa View Studio",
+    "description": "A compact studio with a deep window seat, a wide view toward the lagoon and a kitchen made for slow mornings.",
+    "city": "Rio de Janeiro",
+    "state": "Brazil",
+    "zip": "22420-003",
+    "mapLatitude": -22.9888,
+    "mapLongitude": -43.1997,
+    "area": "Ipanema",
+    "propertyType": "Studio",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 1370,
+    "tags": [
+      "ipanema",
+      "views",
+      "waterfront",
+      "cozy"
+    ],
+    "photos": [
+      "/homes/10753619.jpg",
+      "/homes/6908565.jpg",
+      "/homes/4008334.jpg",
+      "/homes/10919431.jpg",
+      "/homes/7443801.jpg"
+    ],
+    "extras": [],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280128",
+    "title": "Príncipe Real Balcony",
+    "description": "Tall French doors lead onto a balcony looking over tiled rooftops. Two bedrooms sit at the quiet back of this Príncipe Real apartment.",
+    "city": "Lisbon",
+    "state": "Portugal",
+    "zip": "1200-288",
+    "mapLatitude": 38.714,
+    "mapLongitude": -9.148,
+    "area": "Príncipe Real",
+    "propertyType": "Apartment",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 2350,
+    "tags": [
+      "principe-real",
+      "historic",
+      "walkable",
+      "views"
+    ],
+    "photos": [
+      "/homes/19857269.jpg",
+      "/homes/39017406.jpg",
+      "/homes/34574606.jpg",
+      "/homes/20276493.jpg",
+      "/homes/30220300.jpg"
+    ],
+    "extras": [
+      "Balcony"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280129",
+    "title": "São Bento Sunroom",
+    "description": "Morning sun fills the whitewashed living room. A leafy balcony and a practical kitchen make this a comfortable base near São Bento.",
+    "city": "Lisbon",
+    "state": "Portugal",
+    "zip": "1200-288",
+    "mapLatitude": 38.7184,
+    "mapLongitude": -9.1527,
+    "area": "Príncipe Real",
+    "propertyType": "Apartment",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 1680,
+    "tags": [
+      "principe-real",
+      "cozy",
+      "quiet",
+      "walkable"
+    ],
+    "photos": [
+      "/homes/4022430.jpg",
+      "/homes/7045356.jpg",
+      "/homes/33693815.jpg",
+      "/homes/33599113.jpg",
+      "/homes/30220300.jpg"
+    ],
+    "extras": [
+      "Balcony"
+    ],
+    "petFriendly": true
+  },
+  {
+    "publicId": "FS-280130",
+    "title": "Miradouro Loft",
+    "description": "An open-plan loft with high windows and a view of the city. The reading area doubles as a workspace for longer stays.",
+    "city": "Lisbon",
+    "state": "Portugal",
+    "zip": "1200-288",
+    "mapLatitude": 38.7102,
+    "mapLongitude": -9.1427,
+    "area": "Príncipe Real",
+    "propertyType": "Loft",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 1860,
+    "tags": [
+      "principe-real",
+      "modern",
+      "downtown",
+      "views"
+    ],
+    "photos": [
+      "/homes/36025685.jpg",
+      "/homes/7166645.jpg",
+      "/homes/7749046.jpg",
+      "/homes/6957081.jpg",
+      "/homes/30220300.jpg"
+    ],
+    "extras": [],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280131",
+    "title": "Sea Point Ocean Flat",
+    "description": "A wide window overlooks the ocean from the dining table in Sea Point. Both bedrooms have blackout blinds and built-in storage.",
+    "city": "Cape Town",
+    "state": "South Africa",
+    "zip": "8005",
+    "mapLatitude": -33.918,
+    "mapLongitude": 18.386,
+    "area": "Sea Point",
+    "propertyType": "Apartment",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 2280,
+    "tags": [
+      "sea-point",
+      "views",
+      "modern",
+      "beach",
+      "waterfront"
+    ],
+    "photos": [
+      "/homes/34754643.jpg",
+      "/homes/7195739.jpg",
+      "/homes/36411723.jpg",
+      "/homes/8082195.jpg",
+      "/homes/8470660.jpg"
+    ],
+    "extras": [
+      "Balcony"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280132",
+    "title": "Signal Hill Studio",
+    "description": "Watch the light change on Signal Hill from a sunny work nook. A separate kitchen and a sheltered balcony overlook the neighborhood.",
+    "city": "Cape Town",
+    "state": "South Africa",
+    "zip": "8005",
+    "mapLatitude": -33.9136,
+    "mapLongitude": 18.3813,
+    "area": "Sea Point",
+    "propertyType": "Studio",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 1240,
+    "tags": [
+      "sea-point",
+      "mountain",
+      "cozy",
+      "remote-work"
+    ],
+    "photos": [
+      "/homes/6077368.jpg",
+      "/homes/20348123.jpg",
+      "/homes/6817183.jpg",
+      "/homes/12329135.jpg",
+      "/homes/8470660.jpg"
+    ],
+    "extras": [
+      "Balcony"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280133",
+    "title": "Promenade House",
+    "description": "A short walk to the promenade from this two-bedroom home. Open the back doors to a private terrace with space for dinner.",
+    "city": "Cape Town",
+    "state": "South Africa",
+    "zip": "8005",
+    "mapLatitude": -33.9218,
+    "mapLongitude": 18.3913,
+    "area": "Sea Point",
+    "propertyType": "House",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 1875,
+    "tags": [
+      "sea-point",
+      "beach",
+      "walkable",
+      "outdoor-space"
+    ],
+    "photos": [
+      "/homes/35418030.jpg",
+      "/homes/6908565.jpg",
+      "/homes/14613397.jpg",
+      "/homes/10919431.jpg",
+      "/homes/8470660.jpg"
+    ],
+    "extras": [],
+    "petFriendly": true
+  },
+  {
+    "publicId": "FS-280134",
+    "title": "Meguro River Apartment",
+    "description": "Light wood, built-in shelving and a desk beside the balcony. Follow the river beneath the cherry trees to Nakameguro Station.",
+    "city": "Tokyo",
+    "state": "Japan",
+    "zip": "153-0061",
+    "mapLatitude": 35.645,
+    "mapLongitude": 139.699,
+    "area": "Nakameguro",
+    "propertyType": "Apartment",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 1780,
+    "tags": [
+      "nakameguro",
+      "modern",
+      "minimalist",
+      "quiet",
+      "walkable"
+    ],
+    "photos": [
+      "/homes/19866404.jpg",
+      "/homes/39017406.jpg",
+      "/homes/4008334.jpg",
+      "/homes/20276493.jpg",
+      "/homes/31393548.jpg"
+    ],
+    "extras": [
+      "Balcony"
+    ],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280135",
+    "title": "Nakameguro Loft",
+    "description": "Steel stairs lead up to a sleeping loft above an open kitchen. A long desk overlooks a quiet lane near the station.",
+    "city": "Tokyo",
+    "state": "Japan",
+    "zip": "153-0061",
+    "mapLatitude": 35.6494,
+    "mapLongitude": 139.6943,
+    "area": "Nakameguro",
+    "propertyType": "Loft",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "price": 2170,
+    "tags": [
+      "nakameguro",
+      "industrial",
+      "remote-work",
+      "modern"
+    ],
+    "photos": [
+      "/homes/29252608.jpg",
+      "/homes/7045356.jpg",
+      "/homes/34574606.jpg",
+      "/homes/33599113.jpg",
+      "/homes/31393548.jpg"
+    ],
+    "extras": [],
+    "petFriendly": false
+  },
+  {
+    "publicId": "FS-280136",
+    "title": "Sakura Lane Apartment",
+    "description": "Pale oak floors and a compact kitchen give this two-bedroom apartment a calm feel. A sliding door separates the work area from the living space.",
+    "city": "Tokyo",
+    "state": "Japan",
+    "zip": "153-0061",
+    "mapLatitude": 35.6412,
+    "mapLongitude": 139.7043,
+    "area": "Nakameguro",
+    "propertyType": "Apartment",
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "price": 2470,
+    "tags": [
+      "nakameguro",
+      "modern",
+      "minimalist",
+      "families"
+    ],
+    "photos": [
+      "/homes/19866414.jpg",
+      "/homes/7166645.jpg",
+      "/homes/33693815.jpg",
+      "/homes/6957081.jpg",
+      "/homes/31393548.jpg"
+    ],
+    "extras": [
+      "Balcony",
+      "Elevator"
+    ],
+    "petFriendly": false
+  }
+]

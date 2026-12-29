@@ -1,6 +1,8 @@
 "use client";
 import { previewOnly } from "@/lib/preview-services";
+import { rememberDestination } from "@/components/public-experience/recent-destination";
 import { describeIntent } from "@/lib/intent";
+import { areaTitle, selectedArea } from "@/lib/destination-areas";
 import { useState, useMemo, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useQuery, useMutation } from "convex/react";
@@ -96,6 +98,10 @@ function SearchPageInner() {
     }
   }, [query]);
   const applied = parsed.filters;
+  useEffect(() => {
+    if (!parsed.error && !applied.mapBounds && applied.nearLatitude === undefined)
+      rememberDestination(applied);
+  }, [applied, parsed.error]);
   const [draft, setDraft] = useState(applied),
     [error, setError] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("split"),
@@ -155,6 +161,7 @@ function SearchPageInner() {
       setError(errorMessage(err, "Check your search fields."));
     }
   };
+  const area = selectedArea(applied);
   const locationLabel = applied.propertyGroupId
     ? "Rental spaces at this property"
     : applied.propertyId
@@ -162,7 +169,8 @@ function SearchPageInner() {
       : applied.nearLabel ||
         (applied.mapBounds ? "Selected map area" : undefined) ||
         applied.location ||
-        [applied.city, applied.state].filter(Boolean).join(", ") ||
+        (area && (area.parent || !applied.city) ? areaTitle(area) : undefined) ||
+        describeIntent({ city: applied.city, state: applied.state }) ||
         "All locations";
   const [viewport, setViewport] = useState<Bounds | null>(null);
   const mapListings: MapListing[] = useMemo(
@@ -419,8 +427,7 @@ function SearchPageInner() {
             <span className="w-results-place">
               {" "}
               ·{" "}
-              {!applied.propertyId &&
-              !applied.propertyGroupId &&
+              {locationLabel === "All locations" &&
               (hasTerms || applied.propertyTypes?.length)
                 ? describeIntent(applied)
                 : locationLabel}

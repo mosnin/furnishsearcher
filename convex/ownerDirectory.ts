@@ -8,7 +8,7 @@ import { requireUser } from "./lib/auth";
 import { contentIssues, ownerReadiness } from "./lib/publication";
 import { listingPhotos } from "./lib/photos";
 import { readinessValidator } from "./publication";
-import { US_STATES } from "../lib/locations";
+import { REGIONS, normalizeState } from "../lib/locations";
 import { userError } from "./lib/errors";
 
 const status = v.union(
@@ -66,9 +66,9 @@ export const list = query({
       throw userError("Only property owners can view this directory.");
     if ((args.keyword?.length ?? 0) > 200 || (args.city?.length ?? 0) > 80)
       throw userError("Shorten the property search.");
-    const state = args.state?.trim().toUpperCase() ?? "";
-    if (state && !Object.hasOwn(US_STATES, state))
-      throw userError("Choose a valid state.");
+    const state = normalizeState(args.state ?? "");
+    if (state && !Object.hasOwn(REGIONS, state))
+      throw userError("Choose a valid country or US state.");
     const tokens = normalize(args.keyword ?? "")
         .split(" ")
         .filter(Boolean),
@@ -88,7 +88,7 @@ export const list = query({
       const hiddenUnit =
         !!listing.parentListingId && listing.publicationRequested === false;
       if (args.includeHiddenUnits === false && hiddenUnit) continue;
-      if (state && listing.state.trim().toUpperCase() !== state) continue;
+      if (state && normalizeState(listing.state) !== state) continue;
       if (city && normalize(listing.city) !== city) continue;
       const text = normalize(
         [

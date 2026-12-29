@@ -1,3 +1,4 @@
+import { DESTINATION_AREAS } from "./destination-areas";
 import { PROPERTY_TYPES, type PropertyType } from "./search-options";
 import { US_STATES, normalizeState } from "./locations";
 
@@ -66,11 +67,12 @@ export const TAGS: TagDef[] = [
   tag("style", "boho", "Boho", ["bohemian", "eclectic", "artsy"]),
   tag("style", "midcentury", "Mid-century", ["mid century", "mid-century modern", "mcm", "retro"]),
 
+  ...DESTINATION_AREAS.map(area => tag("setting", area.id, area.label, area.aliases)),
   tag("setting", "mountain", "Mountain", ["mountains", "alpine", "ski", "slopes", "foothills"]),
   tag("setting", "beach", "Beach", ["beachfront", "ocean", "oceanfront", "seaside", "coastal", "shore"]),
   tag("setting", "lakefront", "Lakefront", ["lake", "lakeside", "lake house"], ["lakefront", "lakeside", "lake house"]),
   tag("setting", "desert", "Desert", ["southwest", "southwestern", "adobe", "cactus"]),
-  tag("setting", "forest", "Forest", ["woods", "wooded", "woodland", "trees"]),
+  tag("setting", "forest", "Forest", ["woods", "wooded", "woodland", "trees", "forest setting"]),
   tag("setting", "downtown", "Downtown", ["city center", "urban", "uptown"]),
   tag("setting", "suburban", "Suburban", ["suburbs", "residential"]),
   tag("setting", "countryside", "Countryside", ["rural", "country", "acreage", "remote"], ["countryside", "rural"]),
@@ -93,6 +95,8 @@ export const TAGS: TagDef[] = [
   tag("audience", "students", "Students and interns", ["student", "students", "intern", "interns", "internship"]),
   tag("audience", "military", "Military", ["pcs", "tdy", "near base", "military base"]),
 
+  tag("feature", "marble-floors", "Marble floors", ["marble flooring", "marble floor", "marble tile floors"],
+      ["marble floors", "marble flooring", "marble floor", "marble tile floors"]),
   tag("feature", "hot-tub", "Hot tub", ["jacuzzi", "spa"]),
   tag("feature", "fireplace", "Fireplace", ["wood stove", "wood-burning", "fire pit"]),
   tag("feature", "views", "Great views", ["view", "views", "scenic", "panoramic"], ["great views", "scenic", "panoramic"]),
@@ -133,8 +137,8 @@ export function sanitizeTags(
 
 /** Free-text phrases that identify a property type. */
 export const PROPERTY_TYPE_SYNONYMS: Record<PropertyType, string[]> = {
-  Apartment: ["apartment", "apartments", "apt", "flat"],
-  House: ["house", "home", "single family", "single-family", "bungalow"],
+  Apartment: ["apartment", "apartments", "apt", "flat", "flats"],
+  House: ["house", "home", "single family", "single-family", "bungalow", "villa", "villas", "houses"],
   Condo: ["condo", "condominium", "condos"],
   Studio: ["studio", "efficiency"],
   Townhouse: ["townhouse", "townhome", "rowhouse", "row house"],
@@ -150,13 +154,26 @@ export const PROPERTY_TYPE_SYNONYMS: Record<PropertyType, string[]> = {
  * twice and free text agrees with filters.
  */
 export function deriveSystemTags(listing: {
+  city?: string;
+  state?: string;
   amenities: readonly string[];
 }): string[] {
-  return listing.amenities.includes("Balcony") ? ["outdoor-space"] : [];
+  const tags = listing.amenities.includes("Balcony") ? ["outdoor-space"] : [];
+  const city = listing.city?.trim().toLowerCase();
+  const state = listing.state && normalizeState(listing.state);
+  if (city && state) {
+    for (const area of DESTINATION_AREAS) {
+      if (area.region === state && area.towns?.some(town => town.toLowerCase() === city))
+        tags.push(area.id);
+    }
+  }
+  return tags;
 }
 
 /** Owner tags plus derived tags, as used for matching. */
 export function effectiveTags(listing: {
+  city?: string;
+  state?: string;
   tags?: readonly string[];
   amenities: readonly string[];
 }): string[] {
@@ -197,7 +214,7 @@ export function buildSearchText(listing: {
       : []),
     ...listing.amenities,
   ];
-  for (const id of effectiveTags({ tags: listing.tags, amenities: listing.amenities })) {
+  for (const id of effectiveTags(listing)) {
     const def = TAG_BY_ID[id];
     parts.push(def.label, ...def.synonyms.slice(0, 4));
   }

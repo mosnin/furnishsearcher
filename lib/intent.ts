@@ -11,7 +11,8 @@
  * interpretation on /search/guided stays an optional refinement on top.
  */
 import { TOP_CITIES } from "./cities";
-import { US_STATES, normalizeState } from "./locations";
+import { COUNTRY_ALIASES, REGIONS, US_STATES, foldPlace, normalizeState } from "./locations";
+import { DESTINATION_AREAS } from "./destination-areas";
 import {
   AMENITIES,
   PROPERTY_TYPES,
@@ -56,6 +57,14 @@ const NUMBER_WORDS: Record<string, number> = {
 };
 
 const CITY_ALIASES: Record<string, { city: string; state: string }> = {
+  cdmx: { city: "Mexico City", state: "Mexico" },
+  "ciudad de mexico": { city: "Mexico City", state: "Mexico" },
+  lisboa: { city: "Lisbon", state: "Portugal" },
+  rio: { city: "Rio de Janeiro", state: "Brazil" },
+  "rio de janeiro": { city: "Rio de Janeiro", state: "Brazil" },
+  "sao paulo": { city: "São Paulo", state: "Brazil" },
+  "buenos aires": { city: "Buenos Aires", state: "Argentina" },
+  "kyoto": { city: "Kyoto", state: "Japan" },
   nyc: { city: "New York", state: "NY" },
   "new york city": { city: "New York", state: "NY" },
   manhattan: { city: "New York", state: "NY" },
@@ -109,6 +118,7 @@ const STOPWORDS = new Set(
     "furnished monthly mid midterm mid-term term long short stay stays staying lease " +
     "please that which who has have having it its this these those there mentioning mentions " +
     "nice great beautiful lovely good best perfect amazing really very super " +
+    "feel vibe aesthetic aesthetics style styled fully furnished featuring decor design finishes " +
     "bed beds bath baths per mo month months week weeks " +
     "+ - $ / , . ok okay allowed welcome friendly included"
   ).split(/\s+/),
@@ -158,14 +168,14 @@ function takeWanted(s: string, re: RegExp): [RegExpMatchArray | null, string] {
 const byLength = <T extends { phrase: string }>(list: T[]) =>
   list.sort((a, b) => b.phrase.length - a.phrase.length);
 const STATE_PHRASES = byLength(
-  Object.entries(US_STATES).map(([code, name]) => ({
-    phrase: name.toLowerCase(),
-    code,
-  })),
+  [
+    ...Object.entries(REGIONS).map(([code, name]) => ({ phrase: foldPlace(name), code })),
+    ...Object.entries(COUNTRY_ALIASES).map(([phrase, code]) => ({ phrase, code })),
+  ],
 );
 const CITY_PHRASES = byLength(
   TOP_CITIES.map((c) => ({
-    phrase: c.name.toLowerCase(),
+    phrase: foldPlace(c.name),
     city: c.name,
     state: c.stateCode,
   })),
@@ -173,6 +183,12 @@ const CITY_PHRASES = byLength(
 const ALIAS_PHRASES = byLength(
   Object.entries(CITY_ALIASES).map(([phrase, place]) => ({ phrase, ...place })),
 );
+// Compile the gazetteer once. A keystroke should not construct hundreds
+// of regular expressions as the city catalog expands.
+const STATES_INDEX = STATE_PHRASES.map(place => ({ ...place, re: phraseRe(place.phrase) }));
+const CITIES_INDEX = [...ALIAS_PHRASES, ...CITY_PHRASES].map(place => ({
+  ...place, re: US_STATES[place.state] ? cityRe(place.phrase, place.state) : phraseRe(place.phrase),
+}));
 const TAG_PHRASES = byLength(
   TAGS.flatMap((t) => t.synonyms.map((phrase) => ({ phrase, id: t.id }))),
 );
@@ -210,6 +226,8 @@ export function parseIntent(query: string): SearchIntent {
     " " + raw.toLowerCase().replace(/[“”"’]/g, "'").replace(/\s+/g, " ") + " ";
   let m: RegExpMatchArray | null;
 
+  // Read monthly budgets with or without a space, including "$3,500/mo".
+  s = s.replace(/\/\s*(?:months?|mo)\b/g, " ");
   // Price
   [m, s] = take(
     s,
@@ -302,42 +320,39 @@ export function parseIntent(query: string): SearchIntent {
   );
   if (m) intent.parkingIncluded = true;
 
-  // Location
-  for (const alias of ALIAS_PHRASES) {
-    // "LA" after a comma is Louisiana ("New Orleans, LA").
-    if (alias.phrase === "la" && /,\s*la\b/i.test(raw)) continue;
-    const re = cityRe(alias.phrase, alias.state);
-    if (re.test(s)) {
-      s = s.replace(re, " ");
-      intent.city = alias.city;
-      intent.state = alias.state;
-      break;
-    }
-  }
-  if (!intent.city) {
-    for (const c of CITY_PHRASES) {
-      // A bare "washington" is the state unless written "washington dc".
-      if (c.phrase === "washington") continue;
-      const re = cityRe(c.phrase, c.state);
+  // Recognize multi-word place names before their individual parts.
+  const regionTags: string[] = [];
+  s = " " + foldPlace(s) + " ";
+  for (const area of DESTINATION_AREAS) {
+    for (const alias of [area.label, ...area.aliases]) {
+      const re = phraseRe(foldPlace(alias));
       if (re.test(s)) {
         s = s.replace(re, " ");
-        intent.city = c.city;
-        intent.state = c.state;
-        break;
+        if (!regionTags.includes(area.id)) regionTags.push(area.id);
       }
     }
   }
-  // An explicit state wins over the city's usual state ("Portland Maine",
-  // "Portland, ME").
+  for (const c of CITIES_INDEX) {
+    if (c.phrase === "la" && /,\s*la\b/i.test(raw)) continue;
+    if (c.phrase === "washington") continue;
+    // Common adjectives should only be places when clearly used as such.
+    if (["nice", "split"].includes(c.phrase) && !new RegExp("(?:^|in |near |, )" + c.phrase + "(?:$|,| in )", "i").test(raw)) continue;
+    if (!c.re.test(s)) continue;
+    s = s.replace(c.re, " ");
+    intent.city = c.city;
+    intent.state = c.state;
+    break;
+  }
+  // An explicit region wins over a city's usual region.
+  const unitedStates = /\b(?:united states(?: of america)?|usa)\b/.test(s);
+  if (unitedStates) s = s.replace(/\b(?:united states(?: of america)?|usa)\b/g, " ");
   let explicitState = false;
-  for (const st of STATE_PHRASES) {
-    const re = phraseRe(st.phrase);
-    if (re.test(s)) {
-      s = s.replace(re, " ").replace(/(?<![a-z])state(?![a-z])/, " ");
-      intent.state = st.code;
-      explicitState = true;
-      break;
-    }
+  for (const st of STATES_INDEX) {
+    if (!st.re.test(s)) continue;
+    s = s.replace(st.re, " ").replace(/(?<![a-z])state(?![a-z])/, " ");
+    intent.state = st.code;
+    explicitState = true;
+    break;
   }
   if (!explicitState)
     for (const code of upperCodes) {
@@ -362,11 +377,17 @@ export function parseIntent(query: string): SearchIntent {
   }
   if (amenities.length) intent.amenities = amenities;
 
-  const tags: string[] = [];
+  const tags: string[] = regionTags;
   for (const { phrase, id } of TAG_PHRASES) {
     [m, s] = takeWanted(s, phraseRe(phrase, "gi"));
     if (m && !tags.includes(id)) tags.push(id);
   }
+  for (const area of DESTINATION_AREAS) {
+    if (!tags.includes(area.id)) continue;
+    intent.state ??= area.region;
+    if (intent.state === area.region && area.parent) intent.city ??= area.parent;
+  }
+  if (unitedStates && !intent.state) intent.location = "United States";
   if (tags.length) intent.tags = tags.slice(0, MAX_SEARCH_TAGS);
 
   const types: PropertyType[] = [];

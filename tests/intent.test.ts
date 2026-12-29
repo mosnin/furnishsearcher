@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import sample from "../convex/previewDestinations.json";
 import {
   describeIntent,
   hasIntent,
@@ -9,6 +10,7 @@ import {
 } from "../lib/intent";
 import {
   buildSearchUrl,
+  matchesSearch,
   normalizeSearch,
   parseSearchParams,
 } from "../lib/search";
@@ -251,5 +253,35 @@ describe("negated features and guest counts", () => {
     expect(intent.maxPrice).toBeUndefined();
     expect(intent.occupants).toBe(2);
     expect(parseIntent("max $2,500 for 2 guests").maxPrice).toBe(2500);
+  });
+});
+
+describe("destination requests against the preview catalog", () => {
+  it.each([
+    ["modern apartment in Tokyo for under $2k", [1780]],
+    ["a cozy flat with a balcony in Lisbon", [1680]],
+    ["a villa with a pool in Bali", [1590, 2180]],
+    ["a two bedroom apartment in Cape Town with ocean views", [2280]],
+    ["a flat in Notting Hill, London", [3420]],
+    ["a loft in Mexico City", [1700]],
+    ["modern studio in Montreal", []],
+    ["a beach house with a rustic feel in the Florida Keys", [2650, 2850, 3150]],
+    ["a cozy cabin in the woods in Oregon", [1840, 1975, 2275, 2390, 2780]],
+    ["an upscale luxury condo in Miami with marble floors", [3450, 3995, 4350]],
+    ["modern apartment in downtown Brickell, Miami with a two bedroom with modern aesthetics, fully furnished under $3,500 a month", [2875, 3350]],
+    ["2-bedroom apartment in Brickell under $3.5k/mo", [2875, 3350]],
+    ["2-bedroom apartment in Brickell under $2,000/month", []],
+    ["Mount Hood, Oregon", [1840, 1975, 2275, 2390, 2780]],
+  ] as const)("keeps the location and constraints in %s", (request, prices) => {
+    const parsed = normalizeSearch(intentFilters(parseIntent(request)));
+    const query = buildSearchUrl(parsed).split("?")[1];
+    const filters = parseSearchParams(new URLSearchParams(query));
+    expect(filters.text).toBeUndefined();
+    expect(filters).toEqual(parsed);
+    const results = sample.filter(home => matchesSearch({
+      ...home, _id: home.publicId, amenities: home.extras, parkingIncluded: true,
+      utilitiesIncluded: true, maxOccupancy: home.bedrooms * 2,
+    }, filters));
+    expect(results.map(h => h.price).sort((a, b) => a - b)).toEqual(prices);
   });
 });

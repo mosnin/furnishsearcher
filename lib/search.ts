@@ -7,7 +7,7 @@ import {
   type Bounds,
 } from "./geo";
 import { DAY, validateStay, searchDateRange } from "./stays";
-import { normalizeCity, normalizeState, US_STATES } from "./locations";
+import { normalizeCity, normalizeState, foldPlace, REGIONS, US_STATES } from "./locations";
 import { AMENITIES, PROPERTY_TYPES, SORT_OPTIONS } from "./search-options";
 import { userError } from "../convex/lib/errors";
 import {
@@ -148,7 +148,7 @@ export function normalizeSearch(input: SearchFilters): SearchFilters {
   // An explicit city/state pair avoids dependence on the small autocomplete catalog.
   if (!result.city && result.location?.includes(",")) {
     const parts = result.location.split(",");
-    if (parts.length === 2 && US_STATES[normalizeState(parts[1])]) {
+    if (parts.length === 2 && Object.hasOwn(REGIONS, normalizeState(parts[1]))) {
       result.city = parts[0].trim();
       result.state = normalizeState(parts[1]);
       delete result.location;
@@ -474,11 +474,12 @@ export function matchesSearch(listing: Listing, f: SearchFilters) {
   if (f.state && normalizeState(listing.state) !== normalizeState(f.state))
     return false;
   if (f.location && f.location !== listing._id) {
-    const haystack =
-      `${listing.city} ${listing.state} ${US_STATES[normalizeState(listing.state)] ?? ""} ${listing.zip} ${listing.title}`.toLowerCase();
+    const state = US_STATES[normalizeState(listing.state)];
+    const haystack = foldPlace(
+      `${listing.city} ${listing.state} ${state ? state + " United States USA" : ""} ${listing.zip} ${listing.title}`,
+    );
     if (
-      !f.location
-        .toLowerCase()
+      !foldPlace(f.location)
         .split(/[ ,]+/)
         .filter(Boolean)
         .every((t) => haystack.includes(t))

@@ -96,6 +96,7 @@ export async function matchSearch(
     publicId: listing.publicId,
     title: listing.title,
     unitName: listing.unitName,
+    ...(listing.tags?.length ? { tags: listing.tags } : {}),
     propertyGroupId: listing.propertyGroupId,
     city: listing.city,
     state: listing.state,

@@ -3,7 +3,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc } from "../convex/_generated/dataModel";
 import { housingCriteria } from "../convex/validators/housing";
 import { DAY, isAvailable, validateStay } from "./stays";
-import { normalizeCity, normalizeState, US_STATES } from "./locations";
+import { normalizeCity, normalizeState, REGIONS } from "./locations";
 import { userError } from "../convex/lib/errors";
 
 const criteria = v.object(housingCriteria);
@@ -17,8 +17,8 @@ export function prepareCriteria(input: HousingCriteria) {
     throw userError("Move-in cannot be in the past.");
   const city = input.city.trim().replace(/\s+/g, " "),
     state = normalizeState(input.state);
-  if (!city || city.length > 100 || !US_STATES[state])
-    throw userError("Enter a city and a U.S. state.");
+  if (!city || city.length > 100 || !Object.hasOwn(REGIONS, state))
+    throw userError("Enter a city and a country or US state.");
   if (
     !Number.isInteger(input.duration) ||
     input.duration < 1 ||

@@ -10,8 +10,8 @@ import { userError } from "@/convex/lib/errors";
 import { useCurrentAccount } from "@/components/auth/use-account";
 import { AMENITIES, PROPERTY_TYPES, formatPrice } from "@/lib/utils";
 import { amenityLabel, propertyTypeLabel } from "@/lib/search-options";
-import { STATES, getCitiesByState } from "@/lib/cities";
-import { US_STATES } from "@/lib/locations";
+import { REGION_KEYS, getCitiesByState } from "@/lib/cities";
+import { REGIONS } from "@/lib/locations";
 import { DAY, validateStay } from "@/lib/stays";
 import { prepareCriteria } from "@/lib/housing";
 import { errorMessage } from "@/lib/errors";
@@ -131,7 +131,7 @@ export function HousingRequestForm() {
     const start = Date.parse(traveler?.moveIn || moveIn);
     const end = Date.parse(traveler?.moveOut || moveOut);
     validateStay(start, end);
-    if (!city.trim() || !state || !Number(budget)) throw userError("Enter a city, state and monthly budget.");
+    if (!city.trim() || !state || !Number(budget)) throw userError("Enter a city, region and monthly budget.");
     return prepareCriteria({
       city,
       state,
@@ -298,7 +298,7 @@ export function HousingRequestForm() {
         <legend>Location</legend>
         <div className="w-form-row">
           <label className="ds-field">
-            <span>State</span>
+            <span>Country or US state</span>
             <select
               className="ds-input"
               value={state}
@@ -308,10 +308,10 @@ export function HousingRequestForm() {
               }}
               required
             >
-              <option value="">Select state</option>
-              {STATES.map((s) => (
+              <option value="">Select country or US state</option>
+              {REGION_KEYS.map((s) => (
                 <option key={s} value={s}>
-                  {US_STATES[s]}
+                  {REGIONS[s]}
                 </option>
               ))}
             </select>
@@ -346,7 +346,7 @@ export function HousingRequestForm() {
             aria-describedby="nearby-hint"
           />
           <span id="nearby-hint" className="w-form-hint">
-            Cities must be in the selected state.
+            Cities must be in the selected region.
           </span>
         </label>
         <label className="ds-field">

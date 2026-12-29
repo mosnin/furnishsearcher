@@ -1,23 +1,39 @@
-type Home = { price: number; bedrooms: number; petFriendly: boolean };
+import { US_STATES } from "./locations";
+import { selectedArea, areaTitle } from "./destination-areas";
+import type { SearchFilters } from "./search";
 
-// Keep the newest homes together, then give every other property one spot.
-// Inventory may change as owners publish, pause and edit their listings.
+type Home = { city: string; state: string; tags?: string[] };
+
+export function homeDestination(home: Home): {
+  title: string;
+  filters: SearchFilters;
+} {
+  const { city, state } = home;
+  const area = selectedArea(home);
+  // Group neighborhoods under the whole city. Multi-town destinations
+  // such as islands and mountain regions can stand on their own.
+  if (area?.towns && state === area.region) {
+    const title = area.id === "florida-keys" ? area.label : [areaTitle(area), US_STATES[state] ?? state].join(", ");
+    return { title, filters: { state, tags: [area.id] } };
+  }
+  return {
+    title: [city, US_STATES[state] ?? state].filter(Boolean).join(", "),
+    filters: { city, state },
+  };
+}
+
+/** Group only the homes returned by the active search. Never fill out a short
+ * row with a rental from another location or outside the guest's budget. */
 export function homeCollections<T extends Home>(listings: T[]) {
-  const rows: { title: string; homes: T[] }[] = [];
-  const add = (title: string, homes: T[]) => {
-    if (homes.length) rows.push({ title, homes });
-  };
-  add("New listings", listings.slice(0, 6));
-  let rest = listings.slice(6);
-  const take = (matches: (home: T) => boolean) => {
-    const selected = rest.filter(matches);
-    rest = rest.filter(home => !matches(home));
-    return selected;
-  };
-  add("Under $2,200 a month", take(home => home.price < 2200).sort((a, b) => a.price - b.price));
-  add("Pet-friendly homes", take(home => home.petFriendly));
-  add("Studios and one-bedrooms", take(home => home.bedrooms <= 1));
-  add("Two-bedroom stays", take(home => home.bedrooms === 2));
-  add("More furnished homes", rest);
-  return rows;
+  const byPlace = new Map<
+    string,
+    { title: string; filters: SearchFilters; homes: T[] }
+  >();
+  for (const listing of listings) {
+    const { title, filters } = homeDestination(listing);
+    const group = byPlace.get(title);
+    if (group) group.homes.push(listing);
+    else byPlace.set(title, { title, filters, homes: [listing] });
+  }
+  return [...byPlace.values()];
 }

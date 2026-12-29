@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useMutation, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import { normalizeState, REGIONS } from "@/lib/locations";
 import { OWNER_AMENITIES } from "@/lib/utils";
 import { amenityLabel } from "@/lib/search-options";
 import { Button, CheckField, Input } from "@/components/ui-system/primitives";
@@ -210,12 +211,12 @@ function NewListingForm() {
         toast.error("Enter the city.");
         return false;
       }
-      if (!form.state.trim()) {
-        toast.error("Enter the state.");
+      if (!Object.hasOwn(REGIONS, normalizeState(form.state))) {
+        toast.error("Select a country or US state.");
         return false;
       }
       if (!form.zip.trim()) {
-        toast.error("Enter the ZIP code.");
+        toast.error("Enter the postal code.");
         return false;
       }
     }
@@ -290,7 +291,7 @@ function NewListingForm() {
         propertyType: form.propertyType,
         address: property?.address ?? form.address.trim(),
         city: property?.city ?? form.city.trim(),
-        state: property?.state ?? form.state.trim(),
+        state: property?.state ?? normalizeState(form.state),
         zip: property?.zip ?? form.zip.trim(),
         details: validateListingDetails(form.details),
         price: Number(form.price),
@@ -448,20 +449,26 @@ function NewListingForm() {
                 onChange={(e) => update("city", e.target.value)}
               />
             </Field>
-            <Field label="State">
+            <Field label="Country or US state">
               <Input
-                placeholder="TX"
-                maxLength={2}
+                placeholder="Japan or TX"
+                maxLength={60}
+                list="listing-regions"
                 value={form.state}
-                onChange={(e) => update("state", e.target.value.toUpperCase())}
+                onChange={(e) => update("state", e.target.value)}
               />
+              <datalist id="listing-regions">
+                {Object.entries(REGIONS).map(([key, name]) => (
+                  <option key={key} value={key}>{name}</option>
+                ))}
+              </datalist>
             </Field>
           </FieldRow>
-          <Field label="ZIP code" className={ui.narrow}>
+          <Field label="Postal code" className={ui.narrow}>
             <Input
               placeholder="78701"
-              maxLength={10}
-              inputMode="numeric"
+              maxLength={12}
+              autoComplete="postal-code"
               value={form.zip}
               onChange={(e) => update("zip", e.target.value)}
             />

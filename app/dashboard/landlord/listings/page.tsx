@@ -14,7 +14,7 @@ import {
 } from "@/components/icons";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
-import { US_STATES } from "@/lib/locations";
+import { REGIONS } from "@/lib/locations";
 import { formatPrice, formatDate } from "@/lib/utils";
 import { IdentityPanel } from "@/components/identity-panel";
 import { PublicationStatus } from "@/components/publication-status";
@@ -143,12 +143,12 @@ export default function LandlordListingsPage() {
               />
             </label>
             <SelectField
-              label="State"
+              label="Country or US state"
               value={draft.state}
               onValueChange={(state) => setDraft({ ...draft, state })}
               options={[
-                { value: "", label: "All states" },
-                ...Object.entries(US_STATES).map(([value, label]) => ({
+                { value: "", label: "All regions" },
+                ...Object.entries(REGIONS).map(([value, label]) => ({
                   value,
                   label,
                 })),

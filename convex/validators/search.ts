@@ -43,6 +43,7 @@ export const searchResult = v.object({
   distanceMiles: v.optional(v.number()),
   _id: v.id("listings"),
   publicId: v.optional(v.string()),
+  tags: v.optional(v.array(v.string())),
   title: v.string(),
   unitName: v.optional(v.string()),
   propertyGroupId: v.optional(v.id("properties")),

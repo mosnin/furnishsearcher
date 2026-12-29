@@ -7,7 +7,7 @@ import {
   MapPin,
   CaretDown as ChevronDown,
 } from "@/components/icons";
-import { TOP_CITIES, STATES, type City } from "@/lib/cities";
+import { TOP_CITIES, REGION_KEYS, searchCities, type City } from "@/lib/cities";
 
 type SortOption = "popular" | "alpha" | "state";
 
@@ -18,17 +18,7 @@ export default function TopCities() {
   const [showAll, setShowAll] = useState(false);
 
   const filtered = useMemo(() => {
-    let cities = [...TOP_CITIES];
-
-    if (search) {
-      const q = search.toLowerCase();
-      cities = cities.filter(
-        (c) =>
-          c.name.toLowerCase().includes(q) ||
-          c.state.toLowerCase().includes(q) ||
-          c.stateCode.toLowerCase().includes(q),
-      );
-    }
+    let cities = search ? searchCities(search) : [...TOP_CITIES];
 
     if (selectedState !== "all") {
       cities = cities.filter((c) => c.stateCode === selectedState);
@@ -86,7 +76,7 @@ export default function TopCities() {
               [
                 { value: "popular", label: "Selected first" },
                 { value: "alpha", label: "A–Z" },
-                { value: "state", label: "By state" },
+                { value: "state", label: "By region" },
               ] as { value: SortOption; label: string }[]
             ).map((opt) => (
               <button
@@ -105,12 +95,12 @@ export default function TopCities() {
           <div className="w-cities-state">
             <select
               value={selectedState}
-              aria-label="Filter by state"
+              aria-label="Filter by country or US state"
               onChange={(e) => setSelectedState(e.target.value)}
               className="w-cities-select"
             >
-              <option value="all">All states</option>
-              {STATES.map((s) => (
+              <option value="all">All regions</option>
+              {REGION_KEYS.map((s) => (
                 <option key={s} value={s}>
                   {s}
                 </option>
@@ -196,7 +186,7 @@ function CityByState({ cities }: { cities: City[] }) {
         <div key={stateCode}>
           <h3 className="w-cities-state-heading">
             <MapPin aria-hidden="true" />
-            {stateCities[0].state} ({stateCode})
+            {stateCities[0].state}{stateCities[0].state !== stateCode && ` (${stateCode})`}
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-4 gap-y-2">
             {stateCities.map((city) => (
@@ -212,11 +202,11 @@ function CityByState({ cities }: { cities: City[] }) {
 function CityLink({ city }: { city: City }) {
   return (
     <Link
-      href={`/search?location=${encodeURIComponent(`${city.name}, ${city.stateCode}`)}&city=${encodeURIComponent(city.name)}&state=${encodeURIComponent(city.stateCode)}`}
+      href={`/search?city=${encodeURIComponent(city.name)}&state=${encodeURIComponent(city.stateCode)}`}
       className="w-cities-link"
       data-popular={city.popular || undefined}
     >
-      {city.name}
+      {[city.name, city.stateCode].join(", ")}
       {city.popular && <span aria-hidden="true">★</span>}
     </Link>
   );
