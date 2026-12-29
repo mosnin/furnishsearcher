@@ -14,6 +14,9 @@ export function Skiper106() {
   const [field, setField] = useState<Field | null>(null);
   const reduced = useReducedMotion();
   useEffect(() => {
+    // A software keyboard can pan the visual viewport independently of
+    // fixed elements. Let the field paint its own caret and selection handles.
+    if (navigator.maxTouchPoints > 0 || window.matchMedia("(any-pointer: coarse)").matches) return;
     const sync = () => {
       const el = document.activeElement;
       setField(el instanceof HTMLTextAreaElement ||
@@ -147,6 +150,7 @@ export function SmoothInput({ input }: { input: Field }) {
     document.addEventListener("animationend", schedule, opts);
     document.addEventListener("transitionend", schedule, opts);
     document.fonts.addEventListener("loadingdone", schedule, opts);
+    window.visualViewport?.addEventListener("scroll", schedule, opts);
     window.visualViewport?.addEventListener("resize", schedule, opts);
     window.addEventListener("resize", schedule, opts);
     const resizeObserver = new ResizeObserver(schedule);

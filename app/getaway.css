@@ -952,7 +952,7 @@ svg[data-jiggicon][data-variant="outline"] > g[stroke-width="1.5"] { stroke-widt
   padding: 0;
 }
 .getaway-caret-ink { width: 1.75px; height: 100%; background: currentColor; border-radius: 1px; }
-@media (prefers-reduced-motion:reduce), (forced-colors:active), print {
+@media (any-pointer:coarse), (prefers-reduced-motion:reduce), (forced-colors:active), print {
   [data-smooth-caret] { caret-color: auto !important; }
   .getaway-caret { display: none; }
 }
