@@ -3,12 +3,15 @@ import { useRef } from "react";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import { previewOnly } from "@/lib/preview-services";
+import { previewCovers } from "@/lib/preview-covers";
 import { ListingCard } from "@/components/listing-card";
 import { ActionLink, Empty } from "@/components/ui-system/primitives";
 import { CardSkeleton, Reveal } from "@/components/public-experience/motion";
 export default function FeaturedListings() {
   const strip = useRef<HTMLDivElement>(null);
-  const { results: listings, status } = usePaginatedQuery(api.search.listings, {sort:"newest"}, {initialNumItems: 36});
+  const { results, status } = usePaginatedQuery(api.search.listings, {sort:"newest"}, {initialNumItems: 36});
+  const listings = previewOnly ? previewCovers(results) : results;
   return (
     <section className="w-property-showcase">
       <Reveal as="header" className="w-showcase-header"><h2>New listings</h2><div><button className="w-icon-button" aria-label="Previous properties" onClick={()=>strip.current?.scrollBy({left:-strip.current.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}><CaretLeft size={19}/></button><button className="w-icon-button" aria-label="Next properties" onClick={()=>strip.current?.scrollBy({left:strip.current.clientWidth,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}><CaretRight size={19}/></button></div></Reveal>

@@ -30,13 +30,12 @@ export function PublicAuthProvider({ children }: { children: React.ReactNode }) 
           </>
         }
       >
-        {open ? (
-          <AuthForm
-            mode="modal"
-            returnTo={returnTo}
-            onDone={() => setOpen(false)}
-          />
-        ) : null}
+        {/* Dialog.Portal unmounts the form once its exit transition finishes. */}
+        <AuthForm
+          mode="modal"
+          returnTo={returnTo}
+          onDone={() => setOpen(false)}
+        />
       </Modal>
     </Context.Provider>
   );
