@@ -123,3 +123,13 @@ The local license holder can install Picker Commit with
 `npx shadcn@latest add @snapcn/picker-commit` and the private registry
 environment variable configured in components.json. Keep Pro source private.
 The owner's offline package includes the customized scene for this app.
+
+## Rounded controls and cards
+
+Getaway registers Skiper63 once in the root layout. Its adjustable SVG
+filter shapes the selected tabs and action backgrounds. Text, icons, the
+hero and the cloud shader remain sharp. Swipe each photo row in Safari and
+Chrome and check that the next card is visible during the swipe. Recheck
+the Search and Create account buttons after switching tabs and after
+rotating the phone. The app uses a shared clipping path for photo corners
+so the browser can scroll the photos without blurring the image pixels.
