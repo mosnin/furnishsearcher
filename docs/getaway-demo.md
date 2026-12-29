@@ -127,9 +127,37 @@ The owner's offline package includes the customized scene for this app.
 ## Rounded controls and cards
 
 Getaway registers Skiper63 once in the root layout. Its adjustable SVG
-filter shapes the selected tabs and action backgrounds. Text, icons, the
+filter shapes the primary action backgrounds. The small glass switches use
+native pill corners for a precise inset. Text, icons, the
 hero and the cloud shader remain sharp. Swipe each photo row in Safari and
 Chrome and check that the next card is visible during the swipe. Recheck
 the Search and Create account buttons after switching tabs and after
 rotating the phone. The app uses a shared clipping path for photo corners
 so the browser can scroll the photos without blurring the image pixels.
+
+## Mobile checks before a presentation
+
+- On a phone, open the account dialog and the standalone sign-up page. Type
+  an email, move the caret mid-word, delete one character and switch to the
+  password field. With the keyboard open, check that typing stays in the
+  field. Touch devices use the native caret. Desktop pointers retain the
+  Skiper input animation when the browser exposes the insertion point.
+- Check both ends of the account switch and the bottom navigation. The
+  active highlight should be centered on the icon with an even inset.
+  Verify Explore, Saved, Stays, Inbox and Account on a traveler account.
+- On the waitlist, scroll to the final benefit and back. Collapse and expand
+  the browser toolbar, then rotate the phone. The sky should fill the
+  viewport without a blank frame. Check that entering a city still works.
+- Swipe a city row horizontally, then scroll vertically. Open a home and
+  check gallery progress, wrapping and the selected photo in the full-screen
+  viewer. Privacy and Terms should show reading progress from 0 to 100%.
+- On a new signup, the 195-frame welcome runs for 6.5 seconds at 30 fps.
+  The submit gesture unlocks Aurora. Reduced motion keeps the same sound
+  and uses a still image. If a browser suspends audio, the next tap during
+  the welcome retries it. A device can still silence playback.
+- Fetch the homepage as a link crawler. Check title, description, canonical
+  URL and the absolute Open Graph and X image URLs. The 1200 by 630 PNG at
+  /brand/getaway-clouds.png shows the white wordmark over a frame of the
+  Getaway cloud shader. The image must load without signing in.
+
+Component credits are available at /ui-credits.txt.
