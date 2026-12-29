@@ -243,13 +243,13 @@ export function LogoCollapse({
           <Item key={shot} index={shot}>
             <Plate
               src={shots[shot] ?? ""}
-              style={box(
+              style={{ ...box(
                 (size[shot]?.[0] ?? 0.4) * REF_H,
                 (size[shot]?.[1] ?? 0.4) * REF_H,
                 STAGE_X,
                 STAGE_Y,
                 u,
-              )}
+              ), borderRadius: "12%" }}
             />
           </Item>
         ) : (

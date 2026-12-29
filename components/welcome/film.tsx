@@ -7,14 +7,14 @@ import { LogoCollapse } from "@/components/snap-cn/logo-collapse";
 export const film = { width: 1424, height: 796, fps: 30, durationInFrames: 114 };
 export const shots = ["1643383", "1454806", "1571459", "2102587", "259588", "1648776"]
   .map(id => "/homes/" + id + ".jpg");
-const places = [
-  { label: "San Diego", hue: "#fcbc70" },
-  { label: "Austin", hue: "#eb7d4c" },
-  { label: "Boston", hue: "#aec3fe" },
-  { label: "Seattle", hue: "#43cebb" },
-  { label: "Miami", hue: "#ffb2cc" },
-  { label: "Denver", hue: "#91ccfc" },
-  { label: "Your next getaway", hue: "#79d4ff" },
+export const places = [
+  { label: "San Diego", photo: "/destinations/san-diego.jpg", hue: "#fcbc70" },
+  { label: "Austin", photo: "/destinations/austin.jpg", hue: "#eb7d4c" },
+  { label: "Boston", photo: "/destinations/boston.jpg", hue: "#aec3fe" },
+  { label: "Seattle", photo: "/destinations/seattle.jpg", hue: "#43cebb" },
+  { label: "Miami", photo: "/destinations/miami.jpg", hue: "#ffb2cc" },
+  { label: "Denver", photo: "/destinations/denver.jpg", hue: "#91ccfc" },
+  { label: "Your next getaway", photo: "/destinations/florida-keys.jpg", hue: "#79d4ff" },
 ];
 const theme = { background: "transparent", foreground: "#111a20", primary: "#ffffff", muted: "#ffffff" };
 // Let the live Aceternity canvas in the onboarding shell show through both scenes.

@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { Brand } from "@/components/brand";
 import { useSound } from "@/components/sounds/react-bits-sound";
 import aurora from "@/components/sounds/aurora";
-import { film, GetawayWelcome, shots } from "./film";
+import { film, GetawayWelcome, shots, places } from "./film";
 
 const tuning = { pitch: -7, tone: 0.57, length: 0.87, space: 0.78, punch: 0.6, variation: 0.16 };
 
@@ -14,7 +14,7 @@ export function WelcomePlayer({ running, onFinish }: { running: boolean; onFinis
   const played = useRef(false);
   const play = useSound(aurora, tuning);
   useEffect(() => {
-    for (const src of [...shots, "/brand/getaway-mark.svg", "/brand/getaway-wordmark.svg"]) {
+    for (const src of [...places.map(place => place.photo), ...shots, "/brand/getaway-mark.svg", "/brand/getaway-wordmark.svg"]) {
       const image = new Image();
       image.src = src;
       void image.decode().catch(() => undefined);

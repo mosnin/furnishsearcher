@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 
 const digests = {
   outline: "7014bb59b87e6721a612267a1a4241c4a052c32e1a14ab5c6bfff74ebdb13619",
-  picker: "6495ad6f2a2b9706ab9b4717c4a64c1951c0ac1b5ea05542c45e561f43505ebd",
+  picker: "181f5739b0105e59127abaec94c24d6703d2fe9cdae82ba242cf256abbee3a66",
 };
 
 // Only this project's preview build may read its licensed source. Never forward
