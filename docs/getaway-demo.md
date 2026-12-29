@@ -48,9 +48,14 @@ and the announcement should stop rotating. Check changes to that preference
 while the page stays open. Scroll down to verify that the announcement leaves
 the viewport and the frosted navigation stays pinned above the content.
 
+Check the first five sample homes on desktop. Each should display a different
+cover while retaining every photo in its gallery. Owner uploads keep their
+chosen order. See tests/preview-covers.test.ts.
+
 Open account access from a listing. Both modes should have the same sky as
-the standalone routes, and closing the dialog should return to that listing.
-Submitting the login should preserve the requested dates and guest count.
+the standalone routes. The form should stay visible throughout the fade on
+close, then reopen with empty fields. Submitting the login should preserve
+the requested dates and guest count.
 
 ## Waitlist
 
