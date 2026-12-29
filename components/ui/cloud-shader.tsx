@@ -325,7 +325,13 @@ export const CloudShader = ({
       gl.uniform2f(loc.res, w, h);
     };
 
-    const observer = new ResizeObserver(() => { resize(); requestDraw(); });
+    // Setting either drawing-buffer dimension clears the canvas. Do that
+    // in the same frame as the next paint, never between two visible frames.
+    let sizeChanged = true;
+    const observer = new ResizeObserver(() => {
+      sizeChanged = true;
+      requestDraw();
+    });
 
     const start = performance.now();
     const draw = (now: number) => {
@@ -335,6 +341,10 @@ export const CloudShader = ({
         return;
       }
       previous = now;
+      if (sizeChanged) {
+        resize();
+        sizeChanged = false;
+      }
       const p = paramsRef.current;
       const elapsed = 5 + (still || reduceMotion.matches ? 0 : ((now - start) / 1000) * p.speed);
       const cloud = parseHex(p.cloudColor);
@@ -362,7 +372,6 @@ export const CloudShader = ({
     document.addEventListener("visibilitychange", requestDraw);
     reduceMotion.addEventListener("change", requestDraw);
     observer.observe(canvas);
-    resize();
     requestDraw();
 
     return () => {

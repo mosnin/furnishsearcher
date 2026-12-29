@@ -206,9 +206,11 @@ body.furnish-ui { background: #fff; }
 }
 /* A white edge keeps the glass visible on white sections and over photos. */
 .getaway-auth-tabs, .furnish-ui .w-search-actions .w-view-controls, .getaway-tabs {
+  --tab-inset: 4px;
   position: relative;
+  box-sizing: border-box;
   isolation: isolate;
-  padding: 4px;
+  padding: var(--tab-inset);
   border: 1px solid rgba(255,255,255,.9);
   border-radius: 999px;
   background: rgba(255,255,255,.7);
@@ -217,16 +219,12 @@ body.furnish-ui { background: #fff; }
   box-shadow: var(--glass-shadow);
   color: #121a20;
 }
-/* Keep the selection and the tap targets on the very same two tracks.
-   No expanding SVG filter on the small nested capsule in Safari. */
 .getaway-auth-tabs {
   --tab-inset: 3px;
-  box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0;
   width: 112px;
-  padding: var(--tab-inset);
   margin: 0 auto 16px;
   background: rgb(34 62 87 / 7%);
   border-color: rgb(20 40 60 / 5%);
@@ -258,27 +256,23 @@ body.furnish-ui { background: #fff; }
   transition: transform .26s var(--glass-ease);
 }
 :is(.getaway-auth-tabs,.getaway-tabs,.w-view-controls) :active svg { transform:scale(.87); }
+/* Share one inset with the grid so the selection stays centered on its
+   icon at both ends. An SVG blur would expand past the glass in Safari. */
 .getaway-auth-tabs::before, .w-view-controls::before, .getaway-tab-lens {
   content: "";
   position: absolute;
-  inset: 4px auto 4px 4px;
-  width: calc((100% - 8px) / var(--items,2));
-  background: rgba(255,255,255,.94);
-  box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px #11223113, 0 2px 5px #10253217, 0 4px 10px #10253209;
+  inset: var(--tab-inset) auto var(--tab-inset) var(--tab-inset);
+  width: calc((100% - 2 * var(--tab-inset)) / var(--items, 2));
+  background: #fff;
+  box-shadow: 0 1px 3px #0e24321c, 0 0 0 .5px #13273d0d;
   border-radius: inherit;
   pointer-events: none;
   transition: transform .32s var(--glass-ease);
 }
-.getaway-auth-tabs::before {
-  inset: var(--tab-inset) auto var(--tab-inset) var(--tab-inset);
-  width: calc(50% - var(--tab-inset));
-  background: #fff;
-  box-shadow: 0 1px 3px #0e24321c, 0 0 0 .5px #13273d0d;
-}
 .getaway-auth-tabs[data-signup=true]::before,
 .w-view-controls[data-mode=split]::before { transform: translateX(100%); }
 .w-view-controls[data-mode=map]::before { transform: translateX(200%); }
-.furnish-ui .w-search-actions .w-view-controls { --items: 3; gap: 0; display: flex; align-items: center; }
+.furnish-ui .w-search-actions .w-view-controls { --items: 3; gap: 0; display: flex; align-items: center; background-color: rgb(34 62 87 / 7%); }
 .furnish-ui .w-search-actions .w-view-controls button[aria-pressed] { width: 42px; height: 34px; }
 @media (prefers-reduced-motion:no-preference) {
   @keyframes getaway-settle {
@@ -323,6 +317,7 @@ body.furnish-ui { background: #fff; }
   .w-site .w-showcase-header { margin-bottom: 12px; }
   .getaway-tabs {
     --items: 5;
+    background-color: rgb(255 255 255 / 80%);
     position: fixed;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -332,8 +327,7 @@ body.furnish-ui { background: #fff; }
     z-index: 45;
     box-shadow: var(--glass-stroke), 0 6px 20px #1326381a, 0 1px 6px #13263810;
   }
-  .getaway-tabs a { height: 46px; }
-  .getaway-tabs a[aria-current] svg { transform:scale(1.035); }
+  .getaway-tabs a { height: 44px; }
   body:has(.getaway-tabs) { padding-bottom:calc(78px + env(safe-area-inset-bottom)); scroll-padding-bottom:86px; }
   body:has(.getaway-tabs) :is(.dashboard-main,.dashboard-page) { scroll-padding-bottom:86px; }
   body:has(.getaway-tabs) .dashboard-main { padding-bottom:calc(78px + env(safe-area-inset-bottom)); }
@@ -649,7 +643,6 @@ svg[data-jiggicon][data-variant="outline"] > g[stroke-width="1.5"] { stroke-widt
 .furnish-ui :is(.w-save-heart, .w-property-round-action)[aria-pressed=true] [data-jiggicon="heart"] path { fill: currentColor; }
 .furnish-ui [data-jiggicon="star"][data-filled=false] { opacity: .4; }
 .furnish-ui [data-jiggicon="star"][data-filled=true] path { fill: currentColor; }
-.furnish-ui .getaway-tabs a[aria-current] > svg { scale: 1.06; }
 .furnish-ui .w-showcase-header button > svg { width: 18px; height: 18px; }
 
 .getaway-onboarding:has(.getaway-welcome) {
@@ -807,17 +800,6 @@ svg[data-jiggicon][data-variant="outline"] > g[stroke-width="1.5"] { stroke-widt
   clip-path: url(#getaway-photo-corners);
 }
 .furnish-ui .w-card-photo { background: #fff; }
-.furnish-ui .getaway-tab-lens,
-.furnish-ui .w-view-controls::before {
-  border: 3px solid transparent;
-  border-radius: 17px;
-  background: white padding-box;
-  box-shadow: none;
-  filter: url(#SquiCircleFilter) drop-shadow(0 1px 3px #10253221);
-}
-.furnish-ui .getaway-tabs { border-radius: 23px; }
-.furnish-ui .w-search-actions .w-view-controls { border-radius: 18px; }
-.furnish-ui .w-search-actions .w-view-controls::before { border-radius: 14px; }
 .furnish-ui :is(.getaway-search-actions .w-black-button,
   .w-date-foot .w-black-button, .w-guests .w-black-button, .w-auth-form button[type=submit]) {
   position: relative;
@@ -881,8 +863,8 @@ svg[data-jiggicon][data-variant="outline"] > g[stroke-width="1.5"] { stroke-widt
   }
 }
 @supports (corner-shape: superellipse(1.4)) {
-  .furnish-ui :is(.public-auth-card, .getaway-onboarding-card, .getaway-tabs,
-    .w-search-popover, .w-view-controls, .w-auth-dialog, .w-search-pill, .w-search-submit, .public-gallery) {
+  .furnish-ui :is(.public-auth-card, .getaway-onboarding-card,
+    .w-search-popover, .w-auth-dialog, .w-search-pill, .w-search-submit, .public-gallery) {
     corner-shape: superellipse(1.4);
   }
 }
